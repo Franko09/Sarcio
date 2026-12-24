@@ -29,4 +29,6 @@ export interface WorkRequest {
   reportedAt: string;
   /** ISO 8601 date and time, set from the priority when reported. */
   dueAt: string;
+  /** Still open after its due date. Worked out by the API when the list is loaded. */
+  isOverdue: boolean;
 }

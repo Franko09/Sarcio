@@ -8,8 +8,11 @@ public static class WorkRequestEndpoints
     {
         var group = app.MapGroup("/api/requests");
 
-        group.MapGet("/", (IWorkRequestRepository repository) =>
-            repository.GetAll().Select(WorkRequestResponse.From));
+        group.MapGet("/", (IWorkRequestRepository repository, TimeProvider clock) =>
+        {
+            var now = clock.GetUtcNow();
+            return repository.GetAll().Select(request => WorkRequestResponse.From(request, now));
+        });
 
         return app;
     }

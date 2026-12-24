@@ -1,16 +1,15 @@
 import type { Theme, Components } from '@mui/material/styles';
 import { alpha } from '@mui/material/styles';
-import { brand, gray, green, orange, red } from '../themePrimitives';
+import { gray, toneScales } from '../themePrimitives';
 
-// Sarcio: the template colored every alert orange; each severity now gets its own color.
-const alertColors = { error: red, warning: orange, success: green, info: brand };
 
 /* eslint-disable import/prefer-default-export */
 export const feedbackCustomizations: Components<Theme> = {
   MuiAlert: {
     styleOverrides: {
       root: ({ theme, ownerState }) => {
-        const color = alertColors[ownerState.color ?? ownerState.severity ?? 'success'];
+        // Sarcio: the template colored every alert orange; each severity now gets its own color.
+        const color = toneScales[ownerState.color ?? ownerState.severity ?? 'success'];
         return {
           borderRadius: 16,
           backgroundColor: color[50],
