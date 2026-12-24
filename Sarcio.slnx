@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Sarcio.Api/Sarcio.Api.csproj" />
+    <Project Path="src/Sarcio.Domain/Sarcio.Domain.csproj" />
+  </Folder>
+</Solution>
