@@ -14,6 +14,9 @@ import { gray } from '../themePrimitives';
 /* eslint-disable import/prefer-default-export */
 export const dataGridCustomizations: DataGridComponents<Theme> = {
   MuiDataGrid: {
+    defaultProps: {
+      slotProps: { loadingOverlay: { variant: 'skeleton', noRowsVariant: 'skeleton' } },
+    },
     styleOverrides: {
       root: ({ theme }) => ({
         '--DataGrid-overlayHeight': '300px',

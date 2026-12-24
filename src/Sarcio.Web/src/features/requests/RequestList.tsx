@@ -4,19 +4,14 @@ import { statusLabels } from './labels';
 import type { WorkRequest } from './types';
 
 // Short date and time, e.g. "Dec 24, 8:15 AM"; the year is added only when it differs.
-const shortFormat = new Intl.DateTimeFormat(undefined, {
+const dateTimeOptions: Intl.DateTimeFormatOptions = {
   month: 'short',
   day: 'numeric',
   hour: 'numeric',
   minute: '2-digit',
-});
-const withYearFormat = new Intl.DateTimeFormat(undefined, {
-  year: 'numeric',
-  month: 'short',
-  day: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
-});
+};
+const shortFormat = new Intl.DateTimeFormat(undefined, dateTimeOptions);
+const withYearFormat = new Intl.DateTimeFormat(undefined, { ...dateTimeOptions, year: 'numeric' });
 
 function formatDateTime(value: Date): string {
   const format = value.getFullYear() === new Date().getFullYear() ? shortFormat : withYearFormat;
@@ -53,14 +48,23 @@ const columns: GridColDef<WorkRequest>[] = [
 
 interface RequestListProps {
   requests: WorkRequest[];
+  /** Shows a loading indicator over the table. */
+  loading?: boolean;
+  /** Text shown when there are no rows. */
+  emptyText?: string;
 }
 
 /** Table of maintenance requests, newest first. */
-export default function RequestList({ requests }: RequestListProps) {
+export default function RequestList({
+  requests,
+  loading = false,
+  emptyText = 'No requests yet',
+}: RequestListProps) {
   return (
     <DataGrid
       rows={requests}
       columns={columns}
+      loading={loading}
       initialState={{
         sorting: { sortModel: [{ field: 'reportedAt', sort: 'desc' }] },
         pagination: { paginationModel: { pageSize: 25 } },
@@ -71,7 +75,7 @@ export default function RequestList({ requests }: RequestListProps) {
       }
       density="compact"
       disableRowSelectionOnClick
-      localeText={{ noRowsLabel: 'No requests yet' }}
+      localeText={{ noRowsLabel: emptyText }}
       // Fill the rest of the page and scroll inside, keeping the headers in view.
       sx={{ flex: '1 1 0', minHeight: 400 }}
     />
