@@ -1,4 +1,5 @@
 import * as React from 'react';
+import type {} from '@mui/x-data-grid/themeAugmentation';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import type { ThemeOptions } from '@mui/material/styles';
 import { inputsCustomizations } from './customizations/inputs';
@@ -6,6 +7,7 @@ import { dataDisplayCustomizations } from './customizations/dataDisplay';
 import { feedbackCustomizations } from './customizations/feedback';
 import { navigationCustomizations } from './customizations/navigation';
 import { surfacesCustomizations } from './customizations/surfaces';
+import { dataGridCustomizations } from './customizations/dataGrid';
 import { colorSchemes, typography, shadows, shape } from './themePrimitives';
 
 interface AppThemeProps {
@@ -32,6 +34,7 @@ export default function AppTheme({ children, themeComponents }: AppThemeProps) {
           ...feedbackCustomizations,
           ...navigationCustomizations,
           ...surfacesCustomizations,
+          ...dataGridCustomizations,
           ...themeComponents,
         },
       }),
