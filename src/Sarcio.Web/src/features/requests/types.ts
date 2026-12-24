@@ -1,0 +1,31 @@
+export const priorities = ['Low', 'Normal', 'High', 'Critical'] as const;
+export type Priority = (typeof priorities)[number];
+
+export const statuses = [
+  'Reported',
+  'Assigned',
+  'InProgress',
+  'WaitingForParts',
+  'Done',
+  'Closed',
+  'Cancelled',
+] as const;
+export type WorkRequestStatus = (typeof statuses)[number];
+
+/** A maintenance request: a broken machine reported on the shop floor. */
+export interface WorkRequest {
+  id: string;
+  /** Human-readable number, e.g. "WR-1042". */
+  number: string;
+  title: string;
+  machine: string;
+  priority: Priority;
+  status: WorkRequestStatus;
+  reportedBy: string;
+  /** The technician working on it, or null while unassigned. */
+  assignedTo: string | null;
+  /** ISO 8601 date and time. */
+  reportedAt: string;
+  /** ISO 8601 date and time, set from the priority when reported. */
+  dueAt: string;
+}

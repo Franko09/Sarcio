@@ -15,7 +15,8 @@ export default function AppLayout() {
         sx={{
           flexGrow: 1,
           minWidth: 0,
-          minHeight: '100dvh',
+          height: '100dvh',
+          overflow: 'auto',
           display: 'flex',
           flexDirection: 'column',
           bgcolor: 'background.default',
@@ -23,8 +24,12 @@ export default function AppLayout() {
         }}
       >
         <Header />
+        {/* Grows to fill the screen, so a page can let a table take the remaining height. */}
         <Box
           sx={{
+            flex: '1 0 0',
+            display: 'flex',
+            flexDirection: 'column',
             width: '100%',
             maxWidth: 1700,
             px: { xs: 2, sm: 3, md: 4 },
