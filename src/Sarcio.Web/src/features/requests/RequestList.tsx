@@ -1,49 +1,74 @@
+import Chip from '@mui/material/Chip';
+import Typography from '@mui/material/Typography';
 import { DataGrid } from '@mui/x-data-grid';
-import type { GridColDef } from '@mui/x-data-grid';
-import { statusLabels } from './labels';
+import type { GridColDef, GridRenderCellParams } from '@mui/x-data-grid';
+import { formatShortDateTime } from '../../lib/dates';
+import DateTimeCell from './DateTimeCell';
+import { priorityAppearance, statusAppearance } from './requestAppearance';
+import type { ChipAppearance } from './requestAppearance';
+import { priorities, statuses } from './types';
 import type { WorkRequest } from './types';
 
-// Short date and time, e.g. "Dec 24, 8:15 AM"; the year is added only when it differs.
-const dateTimeOptions: Intl.DateTimeFormatOptions = {
-  month: 'short',
-  day: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
-};
-const shortFormat = new Intl.DateTimeFormat(undefined, dateTimeOptions);
-const withYearFormat = new Intl.DateTimeFormat(undefined, { ...dateTimeOptions, year: 'numeric' });
-
-function formatDateTime(value: Date): string {
-  const format = value.getFullYear() === new Date().getFullYear() ? shortFormat : withYearFormat;
-  return format.format(value);
+/** A column shown as chips, sorted in the given order (e.g. by urgency) rather than by name. */
+function chipColumn<V extends string>(
+  field: 'status' | 'priority',
+  headerName: string,
+  width: number,
+  appearance: Record<V, ChipAppearance>,
+  order: readonly V[],
+): GridColDef<WorkRequest> {
+  return {
+    field,
+    headerName,
+    width,
+    valueFormatter: (value: V) => appearance[value].label,
+    sortComparator: (a: V, b: V) => order.indexOf(a) - order.indexOf(b),
+    renderCell: ({ value }: GridRenderCellParams<WorkRequest, V>) =>
+      value && <Chip {...appearance[value]} />,
+  };
 }
 
-function dateTimeColumn(field: 'reportedAt' | 'dueAt', headerName: string): GridColDef<WorkRequest> {
+function dateTimeColumn(
+  field: 'reportedAt' | 'dueAt',
+  headerName: string,
+  { width = 150, showOverdue = false } = {},
+): GridColDef<WorkRequest> {
   return {
     field,
     headerName,
     type: 'dateTime',
-    width: 155,
+    width,
     valueGetter: (value: string) => new Date(value),
-    valueFormatter: (value: Date) => formatDateTime(value),
+    valueFormatter: (value: Date) => formatShortDateTime(value),
+    renderCell: ({ value, row }: GridRenderCellParams<WorkRequest, Date>) =>
+      value && <DateTimeCell value={value} overdue={showOverdue && row.isOverdue} />,
   };
 }
 
 const columns: GridColDef<WorkRequest>[] = [
-  { field: 'number', headerName: 'Number', width: 90 },
+  { field: 'number', headerName: 'Number', width: 85 },
   { field: 'title', headerName: 'Title', flex: 2, minWidth: 160 },
-  { field: 'machine', headerName: 'Machine', flex: 1, minWidth: 110 },
-  { field: 'priority', headerName: 'Priority', width: 85 },
+  { field: 'machine', headerName: 'Machine', flex: 1, minWidth: 100 },
+  chipColumn('priority', 'Priority', 100, priorityAppearance, priorities),
+  chipColumn('status', 'Status', 150, statusAppearance, statuses),
+  { field: 'reportedBy', headerName: 'Reported by', flex: 1, minWidth: 100 },
   {
-    field: 'status',
-    headerName: 'Status',
-    width: 135,
-    valueFormatter: (value: WorkRequest['status']) => statusLabels[value],
+    field: 'assignedTo',
+    headerName: 'Assigned to',
+    flex: 1,
+    minWidth: 100,
+    valueFormatter: (value: string | null) => value ?? 'Unassigned',
+    renderCell: ({ value, formattedValue }: GridRenderCellParams<WorkRequest, string | null>) =>
+      value ? (
+        formattedValue
+      ) : (
+        <Typography component="span" variant="inherit" sx={{ color: 'text.secondary', fontStyle: 'italic' }}>
+          {formattedValue}
+        </Typography>
+      ),
   },
-  { field: 'reportedBy', headerName: 'Reported by', flex: 1, minWidth: 110 },
-  { field: 'assignedTo', headerName: 'Assigned to', flex: 1, minWidth: 110 },
   dateTimeColumn('reportedAt', 'Reported'),
-  dateTimeColumn('dueAt', 'Due'),
+  dateTimeColumn('dueAt', 'Due', { width: 165, showOverdue: true }),
 ];
 
 interface RequestListProps {

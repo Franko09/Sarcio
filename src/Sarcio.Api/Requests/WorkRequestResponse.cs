@@ -13,9 +13,12 @@ public sealed record WorkRequestResponse(
     string ReportedBy,
     string? AssignedTo,
     DateTimeOffset ReportedAt,
-    DateTimeOffset DueAt)
+    DateTimeOffset DueAt,
+    bool IsOverdue)
 {
-    public static WorkRequestResponse From(WorkRequest request) => new(
+    /// <param name="request">The request to send.</param>
+    /// <param name="now">The time the response is built, to work out whether it is overdue.</param>
+    public static WorkRequestResponse From(WorkRequest request, DateTimeOffset now) => new(
         request.Id,
         request.Number.ToString(),
         request.Title,
@@ -25,5 +28,6 @@ public sealed record WorkRequestResponse(
         request.ReportedBy,
         request.AssignedTo,
         request.ReportedAt,
-        request.DueAt);
+        request.DueAt,
+        request.IsOverdue(now));
 }

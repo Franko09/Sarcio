@@ -55,4 +55,7 @@ public sealed class WorkRequest
 
     /// <summary>When the repair is due, set from the priority when reported.</summary>
     public DateTimeOffset DueAt { get; }
+
+    /// <summary>Whether the request is still open after its due date.</summary>
+    public bool IsOverdue(DateTimeOffset now) => Status.IsOpen() && now > DueAt;
 }

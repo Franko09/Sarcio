@@ -96,6 +96,16 @@ export const red = {
   900: 'hsl(0, 93%, 6%)',
 };
 
+// Sarcio: the color scale behind each palette color, for components that need more shades
+// than main/light/dark (chips, alerts). Keep in step with the palette below.
+export const toneScales = {
+  primary: brand,
+  info: brand,
+  success: green,
+  warning: orange,
+  error: red,
+};
+
 export const getDesignTokens = (mode: PaletteMode) => {
   customShadows[1] =
     mode === 'dark'
