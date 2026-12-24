@@ -1,24 +1,33 @@
 import type { Theme, Components } from '@mui/material/styles';
 import { alpha } from '@mui/material/styles';
-import { gray, orange } from '../themePrimitives';
+import { brand, gray, green, orange, red } from '../themePrimitives';
+
+// Sarcio: the template colored every alert orange; each severity now gets its own color.
+const alertColors = { error: red, warning: orange, success: green, info: brand };
 
 /* eslint-disable import/prefer-default-export */
 export const feedbackCustomizations: Components<Theme> = {
   MuiAlert: {
     styleOverrides: {
-      root: ({ theme }) => ({
-        borderRadius: 16,
-        backgroundColor: orange[100],
-        color: (theme.vars || theme).palette.text.primary,
-        border: `1px solid ${alpha(orange[300], 0.5)}`,
-        '& .MuiAlert-icon': {
-          color: orange[500],
-        },
-        ...theme.applyStyles('dark', {
-          backgroundColor: `${alpha(orange[900], 0.5)}`,
-          border: `1px solid ${alpha(orange[800], 0.5)}`,
-        }),
-      }),
+      root: ({ theme, ownerState }) => {
+        const color = alertColors[ownerState.color ?? ownerState.severity ?? 'success'];
+        return {
+          borderRadius: 16,
+          backgroundColor: color[50],
+          color: (theme.vars || theme).palette.text.primary,
+          border: `1px solid ${alpha(color[300], 0.5)}`,
+          '& .MuiAlert-icon': {
+            color: color[500],
+          },
+          ...theme.applyStyles('dark', {
+            backgroundColor: `${alpha(color[900], 0.5)}`,
+            border: `1px solid ${alpha(color[800], 0.5)}`,
+            '& .MuiAlert-icon': {
+              color: color[300],
+            },
+          }),
+        };
+      },
     },
   },
   MuiDialog: {

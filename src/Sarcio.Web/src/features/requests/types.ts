@@ -12,8 +12,9 @@ export const statuses = [
 ] as const;
 export type WorkRequestStatus = (typeof statuses)[number];
 
-/** A maintenance request: a broken machine reported on the shop floor. */
+/** A maintenance request: a broken machine reported on the shop floor. Matches the API's WorkRequestResponse. */
 export interface WorkRequest {
+  /** GUID. */
   id: string;
   /** Human-readable number, e.g. "WR-1042". */
   number: string;
