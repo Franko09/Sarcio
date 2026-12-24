@@ -1,0 +1,20 @@
+import type { ReactNode } from 'react';
+import AssignmentRoundedIcon from '@mui/icons-material/AssignmentRounded';
+
+export interface NavItem {
+  label: string;
+  path: string;
+  icon: ReactNode;
+}
+
+/** Pages shown in the side navigation, in order. */
+export const navItems: NavItem[] = [
+  { label: 'Requests', path: '/requests', icon: <AssignmentRoundedIcon /> },
+];
+
+/** The navigation item for a URL path, if any. */
+export function findNavItem(pathname: string): NavItem | undefined {
+  return navItems.find(
+    (item) => pathname === item.path || pathname.startsWith(`${item.path}/`),
+  );
+}

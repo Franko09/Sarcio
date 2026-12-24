@@ -1,15 +1,15 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { CssBaseline, ThemeProvider, createTheme } from '@mui/material'
-import App from './App.tsx'
-
-const theme = createTheme()
+import { RouterProvider } from 'react-router'
+import CssBaseline from '@mui/material/CssBaseline'
+import AppTheme from './theme/AppTheme'
+import { router } from './router'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <ThemeProvider theme={theme}>
-      <CssBaseline />
-      <App />
-    </ThemeProvider>
+    <AppTheme>
+      <CssBaseline enableColorScheme />
+      <RouterProvider router={router} />
+    </AppTheme>
   </StrictMode>,
 )
