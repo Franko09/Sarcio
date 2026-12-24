@@ -1,11 +1,25 @@
+import { useMemo } from 'react';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import PageHeader from '../components/PageHeader';
+import { createRequestPredicate } from '../features/requests/filters';
+import RequestFilterBar from '../features/requests/RequestFilterBar';
 import RequestList from '../features/requests/RequestList';
+import { useRequestFilters } from '../features/requests/useRequestFilters';
 import { useRequests } from '../features/requests/useRequests';
 
 export default function RequestsPage() {
   const { state, retry } = useRequests();
+  const { filters, changeFilters, clearFilters, isDefault } = useRequestFilters();
+
+  const visibleRequests = useMemo(
+    () => (state.status === 'loaded' ? state.requests.filter(createRequestPredicate(filters)) : []),
+    [state, filters],
+  );
+
+  let emptyText: string | undefined;
+  if (state.status === 'failed') emptyText = 'Requests could not be loaded';
+  else if (state.status === 'loaded' && state.requests.length > 0) emptyText = 'No requests match these filters';
 
   return (
     <>
@@ -26,10 +40,16 @@ export default function RequestsPage() {
           Couldn't load the requests. {state.error}
         </Alert>
       )}
+      <RequestFilterBar
+        filters={filters}
+        onChange={changeFilters}
+        onClear={clearFilters}
+        canClear={!isDefault}
+      />
       <RequestList
-        requests={state.status === 'loaded' ? state.requests : []}
+        requests={visibleRequests}
         loading={state.status === 'loading'}
-        emptyText={state.status === 'failed' ? 'Requests could not be loaded' : undefined}
+        emptyText={emptyText}
       />
     </>
   );
