@@ -17,6 +17,12 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - run: dotnet build --configuration Release
+      - run: dotnet tool restore
+      - name: Check every model change has a migration
+        run: >
+          dotnet ef migrations has-pending-model-changes
+          --project src/Sarcio.Infrastructure --startup-project src/Sarcio.Api
+          --configuration Release --no-build
 
   web:
     runs-on: ubuntu-latest

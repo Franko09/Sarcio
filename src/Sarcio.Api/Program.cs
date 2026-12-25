@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 using Sarcio.Api.Requests;
-using Sarcio.Domain.WorkRequests;
+using Sarcio.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -8,9 +8,14 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
 builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddSingleton<IWorkRequestRepository, InMemoryWorkRequestRepository>();
+builder.Services.AddInfrastructure(builder.Configuration);
 
 var app = builder.Build();
+
+if (app.Environment.IsDevelopment())
+{
+    await app.Services.InitializeDatabaseAsync();
+}
 
 app.MapWorkRequestEndpoints();
 
