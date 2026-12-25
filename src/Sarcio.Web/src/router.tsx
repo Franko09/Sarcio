@@ -8,7 +8,8 @@ export const router = createBrowserRouter([
     element: <AppLayout />,
     children: [
       { index: true, element: <Navigate to="/requests" replace /> },
-      { path: 'requests', element: <RequestsPage /> },
+      // The optional number opens that request's details drawer over the list.
+      { path: 'requests/:number?', element: <RequestsPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

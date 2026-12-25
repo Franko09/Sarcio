@@ -20,6 +20,8 @@ export interface WorkRequest {
   number: string;
   title: string;
   machine: string;
+  /** What's wrong, in the reporter's words, or null if they gave none. */
+  description: string | null;
   priority: Priority;
   status: WorkRequestStatus;
   reportedBy: string;

@@ -4,4 +4,7 @@ namespace Sarcio.Domain.WorkRequests;
 public interface IWorkRequestRepository
 {
     Task<IReadOnlyList<WorkRequest>> GetAllAsync(CancellationToken cancellationToken = default);
+
+    /// <returns>The request with this number, or <see langword="null"/> if there is none.</returns>
+    Task<WorkRequest?> FindByNumberAsync(WorkRequestNumber number, CancellationToken cancellationToken = default);
 }
