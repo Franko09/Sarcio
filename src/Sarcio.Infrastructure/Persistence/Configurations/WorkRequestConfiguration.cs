@@ -1,0 +1,35 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Sarcio.Domain.WorkRequests;
+
+namespace Sarcio.Infrastructure.Persistence.Configurations;
+
+/// <summary>How a work request is stored. Lengths come from the domain so they're defined once.</summary>
+internal sealed class WorkRequestConfiguration : IEntityTypeConfiguration<WorkRequest>
+{
+    private const int EnumMaxLength = 30;
+
+    public void Configure(EntityTypeBuilder<WorkRequest> builder)
+    {
+        builder.HasKey(request => request.Id);
+        builder.Property(request => request.Id).ValueGeneratedNever();
+
+        builder.Property(request => request.Number)
+            .HasConversion(number => number.Value, value => new WorkRequestNumber(value));
+        builder.HasIndex(request => request.Number).IsUnique();
+
+        builder.Property(request => request.Title).HasMaxLength(WorkRequest.TitleMaxLength);
+        builder.Property(request => request.Machine).HasMaxLength(WorkRequest.MachineMaxLength);
+        builder.Property(request => request.Description).HasMaxLength(WorkRequest.DescriptionMaxLength);
+        builder.Property(request => request.ReportedBy).HasMaxLength(WorkRequest.PersonNameMaxLength);
+        builder.Property(request => request.AssignedTo).HasMaxLength(WorkRequest.PersonNameMaxLength);
+
+        // Get-only properties without other settings must be named, or EF leaves them out.
+        builder.Property(request => request.ReportedAt);
+        builder.Property(request => request.DueAt);
+
+        // Stored as text ("InProgress", "Critical") so the data reads well and survives reordering.
+        builder.Property(request => request.Priority).HasConversion<string>().HasMaxLength(EnumMaxLength);
+        builder.Property(request => request.Status).HasConversion<string>().HasMaxLength(EnumMaxLength);
+    }
+}
