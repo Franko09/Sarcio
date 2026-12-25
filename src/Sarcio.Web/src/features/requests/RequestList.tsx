@@ -1,8 +1,8 @@
 import Chip from '@mui/material/Chip';
-import Typography from '@mui/material/Typography';
 import { DataGrid } from '@mui/x-data-grid';
 import type { GridColDef, GridRenderCellParams } from '@mui/x-data-grid';
 import { formatShortDateTime } from '../../lib/dates';
+import AssigneeText, { unassignedLabel } from './AssigneeText';
 import DateTimeCell from './DateTimeCell';
 import { priorityAppearance, statusAppearance } from './requestAppearance';
 import type { ChipAppearance } from './requestAppearance';
@@ -57,15 +57,10 @@ const columns: GridColDef<WorkRequest>[] = [
     headerName: 'Assigned to',
     flex: 1,
     minWidth: 100,
-    valueFormatter: (value: string | null) => value ?? 'Unassigned',
-    renderCell: ({ value, formattedValue }: GridRenderCellParams<WorkRequest, string | null>) =>
-      value ? (
-        formattedValue
-      ) : (
-        <Typography component="span" variant="inherit" sx={{ color: 'text.secondary', fontStyle: 'italic' }}>
-          {formattedValue}
-        </Typography>
-      ),
+    valueFormatter: (value: string | null) => value ?? unassignedLabel,
+    renderCell: ({ value }: GridRenderCellParams<WorkRequest, string | null>) => (
+      <AssigneeText name={value ?? null} />
+    ),
   },
   dateTimeColumn('reportedAt', 'Reported'),
   dateTimeColumn('dueAt', 'Due', { width: 165, showOverdue: true }),
@@ -77,6 +72,8 @@ interface RequestListProps {
   loading?: boolean;
   /** Text shown when there are no rows. */
   emptyText?: string;
+  /** Called when a row is clicked, or Enter is pressed on it. */
+  onOpenRequest?: (request: WorkRequest) => void;
 }
 
 /** Table of maintenance requests, newest first. */
@@ -84,6 +81,7 @@ export default function RequestList({
   requests,
   loading = false,
   emptyText = 'No requests yet',
+  onOpenRequest,
 }: RequestListProps) {
   return (
     <DataGrid
@@ -101,8 +99,19 @@ export default function RequestList({
       density="compact"
       disableRowSelectionOnClick
       localeText={{ noRowsLabel: emptyText }}
+      onRowClick={onOpenRequest && (({ row }) => onOpenRequest(row))}
+      onCellKeyDown={
+        onOpenRequest &&
+        (({ row }, event) => {
+          if (event.key === 'Enter') onOpenRequest(row);
+        })
+      }
       // Fill the rest of the page and scroll inside, keeping the headers in view.
-      sx={{ flex: '1 1 0', minHeight: 400 }}
+      sx={{
+        flex: '1 1 0',
+        minHeight: 400,
+        ...(onOpenRequest && { '& .MuiDataGrid-row': { cursor: 'pointer' } }),
+      }}
     />
   );
 }

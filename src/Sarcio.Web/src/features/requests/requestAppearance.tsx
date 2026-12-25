@@ -11,6 +11,7 @@ import LockOutlined from '@mui/icons-material/LockOutlined';
 import NewReleasesOutlined from '@mui/icons-material/NewReleasesOutlined';
 import PersonOutlined from '@mui/icons-material/PersonOutlined';
 import TaskAltOutlined from '@mui/icons-material/TaskAltOutlined';
+import WarningAmberRounded from '@mui/icons-material/WarningAmberRounded';
 import type { Priority, WorkRequestStatus } from './types';
 
 /** How a value is shown as a chip. Spread it onto a MUI Chip. */
@@ -41,4 +42,11 @@ export const priorityAppearance: Record<Priority, ChipAppearance> = {
   High: { label: 'High', color: 'warning', icon: <KeyboardArrowUp /> },
   Normal: { label: 'Normal', color: 'default', icon: <HorizontalRuleOutlined /> },
   Low: { label: 'Low', color: 'default', variant: 'outlined', icon: <KeyboardArrowDown /> },
+};
+
+/** Marks a request still open after its due date. */
+export const overdueAppearance: ChipAppearance = {
+  label: 'Overdue',
+  color: 'error',
+  icon: <WarningAmberRounded />,
 };
