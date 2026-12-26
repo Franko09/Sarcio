@@ -1,10 +1,13 @@
 using Microsoft.AspNetCore.Http.HttpResults;
+using Sarcio.Domain;
 using Sarcio.Domain.WorkRequests;
 
 namespace Sarcio.Api.Requests;
 
 public static class WorkRequestEndpoints
 {
+    private const string GetByNumberRoute = "GetWorkRequest";
+
     public static IEndpointRouteBuilder MapWorkRequestEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/requests");
@@ -16,7 +19,8 @@ public static class WorkRequestEndpoints
             return requests.Select(request => WorkRequestResponse.From(request, now));
         });
 
-        group.MapGet("/{number}", GetByNumberAsync);
+        group.MapGet("/{number}", GetByNumberAsync).WithName(GetByNumberRoute);
+        group.MapPost("/", ReportAsync);
 
         return app;
     }
@@ -38,5 +42,34 @@ public static class WorkRequestEndpoints
             statusCode: StatusCodes.Status404NotFound,
             title: "Request not found",
             detail: $"There is no work request {number}.");
+    }
+
+    /// <summary>Reports a broken machine. Broken rules become 400 through <see cref="DomainValidationExceptionHandler"/>.</summary>
+    private static async Task<CreatedAtRoute<WorkRequestResponse>> ReportAsync(
+        ReportWorkRequest body,
+        IWorkRequestNumberGenerator numbers,
+        IWorkRequestRepository repository,
+        IUnitOfWork unitOfWork,
+        TimeProvider clock,
+        CancellationToken cancellationToken)
+    {
+        var now = clock.GetUtcNow();
+        var request = await WorkRequest.ReportAsync(
+            numbers,
+            body.Title,
+            body.Machine,
+            body.Description,
+            body.Priority ?? Priority.Normal,
+            body.ReportedBy,
+            now,
+            cancellationToken);
+
+        repository.Add(request);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return TypedResults.CreatedAtRoute(
+            WorkRequestResponse.From(request, now),
+            GetByNumberRoute,
+            new { number = request.Number.ToString() });
     }
 }

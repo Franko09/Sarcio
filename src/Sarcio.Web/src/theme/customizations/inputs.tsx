@@ -395,6 +395,10 @@ export const inputsCustomizations: Components<Theme> = {
           outline: `3px solid ${alpha(brand[500], 0.5)}`,
           borderColor: brand[400],
         },
+        // Sarcio: show a field's error on its border too, since the outline notch is hidden
+        [`&.${outlinedInputClasses.error}`]: {
+          borderColor: (theme.vars || theme).palette.error.main,
+        },
         ...theme.applyStyles('dark', {
           '&:hover': {
             borderColor: gray[500],

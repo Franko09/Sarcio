@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Sarcio.Domain;
 using Sarcio.Domain.WorkRequests;
 using Sarcio.Infrastructure.Persistence;
 
@@ -20,6 +21,7 @@ public static class DependencyInjection
                 "in appsettings, user secrets or an environment variable.");
 
         services.AddDbContext<SarcioDbContext>(options => options.UseSqlServer(connectionString));
+        services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<SarcioDbContext>());
         services.AddScoped<IWorkRequestRepository, EfWorkRequestRepository>();
         services.AddScoped<IWorkRequestNumberGenerator, SqlServerWorkRequestNumberGenerator>();
         services.AddScoped<DatabaseInitializer>();

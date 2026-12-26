@@ -1,16 +1,13 @@
-import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import Divider from '@mui/material/Divider';
-import Drawer from '@mui/material/Drawer';
-import IconButton from '@mui/material/IconButton';
 import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import CloseRounded from '@mui/icons-material/CloseRounded';
+import DrawerHeader from '../../components/DrawerHeader';
 import { isNotFound } from '../../lib/api';
 import { formatFullDateTime } from '../../lib/dates';
 import type { AsyncState } from '../../lib/useAsync';
@@ -19,63 +16,19 @@ import { overdueAppearance, priorityAppearance, statusAppearance } from './reque
 import type { WorkRequest } from './types';
 import { useRequest } from './useRequests';
 
-interface RequestDetailsDrawerProps {
-  /** The request to show, e.g. "WR-1042"; the drawer is closed when undefined. */
-  number: string | undefined;
-  onClose: () => void;
-}
-
-/** Everything about one request, in a drawer that slides in from the right over the list. */
-export default function RequestDetailsDrawer({ number, onClose }: RequestDetailsDrawerProps) {
-  // Keep showing the last request while the drawer slides out after closing.
-  const [shownNumber, setShownNumber] = useState(number);
-  if (number && number !== shownNumber) setShownNumber(number);
-  const titleId = useId();
-
-  return (
-    <Drawer
-      anchor="right"
-      open={number !== undefined}
-      onClose={onClose}
-      slotProps={{
-        paper: {
-          'aria-labelledby': titleId,
-          sx: { width: { xs: '100%', sm: 480 }, p: 3, gap: 2 },
-        },
-      }}
-    >
-      {shownNumber && (
-        <RequestDetails key={shownNumber} number={shownNumber} titleId={titleId} onClose={onClose} />
-      )}
-    </Drawer>
-  );
-}
-
 interface RequestDetailsProps {
   number: string;
   titleId: string;
   onClose: () => void;
 }
 
-function RequestDetails({ number, titleId, onClose }: RequestDetailsProps) {
+/** Everything about one request: chips, description and the remaining fields. */
+export default function RequestDetails({ number, titleId, onClose }: RequestDetailsProps) {
   const { state, retry } = useRequest(number);
-  const request = state.status === 'loaded' ? state.data : undefined;
 
   return (
     <>
-      <Stack direction="row" sx={{ alignItems: 'flex-start', gap: 1 }}>
-        <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-          <Typography variant="overline" sx={{ color: 'text.secondary' }}>
-            {number}
-          </Typography>
-          <Typography id={titleId} variant="h5" component="h2">
-            <Heading state={state} />
-          </Typography>
-        </Box>
-        <IconButton aria-label="Close" onClick={onClose}>
-          <CloseRounded />
-        </IconButton>
-      </Stack>
+      <DrawerHeader overline={number} title={<Heading state={state} />} titleId={titleId} onClose={onClose} />
 
       {state.status === 'loading' && <DetailsSkeleton />}
       {state.status === 'failed' &&
@@ -95,7 +48,7 @@ function RequestDetails({ number, titleId, onClose }: RequestDetailsProps) {
             Couldn't load this request. {state.error.message}
           </Alert>
         ))}
-      {request && <RequestFields request={request} />}
+      {state.status === 'loaded' && <RequestFields request={state.data} />}
     </>
   );
 }

@@ -8,12 +8,14 @@ export type AsyncState<T> =
 const loading = { status: 'loading' } as const;
 
 /**
- * Runs an async load and tracks its state, with a way to try again after a failure.
+ * Runs an async load and tracks its state. `retry` starts over after a failure; `reload` fetches
+ * fresh data while still showing what is already loaded.
  * The load runs again whenever the function changes, so wrap it in useCallback
  * with the values it depends on. A load still running is aborted when replaced.
  */
 export function useAsync<T>(load: (signal: AbortSignal) => Promise<T>) {
   const [attempt, setAttempt] = useState(0);
+  const [keepShowing, setKeepShowing] = useState(false);
   // Each result remembers which load and attempt produced it; any other result is stale.
   const [result, setResult] = useState<{
     load: typeof load;
@@ -38,9 +40,20 @@ export function useAsync<T>(load: (signal: AbortSignal) => Promise<T>) {
     return () => controller.abort();
   }, [load, attempt]);
 
+  const current = result?.load === load ? result : undefined;
   const state: AsyncState<T> =
-    result && result.load === load && result.attempt === attempt ? result.state : loading;
-  const retry = useCallback(() => setAttempt((n) => n + 1), []);
+    current && (current.attempt === attempt || (keepShowing && current.state.status === 'loaded'))
+      ? current.state
+      : loading;
 
-  return { state, retry };
+  const retry = useCallback(() => {
+    setKeepShowing(false);
+    setAttempt((n) => n + 1);
+  }, []);
+  const reload = useCallback(() => {
+    setKeepShowing(true);
+    setAttempt((n) => n + 1);
+  }, []);
+
+  return { state, retry, reload };
 }

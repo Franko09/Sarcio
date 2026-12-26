@@ -9,11 +9,11 @@ import WarningAmberRounded from '@mui/icons-material/WarningAmberRounded';
 import MultiSelectFilter from '../../components/MultiSelectFilter';
 import type { RequestFilters } from './filters';
 import { priorityAppearance, statusAppearance } from './requestAppearance';
-import { priorities, statuses } from './types';
+import { prioritiesByUrgency, statuses } from './types';
 
 const statusOptions = statuses.map((value) => ({ value, label: statusAppearance[value].label }));
 // Most urgent first, the way a supervisor reads it.
-const priorityOptions = [...priorities].reverse().map((value) => ({ value, label: priorityAppearance[value].label }));
+const priorityOptions = prioritiesByUrgency.map((value) => ({ value, label: priorityAppearance[value].label }));
 
 interface RequestFilterBarProps {
   filters: RequestFilters;
