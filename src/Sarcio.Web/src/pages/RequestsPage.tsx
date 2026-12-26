@@ -1,19 +1,23 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
+import Snackbar from '@mui/material/Snackbar';
+import AddRounded from '@mui/icons-material/AddRounded';
 import PageHeader from '../components/PageHeader';
 import { createRequestPredicate } from '../features/requests/filters';
-import RequestDetailsDrawer from '../features/requests/RequestDetailsDrawer';
+import RequestDrawer from '../features/requests/RequestDrawer';
 import RequestFilterBar from '../features/requests/RequestFilterBar';
 import RequestList from '../features/requests/RequestList';
 import { useRequestDrawer } from '../features/requests/useRequestDrawer';
 import { useRequestFilters } from '../features/requests/useRequestFilters';
+import type { WorkRequest } from '../features/requests/types';
 import { useRequests } from '../features/requests/useRequests';
 
 export default function RequestsPage() {
-  const { state, retry } = useRequests();
+  const { state, retry, reload } = useRequests();
   const { filters, changeFilters, clearFilters, isDefault } = useRequestFilters();
   const drawer = useRequestDrawer();
+  const [message, setMessage] = useState<string>();
 
   const visibleRequests = useMemo(
     () => (state.status === 'loaded' ? state.data.filter(createRequestPredicate(filters)) : []),
@@ -24,11 +28,22 @@ export default function RequestsPage() {
   if (state.status === 'failed') emptyText = 'Requests could not be loaded';
   else if (state.status === 'loaded' && state.data.length > 0) emptyText = 'No requests match these filters';
 
+  const handleReported = (request: WorkRequest) => {
+    setMessage(`${request.number} reported`);
+    drawer.openDetails(request.number);
+    reload();
+  };
+
   return (
     <>
       <PageHeader
         title="Requests"
         description="Machine breakdowns reported on the shop floor, from report to repair."
+        actions={
+          <Button variant="contained" startIcon={<AddRounded />} onClick={drawer.openReport}>
+            New request
+          </Button>
+        }
       />
       {state.status === 'failed' && (
         <Alert
@@ -53,9 +68,19 @@ export default function RequestsPage() {
         requests={visibleRequests}
         loading={state.status === 'loading'}
         emptyText={emptyText}
-        onOpenRequest={(request) => drawer.open(request.number)}
+        onOpenRequest={(request) => drawer.openDetails(request.number)}
       />
-      <RequestDetailsDrawer number={drawer.number} onClose={drawer.close} />
+      <RequestDrawer view={drawer.view} onClose={drawer.close} onReported={handleReported} />
+      <Snackbar
+        open={message !== undefined}
+        autoHideDuration={5000}
+        onClose={(_, reason) => reason !== 'clickaway' && setMessage(undefined)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      >
+        <Alert severity="success" variant="filled" onClose={() => setMessage(undefined)}>
+          {message}
+        </Alert>
+      </Snackbar>
     </>
   );
 }

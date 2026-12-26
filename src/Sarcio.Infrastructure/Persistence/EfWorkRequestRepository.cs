@@ -10,4 +10,6 @@ internal sealed class EfWorkRequestRepository(SarcioDbContext db) : IWorkRequest
 
     public Task<WorkRequest?> FindByNumberAsync(WorkRequestNumber number, CancellationToken cancellationToken = default) =>
         db.WorkRequests.AsNoTracking().SingleOrDefaultAsync(r => r.Number == number, cancellationToken);
+
+    public void Add(WorkRequest request) => db.WorkRequests.Add(request);
 }

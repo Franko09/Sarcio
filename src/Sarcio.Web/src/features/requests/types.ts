@@ -1,6 +1,9 @@
 export const priorities = ['Low', 'Normal', 'High', 'Critical'] as const;
 export type Priority = (typeof priorities)[number];
 
+/** Priorities for pickers, most urgent first. */
+export const prioritiesByUrgency: readonly Priority[] = [...priorities].reverse();
+
 export const statuses = [
   'Reported',
   'Assigned',
@@ -33,4 +36,13 @@ export interface WorkRequest {
   dueAt: string;
   /** Still open after its due date. Worked out by the API when the list is loaded. */
   isOverdue: boolean;
+}
+
+/** What someone fills in to report a broken machine. Matches the API's ReportWorkRequest. */
+export interface NewWorkRequest {
+  title: string;
+  machine: string;
+  priority: Priority;
+  description: string;
+  reportedBy: string;
 }

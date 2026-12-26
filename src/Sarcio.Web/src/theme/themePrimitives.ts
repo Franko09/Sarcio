@@ -153,10 +153,11 @@ export const getDesignTokens = (mode: PaletteMode) => {
         light: red[300],
         main: red[400],
         dark: red[800],
+        // Sarcio: red[500] is too dark to read as text on a dark background, so dark mode uses red[300]
         ...(mode === 'dark' && {
-          light: red[400],
-          main: red[500],
-          dark: red[700],
+          light: red[200],
+          main: red[300],
+          dark: red[500],
         }),
       },
       success: {
@@ -320,9 +321,10 @@ export const colorSchemes = {
         dark: orange[700],
       },
       error: {
-        light: red[400],
-        main: red[500],
-        dark: red[700],
+        // Sarcio: readable as text on a dark background (see getDesignTokens)
+        light: red[200],
+        main: red[300],
+        dark: red[500],
       },
       success: {
         light: green[400],
