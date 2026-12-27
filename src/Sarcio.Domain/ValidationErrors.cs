@@ -59,7 +59,8 @@ internal sealed class ValidationErrors
         return value;
     }
 
-    private void Add(string field, string message)
+    /// <summary>Records a broken rule that the other checks don't cover.</summary>
+    public void Add(string field, string message)
     {
         if (!errors.TryGetValue(field, out var messages))
         {

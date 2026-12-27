@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import Drawer from '@mui/material/Drawer';
 import ReportRequestForm from './ReportRequestForm';
 import RequestDetails from './RequestDetails';
-import type { WorkRequest } from './types';
+import type { RequestChange, WorkRequest } from './types';
 import type { RequestDrawerView } from './useRequestDrawer';
 
 interface RequestDrawerProps {
@@ -10,15 +10,15 @@ interface RequestDrawerProps {
   view: RequestDrawerView;
   onClose: () => void;
   onReported: (request: WorkRequest) => void;
-  /** Called after an existing request's details were saved. */
-  onSaved: (request: WorkRequest) => void;
+  /** Called after an existing request was edited or cancelled. */
+  onChanged: (request: WorkRequest, change: RequestChange) => void;
 }
 
 /** A key that changes when the drawer should show something else, resetting the content. */
 const keyOf = (view: RequestDrawerView) => (view?.kind === 'details' ? view.number : view?.kind);
 
 /** The drawer that slides in from the right over the list: a request's details, or the new-request form. */
-export default function RequestDrawer({ view, onClose, onReported, onSaved }: RequestDrawerProps) {
+export default function RequestDrawer({ view, onClose, onReported, onChanged }: RequestDrawerProps) {
   // Keep showing the last content while the drawer slides out after closing.
   const [shown, setShown] = useState(view);
   if (view && keyOf(view) !== keyOf(shown)) setShown(view);
@@ -42,7 +42,7 @@ export default function RequestDrawer({ view, onClose, onReported, onSaved }: Re
           number={shown.number}
           titleId={titleId}
           onClose={onClose}
-          onSaved={onSaved}
+          onChanged={onChanged}
         />
       )}
       {shown?.kind === 'report' && (

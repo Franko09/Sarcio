@@ -7,6 +7,7 @@ namespace Sarcio.Api.Requests;
 public static class WorkRequestEndpoints
 {
     private const string GetByNumberRoute = "GetWorkRequest";
+    private const string VersionMissing = "The version you saw is missing.";
 
     public static IEndpointRouteBuilder MapWorkRequestEndpoints(this IEndpointRouteBuilder app)
     {
@@ -22,6 +23,7 @@ public static class WorkRequestEndpoints
         group.MapGet("/{number}", GetByNumberAsync).WithName(GetByNumberRoute);
         group.MapPost("/", ReportAsync);
         group.MapPut("/{number}", UpdateAsync);
+        group.MapPost("/{number}/cancel", CancelAsync);
 
         return app;
     }
@@ -87,12 +89,11 @@ public static class WorkRequestEndpoints
         {
             var missing = new Dictionary<string, string[]>();
             if (body.Priority is null) missing["priority"] = ["Choose a priority."];
-            if (body.Version is null) missing["version"] = ["The version you edited is missing."];
+            if (body.Version is null) missing["version"] = [VersionMissing];
             return TypedResults.ValidationProblem(missing);
         }
 
-        if (!WorkRequestNumber.TryParse(number, out var parsed)
-            || await repository.FindForUpdateAsync(parsed, version, cancellationToken) is not { } request)
+        if (await FindForUpdateAsync(repository, number, version, cancellationToken) is not { } request)
         {
             return RequestNotFound(number);
         }
@@ -102,6 +103,43 @@ public static class WorkRequestEndpoints
 
         return TypedResults.Ok(WorkRequestResponse.From(request, clock.GetUtcNow()));
     }
+
+    /// <summary>
+    /// Cancels a request with a reason; it keeps its data and stays in the history. A change of state,
+    /// not a removal, so it is a POST action: there is no DELETE. 409 if it is no longer open or if
+    /// someone else saved it after the version the client saw.
+    /// </summary>
+    private static async Task<Results<Ok<WorkRequestResponse>, ValidationProblem, ProblemHttpResult>> CancelAsync(
+        string number,
+        CancelWorkRequest body,
+        IWorkRequestRepository repository,
+        IUnitOfWork unitOfWork,
+        TimeProvider clock,
+        CancellationToken cancellationToken)
+    {
+        if (body.Version is not { } version)
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["version"] = [VersionMissing] });
+        }
+
+        if (await FindForUpdateAsync(repository, number, version, cancellationToken) is not { } request)
+        {
+            return RequestNotFound(number);
+        }
+
+        var now = clock.GetUtcNow();
+        request.Cancel(body.Reason, now);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return TypedResults.Ok(WorkRequestResponse.From(request, now));
+    }
+
+    /// <returns>The request to change, or null if the number is malformed or unknown.</returns>
+    private static async Task<WorkRequest?> FindForUpdateAsync(
+        IWorkRequestRepository repository, string number, byte[] version, CancellationToken cancellationToken) =>
+        WorkRequestNumber.TryParse(number, out var parsed)
+            ? await repository.FindForUpdateAsync(parsed, version, cancellationToken)
+            : null;
 
     private static ProblemHttpResult RequestNotFound(string number) => TypedResults.Problem(
         statusCode: StatusCodes.Status404NotFound,

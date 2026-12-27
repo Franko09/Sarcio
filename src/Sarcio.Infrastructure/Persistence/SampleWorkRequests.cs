@@ -35,16 +35,27 @@ internal static class SampleWorkRequests
         new("Scale reading off by 2 kg", "Shipping Dock", "Scale reads 2 kg heavy against the test weight.", Low, Reported, "Éric Lavoie", null, 130),
     ];
 
+    private const string SampleCancellationReason = "Not a fault on this line: the squeak came from line 3's conveyor.";
+
     public static async Task<IReadOnlyList<WorkRequest>> CreateAsync(
         IWorkRequestNumberGenerator numbers, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var requests = new List<WorkRequest>(Samples.Length);
         foreach (var sample in Samples)
         {
-            requests.Add(new WorkRequest(
+            // A cancelled request starts open and is then cancelled, which records the reason and time.
+            var reportedAt = now.AddHours(-sample.ReportedHoursAgo);
+            var request = new WorkRequest(
                 await numbers.NextAsync(cancellationToken),
-                sample.Title, sample.Machine, sample.Description, sample.Priority, sample.Status,
-                sample.ReportedBy, sample.AssignedTo, now.AddHours(-sample.ReportedHoursAgo)));
+                sample.Title, sample.Machine, sample.Description, sample.Priority,
+                sample.Status == Cancelled ? Reported : sample.Status,
+                sample.ReportedBy, sample.AssignedTo, reportedAt);
+            if (sample.Status == Cancelled)
+            {
+                request.Cancel(SampleCancellationReason, reportedAt.AddHours(3));
+            }
+
+            requests.Add(request);
         }
 
         return requests;

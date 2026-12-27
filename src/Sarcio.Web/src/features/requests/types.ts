@@ -38,9 +38,18 @@ export interface WorkRequest {
   isOverdue: boolean;
   /** Whether its details can still be changed: false once done, closed or cancelled. */
   isEditable: boolean;
+  /** Whether it can be cancelled: false once done, closed or already cancelled. */
+  canCancel: boolean;
+  /** ISO 8601 date and time it was cancelled, or null if it wasn't. */
+  cancelledAt: string | null;
+  /** Why it was cancelled, or null if it wasn't. */
+  cancellationReason: string | null;
   /** Opaque token sent back with changes, so the API can refuse a save over someone else's. */
   version: string;
 }
+
+/** How a request was changed from its drawer, e.g. for a "WR-1042 saved" message. */
+export type RequestChange = 'saved' | 'cancelled';
 
 /** The details a supervisor can correct. Matches the API's UpdateWorkRequest, without the version. */
 export interface WorkRequestDetails {

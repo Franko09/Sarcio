@@ -28,3 +28,16 @@ export function updateRequest(
 ): Promise<WorkRequest> {
   return putJson<WorkRequest>(`/api/requests/${encodeURIComponent(number)}`, { ...details, version }, signal);
 }
+
+/**
+ * Cancels a request with a reason and returns it, now Cancelled. Fails with a 400 ApiError if the reason
+ * is missing, or a 409 if it is no longer open or someone else saved since `version` (code "concurrency").
+ */
+export function cancelRequest(
+  number: string,
+  reason: string,
+  version: string,
+  signal?: AbortSignal,
+): Promise<WorkRequest> {
+  return postJson<WorkRequest>(`/api/requests/${encodeURIComponent(number)}/cancel`, { reason, version }, signal);
+}
