@@ -1,9 +1,12 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Sarcio.Domain.Assets;
 using Sarcio.Domain.Common;
 using Sarcio.Domain.WorkRequests;
 using Sarcio.Infrastructure.Persistence;
+using Sarcio.Infrastructure.Persistence.Assets;
+using Sarcio.Infrastructure.Persistence.WorkRequests;
 
 namespace Sarcio.Infrastructure;
 
@@ -22,8 +25,9 @@ public static class DependencyInjection
 
         services.AddDbContext<SarcioDbContext>(options => options.UseSqlServer(connectionString));
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<SarcioDbContext>());
-        services.AddScoped<IWorkRequestRepository, EfWorkRequestRepository>();
-        services.AddScoped<IWorkRequestNumberGenerator, SqlServerWorkRequestNumberGenerator>();
+        services.AddScoped<IWorkRequestRepository, WorkRequestRepository>();
+        services.AddScoped<IWorkRequestNumberGenerator, WorkRequestNumberGenerator>();
+        services.AddScoped<IAssetRepository, AssetRepository>();
         services.AddScoped<DatabaseInitializer>();
 
         return services;

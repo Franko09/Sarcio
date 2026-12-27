@@ -1,4 +1,4 @@
-namespace Sarcio.Api.Requests;
+namespace Sarcio.Api.WorkRequests;
 
 /// <summary>The body of POST /api/requests/{number}/cancel.</summary>
 /// <param name="Reason">Why no repair is needed. Required.</param>

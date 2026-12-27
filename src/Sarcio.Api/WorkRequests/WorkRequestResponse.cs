@@ -1,6 +1,6 @@
 using Sarcio.Domain.WorkRequests;
 
-namespace Sarcio.Api.Requests;
+namespace Sarcio.Api.WorkRequests;
 
 /// <summary>A work request as the front end receives it.</summary>
 public sealed record WorkRequestResponse(

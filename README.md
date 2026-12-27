@@ -16,8 +16,8 @@ dotnet run --project src/Sarcio.Api
 cd src/Sarcio.Web && npm install && npm run dev
 ```
 
-In Development the API creates the database, applies migrations and adds 20 sample requests
-the first time it starts.
+In Development the API creates the database, applies migrations, and adds 18 pieces of sample
+equipment and 20 sample requests to whichever table is empty.
 
 ## Database
 
