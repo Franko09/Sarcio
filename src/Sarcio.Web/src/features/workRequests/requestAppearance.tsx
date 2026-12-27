@@ -1,5 +1,3 @@
-import type { ReactElement } from 'react';
-import type { ChipProps } from '@mui/material/Chip';
 import BlockOutlined from '@mui/icons-material/BlockOutlined';
 import BuildOutlined from '@mui/icons-material/BuildOutlined';
 import HorizontalRuleOutlined from '@mui/icons-material/HorizontalRuleOutlined';
@@ -12,15 +10,8 @@ import NewReleasesOutlined from '@mui/icons-material/NewReleasesOutlined';
 import PersonOutlined from '@mui/icons-material/PersonOutlined';
 import TaskAltOutlined from '@mui/icons-material/TaskAltOutlined';
 import WarningAmberRounded from '@mui/icons-material/WarningAmberRounded';
+import type { ChipAppearance } from '../../components/chipAppearance';
 import type { Priority, WorkRequestStatus } from './types';
-
-/** How a value is shown as a chip. Spread it onto a MUI Chip. */
-export interface ChipAppearance {
-  label: string;
-  color: ChipProps['color'];
-  variant?: ChipProps['variant'];
-  icon: ReactElement;
-}
 
 /**
  * Status chips, grouped by color: orange waits on someone (to pick it up, or for parts),

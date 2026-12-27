@@ -1,12 +1,8 @@
-import Button from '@mui/material/Button';
-import InputAdornment from '@mui/material/InputAdornment';
-import Stack from '@mui/material/Stack';
-import TextField from '@mui/material/TextField';
 import ToggleButton from '@mui/material/ToggleButton';
-import FilterAltOffOutlined from '@mui/icons-material/FilterAltOffOutlined';
-import SearchRounded from '@mui/icons-material/SearchRounded';
 import WarningAmberRounded from '@mui/icons-material/WarningAmberRounded';
+import FilterBar from '../../components/FilterBar';
 import MultiSelectFilter from '../../components/MultiSelectFilter';
+import SearchField from '../../components/SearchField';
 import type { RequestFilters } from './filters';
 import { priorityAppearance, statusAppearance } from './requestAppearance';
 import { prioritiesByUrgency, statuses } from './types';
@@ -26,28 +22,12 @@ interface RequestFilterBarProps {
 /** Search box and filters above the request list. */
 export default function RequestFilterBar({ filters, onChange, onClear, canClear }: RequestFilterBarProps) {
   return (
-    <Stack
-      direction={{ xs: 'column', sm: 'row' }}
-      spacing={1.5}
-      useFlexGap
-      sx={{ mb: 2, flexWrap: 'wrap', alignItems: { sm: 'center' } }}
-    >
-      <TextField
-        size="small"
-        placeholder="Search number, title or machine"
+    <FilterBar onClear={onClear} canClear={canClear}>
+      <SearchField
         value={filters.search}
-        onChange={(event) => onChange({ search: event.target.value })}
-        sx={{ flex: { sm: '1 1 240px' }, maxWidth: { sm: 360 } }}
-        slotProps={{
-          input: {
-            startAdornment: (
-              <InputAdornment position="start">
-                <SearchRounded fontSize="small" />
-              </InputAdornment>
-            ),
-          },
-          htmlInput: { 'aria-label': 'Search requests' },
-        }}
+        onChange={(search) => onChange({ search })}
+        placeholder="Search number, title or machine"
+        label="Search requests"
       />
       <MultiSelectFilter
         label="Status"
@@ -71,15 +51,6 @@ export default function RequestFilterBar({ filters, onChange, onClear, canClear 
         <WarningAmberRounded fontSize="small" />
         Overdue only
       </ToggleButton>
-      <Button
-        variant="text"
-        size="small"
-        startIcon={<FilterAltOffOutlined />}
-        onClick={onClear}
-        disabled={!canClear}
-      >
-        Clear filters
-      </Button>
-    </Stack>
+    </FilterBar>
   );
 }
