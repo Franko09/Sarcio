@@ -4,16 +4,16 @@ import Button from '@mui/material/Button';
 import Snackbar from '@mui/material/Snackbar';
 import AddRounded from '@mui/icons-material/AddRounded';
 import PageHeader from '../components/PageHeader';
-import { createRequestPredicate } from '../features/requests/filters';
-import RequestDrawer from '../features/requests/RequestDrawer';
-import RequestFilterBar from '../features/requests/RequestFilterBar';
-import RequestList from '../features/requests/RequestList';
-import { useRequestDrawer } from '../features/requests/useRequestDrawer';
-import { useRequestFilters } from '../features/requests/useRequestFilters';
-import type { RequestChange, WorkRequest } from '../features/requests/types';
-import { useRequests } from '../features/requests/useRequests';
+import { createRequestPredicate } from '../features/workRequests/filters';
+import RequestDrawer from '../features/workRequests/RequestDrawer';
+import RequestFilterBar from '../features/workRequests/RequestFilterBar';
+import RequestList from '../features/workRequests/RequestList';
+import { useRequestDrawer } from '../features/workRequests/useRequestDrawer';
+import { useRequestFilters } from '../features/workRequests/useRequestFilters';
+import type { RequestChange, WorkRequest } from '../features/workRequests/types';
+import { useRequests } from '../features/workRequests/useRequests';
 
-export default function RequestsPage() {
+export default function WorkRequestsPage() {
   const { state, retry, reload } = useRequests();
   const { filters, changeFilters, clearFilters, isDefault } = useRequestFilters();
   const drawer = useRequestDrawer();

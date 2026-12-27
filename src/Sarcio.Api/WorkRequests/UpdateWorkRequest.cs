@@ -1,6 +1,6 @@
 using Sarcio.Domain.WorkRequests;
 
-namespace Sarcio.Api.Requests;
+namespace Sarcio.Api.WorkRequests;
 
 /// <summary>The body of PUT /api/requests/{number}: the new details, and the version they were edited from.</summary>
 public sealed record UpdateWorkRequest(

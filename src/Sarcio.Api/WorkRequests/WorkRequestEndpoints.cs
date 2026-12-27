@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Sarcio.Domain.Common;
 using Sarcio.Domain.WorkRequests;
 
-namespace Sarcio.Api.Requests;
+namespace Sarcio.Api.WorkRequests;
 
 public static class WorkRequestEndpoints
 {

@@ -1,7 +1,7 @@
 import { createBrowserRouter, Navigate } from 'react-router';
 import AppLayout from './layout/AppLayout';
 import NotFoundPage from './pages/NotFoundPage';
-import RequestsPage from './pages/RequestsPage';
+import WorkRequestsPage from './pages/WorkRequestsPage';
 
 export const router = createBrowserRouter([
   {
@@ -9,7 +9,7 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <Navigate to="/requests" replace /> },
       // The optional number opens that request's details drawer over the list.
-      { path: 'requests/:number?', element: <RequestsPage /> },
+      { path: 'requests/:number?', element: <WorkRequestsPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },
