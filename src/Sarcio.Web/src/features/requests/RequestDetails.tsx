@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import Alert from '@mui/material/Alert';
+import AlertTitle from '@mui/material/AlertTitle';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
@@ -8,6 +9,7 @@ import Divider from '@mui/material/Divider';
 import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import BlockRounded from '@mui/icons-material/BlockRounded';
 import EditRounded from '@mui/icons-material/EditRounded';
 import DrawerHeader from '../../components/DrawerHeader';
 import { isNotFound } from '../../lib/api';
@@ -15,24 +17,34 @@ import { formatFullDateTime } from '../../lib/dates';
 import type { AsyncState } from '../../lib/useAsync';
 import { updateRequest } from './api';
 import AssigneeText from './AssigneeText';
+import CancelRequestDialog from './CancelRequestDialog';
 import RequestForm from './RequestForm';
 import { overdueAppearance, priorityAppearance, statusAppearance } from './requestAppearance';
-import type { WorkRequest } from './types';
+import type { RequestChange, WorkRequest } from './types';
 import { useRequest } from './useRequests';
 
 interface RequestDetailsProps {
   number: string;
   titleId: string;
   onClose: () => void;
-  /** Called with the request after its details were changed and saved. */
-  onSaved: (request: WorkRequest) => void;
+  /** Called with the request after it was changed and saved. */
+  onChanged: (request: WorkRequest, change: RequestChange) => void;
 }
 
-/** Everything about one request: chips, description and the remaining fields, with an Edit button while open. */
-export default function RequestDetails({ number, titleId, onClose, onSaved }: RequestDetailsProps) {
+/**
+ * Everything about one request: chips, description and the remaining fields. While it is open it can
+ * be edited or cancelled; once cancelled it shows when and why.
+ */
+export default function RequestDetails({ number, titleId, onClose, onChanged }: RequestDetailsProps) {
   const { state, retry, reload, setData } = useRequest(number);
   const [editing, setEditing] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
   const request = state.status === 'loaded' ? state.data : undefined;
+
+  const changed = (saved: WorkRequest, change: RequestChange) => {
+    setData(saved);
+    onChanged(saved, change);
+  };
 
   // Editing ends by itself if a reload shows the request was closed meanwhile.
   if (request?.isEditable && editing) {
@@ -55,9 +67,8 @@ export default function RequestDetails({ number, titleId, onClose, onSaved }: Re
             updateRequest(number, { title, machine, priority, description }, request.version)
           }
           onSaved={(saved) => {
-            setData(saved);
             setEditing(false);
-            onSaved(saved);
+            changed(saved, 'saved');
           }}
           onCancel={() => setEditing(false)}
           onReload={reload}
@@ -101,6 +112,25 @@ export default function RequestDetails({ number, titleId, onClose, onSaved }: Re
           </Alert>
         ))}
       {request && <RequestFields request={request} />}
+      {request?.canCancel && (
+        <>
+          <Stack direction="row" sx={{ justifyContent: 'flex-end', mt: 'auto', pt: 1 }}>
+            <Button variant="outlined" color="error" startIcon={<BlockRounded />} onClick={() => setCancelling(true)}>
+              Cancel request
+            </Button>
+          </Stack>
+          <CancelRequestDialog
+            open={cancelling}
+            request={request}
+            onClose={() => setCancelling(false)}
+            onCancelled={(cancelled) => {
+              setCancelling(false);
+              changed(cancelled, 'cancelled');
+            }}
+            onReload={reload}
+          />
+        </>
+      )}
     </>
   );
 }
@@ -124,6 +154,15 @@ function RequestFields({ request }: { request: WorkRequest }) {
         <Chip {...statusAppearance[request.status]} />
         {request.isOverdue && <Chip {...overdueAppearance} />}
       </Stack>
+
+      {request.cancelledAt && (
+        <Alert severity="info" icon={<BlockRounded />}>
+          <AlertTitle>Cancelled {formatFullDateTime(new Date(request.cancelledAt))}</AlertTitle>
+          <Box component="span" sx={{ whiteSpace: 'pre-line' }}>
+            {request.cancellationReason}
+          </Box>
+        </Alert>
+      )}
 
       <section>
         <Typography variant="subtitle2" component="h3" gutterBottom>

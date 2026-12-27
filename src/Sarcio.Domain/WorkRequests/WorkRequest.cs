@@ -2,8 +2,9 @@ namespace Sarcio.Domain.WorkRequests;
 
 /// <summary>A maintenance request: a broken machine reported on the shop floor.</summary>
 /// <remarks>
-/// Status changes (assign, start, finish, close, cancel) and their rules come in later stories.
-/// A new request is created with <see cref="ReportAsync"/>; its details change with <see cref="UpdateDetails"/>.
+/// A new request is created with <see cref="ReportAsync"/>; its details change with <see cref="UpdateDetails"/>
+/// and it is called off with <see cref="Cancel"/>. Other status changes (assign, start, finish, close)
+/// come in later stories.
 /// </remarks>
 public sealed class WorkRequest
 {
@@ -11,8 +12,12 @@ public sealed class WorkRequest
     public const int MachineMaxLength = 100;
     public const int PersonNameMaxLength = 100;
     public const int DescriptionMaxLength = 2000;
+    public const int CancellationReasonMaxLength = 500;
 
-    /// <summary>Creates a request in any state, e.g. for sample data. Use <see cref="ReportAsync"/> for a new one.</summary>
+    /// <summary>
+    /// Creates a request in any open or finished state, e.g. for sample data. Use <see cref="ReportAsync"/>
+    /// for a new one. A cancelled request needs a reason, so create it open and then <see cref="Cancel"/> it.
+    /// </summary>
     /// <exception cref="DomainValidationException">A value breaks a rule.</exception>
     public WorkRequest(
         WorkRequestNumber number,
@@ -68,7 +73,7 @@ public sealed class WorkRequest
 
     public Priority Priority { get; private set; }
 
-    public WorkRequestStatus Status { get; }
+    public WorkRequestStatus Status { get; private set; }
 
     public string ReportedBy { get; }
 
@@ -86,8 +91,17 @@ public sealed class WorkRequest
     /// </summary>
     public byte[] Version { get; private set; } = [];
 
+    /// <summary>When it was cancelled, or null if it wasn't.</summary>
+    public DateTimeOffset? CancelledAt { get; private set; }
+
+    /// <summary>Why it was cancelled, or null if it wasn't.</summary>
+    public string? CancellationReason { get; private set; }
+
     /// <summary>Whether its details can still be changed: only while the request is open.</summary>
     public bool IsEditable => Status.IsOpen();
+
+    /// <summary>Whether it can be cancelled: only while the repair is still to be done.</summary>
+    public bool CanCancel => Status.IsOpen();
 
     /// <summary>
     /// Reports a broken machine: a new request with status Reported, no technician yet,
@@ -123,9 +137,7 @@ public sealed class WorkRequest
     {
         if (!IsEditable)
         {
-            throw new ConflictException(
-                "Request can't be edited",
-                $"{Number} is {Status.ToString().ToLowerInvariant()}, so its details can no longer be changed.");
+            throw NotOpen("Request can't be edited", "its details can no longer be changed");
         }
 
         var details = Validate(title, machine, description, priority, Status, ReportedBy, AssignedTo);
@@ -134,6 +146,31 @@ public sealed class WorkRequest
         Description = details.Description;
         Priority = details.Priority;
         DueAt = ReportedAt + details.Priority.TimeToDue();
+    }
+
+    /// <summary>
+    /// Calls the request off because no repair is needed. It stays in the history with status
+    /// Cancelled, the reason and the time; nothing is deleted.
+    /// </summary>
+    /// <exception cref="ConflictException">The request is already done, closed or cancelled.</exception>
+    /// <exception cref="DomainValidationException">The reason is missing or too long.</exception>
+    public void Cancel(string? reason, DateTimeOffset now)
+    {
+        if (!CanCancel)
+        {
+            const string title = "Request can't be cancelled";
+            throw Status == WorkRequestStatus.Cancelled
+                ? new ConflictException(title, $"{Number} is already cancelled.")
+                : NotOpen(title, "it can no longer be cancelled");
+        }
+
+        var errors = new ValidationErrors();
+        var validReason = errors.Required(reason, CancellationReasonMaxLength, "Reason");
+        errors.ThrowIfAny();
+
+        Status = WorkRequestStatus.Cancelled;
+        CancelledAt = now;
+        CancellationReason = validReason;
     }
 
     /// <summary>Whether the request is still open after its due date.</summary>
@@ -159,10 +196,20 @@ public sealed class WorkRequest
             errors.Optional(assignedTo, PersonNameMaxLength, "Assigned to"));
         errors.Defined(priority, "Choose a priority.");
         errors.Defined(status, "Choose a status.");
+        if (status == WorkRequestStatus.Cancelled)
+        {
+            errors.Add(nameof(status), "A request is cancelled with a reason: create it open, then cancel it.");
+        }
+
         errors.ThrowIfAny();
 
         return details;
     }
+
+    /// <summary>Refuses a change to a request that is done, closed or cancelled.</summary>
+    /// <param name="consequence">What can't happen, e.g. "it can no longer be cancelled".</param>
+    private ConflictException NotOpen(string title, string consequence) =>
+        new(title, $"{Number} is {Status.ToString().ToLowerInvariant()}, so {consequence}.");
 
     /// <summary>Values that passed <see cref="Validate"/>, trimmed and ready to store.</summary>
     private sealed record ValidDetails(

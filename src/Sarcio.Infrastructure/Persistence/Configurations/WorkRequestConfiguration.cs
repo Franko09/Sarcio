@@ -23,6 +23,7 @@ internal sealed class WorkRequestConfiguration : IEntityTypeConfiguration<WorkRe
         builder.Property(request => request.Description).HasMaxLength(WorkRequest.DescriptionMaxLength);
         builder.Property(request => request.ReportedBy).HasMaxLength(WorkRequest.PersonNameMaxLength);
         builder.Property(request => request.AssignedTo).HasMaxLength(WorkRequest.PersonNameMaxLength);
+        builder.Property(request => request.CancellationReason).HasMaxLength(WorkRequest.CancellationReasonMaxLength);
 
         // Properties without a setter or other settings must be named, or EF leaves them out.
         builder.Property(request => request.ReportedAt);

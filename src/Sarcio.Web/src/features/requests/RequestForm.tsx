@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useBlocker } from 'react-router';
-import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import MenuItem from '@mui/material/MenuItem';
@@ -10,9 +9,10 @@ import Select from '@mui/material/Select';
 import Stack from '@mui/material/Stack';
 import DiscardChangesDialog from '../../components/DiscardChangesDialog';
 import FormField from '../../components/FormField';
-import { ApiError, isConcurrencyConflict } from '../../lib/api';
+import { ApiError } from '../../lib/api';
 import type { FieldErrors } from '../../lib/api';
 import { priorityAppearance } from './requestAppearance';
+import SaveErrorAlert from './SaveErrorAlert';
 import { requestLimits, validateDetails, validateNewRequest } from './rules';
 import { prioritiesByUrgency } from './types';
 import type { NewWorkRequest, Priority, WorkRequest } from './types';
@@ -180,7 +180,12 @@ export default function RequestForm({
       )}
 
       {saveError !== undefined && (
-        <SaveErrorAlert error={saveError} onReload={onReload} />
+        <SaveErrorAlert
+          error={saveError}
+          failure="Couldn't save the request."
+          afterReload="then edit again"
+          onReload={onReload}
+        />
       )}
 
       <Stack direction="row" sx={{ gap: 1, justifyContent: 'flex-end', mt: 'auto', pt: 1 }}>
@@ -198,28 +203,5 @@ export default function RequestForm({
         onDiscard={discard}
       />
     </Stack>
-  );
-}
-
-function SaveErrorAlert({ error, onReload }: { error: unknown; onReload?: () => void }) {
-  if (isConcurrencyConflict(error) && onReload) {
-    return (
-      <Alert
-        severity="warning"
-        action={
-          <Button color="inherit" size="small" onClick={onReload}>
-            Reload
-          </Button>
-        }
-      >
-        This request was changed by someone else. Reload to see their changes, then edit again.
-      </Alert>
-    );
-  }
-
-  return (
-    <Alert severity="error">
-      Couldn't save the request. {error instanceof Error ? error.message : 'Unknown error.'}
-    </Alert>
   );
 }

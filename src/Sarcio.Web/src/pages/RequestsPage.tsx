@@ -10,7 +10,7 @@ import RequestFilterBar from '../features/requests/RequestFilterBar';
 import RequestList from '../features/requests/RequestList';
 import { useRequestDrawer } from '../features/requests/useRequestDrawer';
 import { useRequestFilters } from '../features/requests/useRequestFilters';
-import type { WorkRequest } from '../features/requests/types';
+import type { RequestChange, WorkRequest } from '../features/requests/types';
 import { useRequests } from '../features/requests/useRequests';
 
 export default function RequestsPage() {
@@ -34,8 +34,8 @@ export default function RequestsPage() {
     reload();
   };
 
-  const handleSaved = (request: WorkRequest) => {
-    setMessage(`${request.number} saved`);
+  const handleChanged = (request: WorkRequest, change: RequestChange) => {
+    setMessage(`${request.number} ${change}`);
     reload();
   };
 
@@ -79,7 +79,7 @@ export default function RequestsPage() {
         view={drawer.view}
         onClose={drawer.close}
         onReported={handleReported}
-        onSaved={handleSaved}
+        onChanged={handleChanged}
       />
       <Snackbar
         open={message !== undefined}

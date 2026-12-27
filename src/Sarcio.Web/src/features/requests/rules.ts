@@ -7,6 +7,7 @@ export const requestLimits = {
   machine: 100,
   personName: 100,
   description: 2000,
+  cancellationReason: 500,
 } as const;
 
 /*
@@ -29,6 +30,11 @@ export function validateNewRequest(request: NewWorkRequest): FieldErrors {
     ...validateDetails(request),
     ...withoutPasses({ reportedBy: required(request.reportedBy, requestLimits.personName, 'Reported by') }),
   };
+}
+
+/** Checks the reason given to cancel a request. */
+export function validateCancellation(reason: string): FieldErrors {
+  return withoutPasses({ reason: required(reason, requestLimits.cancellationReason, 'Reason') });
 }
 
 /** Keeps only the fields that have a message, each as a one-message list. */

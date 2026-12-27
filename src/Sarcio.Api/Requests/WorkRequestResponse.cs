@@ -17,6 +17,9 @@ public sealed record WorkRequestResponse(
     DateTimeOffset DueAt,
     bool IsOverdue,
     bool IsEditable,
+    bool CanCancel,
+    DateTimeOffset? CancelledAt,
+    string? CancellationReason,
     byte[] Version)
 {
     /// <param name="request">The request to send.</param>
@@ -35,5 +38,8 @@ public sealed record WorkRequestResponse(
         request.DueAt,
         request.IsOverdue(now),
         request.IsEditable,
+        request.CanCancel,
+        request.CancelledAt,
+        request.CancellationReason,
         request.Version);
 }
