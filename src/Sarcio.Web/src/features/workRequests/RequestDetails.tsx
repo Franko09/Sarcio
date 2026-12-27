@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import type { ReactNode } from 'react';
 import Alert from '@mui/material/Alert';
 import AlertTitle from '@mui/material/AlertTitle';
 import Box from '@mui/material/Box';
@@ -8,10 +7,13 @@ import Chip from '@mui/material/Chip';
 import Divider from '@mui/material/Divider';
 import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
-import Typography from '@mui/material/Typography';
 import BlockRounded from '@mui/icons-material/BlockRounded';
 import EditRounded from '@mui/icons-material/EditRounded';
+import { DetailItem, DetailList } from '../../components/DetailList';
+import DetailText from '../../components/DetailText';
+import DetailsSkeleton from '../../components/DetailsSkeleton';
 import DrawerHeader from '../../components/DrawerHeader';
+import LoadErrorAlert from '../../components/LoadErrorAlert';
 import { isNotFound } from '../../lib/api';
 import { formatFullDateTime } from '../../lib/dates';
 import type { AsyncState } from '../../lib/useAsync';
@@ -93,23 +95,14 @@ export default function RequestDetails({ number, titleId, onClose, onChanged }: 
         }
       />
 
-      {state.status === 'loading' && <DetailsSkeleton />}
+      {state.status === 'loading' && <DetailsSkeleton label="Loading request" />}
       {state.status === 'failed' &&
         (isNotFound(state.error) ? (
           <Alert severity="info">
             There is no work request {number}. It may have been typed wrong in the link.
           </Alert>
         ) : (
-          <Alert
-            severity="error"
-            action={
-              <Button color="inherit" size="small" onClick={retry}>
-                Retry
-              </Button>
-            }
-          >
-            Couldn't load this request. {state.error.message}
-          </Alert>
+          <LoadErrorAlert message="Couldn't load this request." error={state.error} onRetry={retry} />
         ))}
       {request && <RequestFields request={request} />}
       {request?.canCancel && (
@@ -164,76 +157,26 @@ function RequestFields({ request }: { request: WorkRequest }) {
         </Alert>
       )}
 
-      <section>
-        <Typography variant="subtitle2" component="h3" gutterBottom>
-          Description
-        </Typography>
-        <Typography
-          variant="body2"
-          sx={{
-            whiteSpace: 'pre-line',
-            ...(!request.description && { color: 'text.secondary', fontStyle: 'italic' }),
-          }}
-        >
-          {request.description ?? 'No description given.'}
-        </Typography>
-      </section>
+      <DetailText heading="Description" text={request.description} emptyText="No description given." />
 
       <Divider />
 
-      <Box
-        component="dl"
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: 'max-content 1fr',
-          columnGap: 3,
-          rowGap: 1.5,
-          m: 0,
-          typography: 'body2',
-          '& dt': { color: 'text.secondary' },
-          '& dd': { m: 0 },
-        }}
-      >
-        <Field label="Machine">{request.machine}</Field>
-        <Field label="Reported by">{request.reportedBy}</Field>
-        <Field label="Assigned to">
+      <DetailList>
+        <DetailItem label="Machine">{request.machine}</DetailItem>
+        <DetailItem label="Reported by">{request.reportedBy}</DetailItem>
+        <DetailItem label="Assigned to">
           <AssigneeText name={request.assignedTo} />
-        </Field>
-        <Field label="Reported">{formatFullDateTime(new Date(request.reportedAt))}</Field>
-        <Field label="Due">
+        </DetailItem>
+        <DetailItem label="Reported">{formatFullDateTime(new Date(request.reportedAt))}</DetailItem>
+        <DetailItem label="Due">
           <Box
             component="span"
             sx={request.isOverdue ? { color: 'error.main', fontWeight: 600 } : undefined}
           >
             {formatFullDateTime(new Date(request.dueAt))}
           </Box>
-        </Field>
-      </Box>
+        </DetailItem>
+      </DetailList>
     </>
-  );
-}
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <>
-      <dt>{label}</dt>
-      <dd>{children}</dd>
-    </>
-  );
-}
-
-function DetailsSkeleton() {
-  return (
-    <Stack sx={{ gap: 1.5 }} aria-busy="true" aria-label="Loading request">
-      <Stack direction="row" sx={{ gap: 1 }}>
-        <Skeleton variant="rounded" width={90} height={24} />
-        <Skeleton variant="rounded" width={120} height={24} />
-      </Stack>
-      <Skeleton variant="text" width="40%" />
-      <Skeleton variant="rounded" height={64} />
-      {Array.from({ length: 5 }, (_, i) => (
-        <Skeleton key={i} variant="text" />
-      ))}
-    </Stack>
   );
 }
