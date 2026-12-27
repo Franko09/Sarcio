@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Sarcio.Domain.WorkRequests;
 
-namespace Sarcio.Infrastructure.Persistence.Configurations;
+namespace Sarcio.Infrastructure.Persistence.WorkRequests;
 
 /// <summary>How a work request is stored. Lengths come from the domain so they're defined once.</summary>
 internal sealed class WorkRequestConfiguration : IEntityTypeConfiguration<WorkRequest>

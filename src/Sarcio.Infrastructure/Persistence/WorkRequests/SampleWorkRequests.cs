@@ -2,7 +2,7 @@ using Sarcio.Domain.WorkRequests;
 using static Sarcio.Domain.WorkRequests.Priority;
 using static Sarcio.Domain.WorkRequests.WorkRequestStatus;
 
-namespace Sarcio.Infrastructure.Persistence;
+namespace Sarcio.Infrastructure.Persistence.WorkRequests;
 
 /// <summary>Sample requests for development, covering every status and priority, reported relative to now.</summary>
 internal static class SampleWorkRequests

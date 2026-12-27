@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Sarcio.Domain.Assets;
 using Sarcio.Domain.Common;
 using Sarcio.Domain.WorkRequests;
 
@@ -11,6 +12,8 @@ public sealed class SarcioDbContext(DbContextOptions<SarcioDbContext> options) :
     internal const string WorkRequestNumberSequence = "WorkRequestNumbers";
 
     public DbSet<WorkRequest> WorkRequests => Set<WorkRequest>();
+
+    public DbSet<Asset> Assets => Set<Asset>();
 
     /// <exception cref="ConcurrencyConflictException">Someone else saved a changed entity first.</exception>
     public override async Task<int> SaveChangesAsync(

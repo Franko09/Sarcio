@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Sarcio.Domain.WorkRequests;
 
-namespace Sarcio.Infrastructure.Persistence;
+namespace Sarcio.Infrastructure.Persistence.WorkRequests;
 
 /// <summary>Takes the next value from a SQL Server sequence, which never hands out the same number twice.</summary>
 internal sealed class WorkRequestNumberGenerator(SarcioDbContext db) : IWorkRequestNumberGenerator
