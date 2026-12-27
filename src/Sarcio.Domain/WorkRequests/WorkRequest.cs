@@ -3,7 +3,7 @@ namespace Sarcio.Domain.WorkRequests;
 /// <summary>A maintenance request: a broken machine reported on the shop floor.</summary>
 /// <remarks>
 /// Status changes (assign, start, finish, close, cancel) and their rules come in later stories.
-/// A new request is created with <see cref="ReportAsync"/>.
+/// A new request is created with <see cref="ReportAsync"/>; its details change with <see cref="UpdateDetails"/>.
 /// </remarks>
 public sealed class WorkRequest
 {
@@ -52,20 +52,21 @@ public sealed class WorkRequest
         Title = null!;
         Machine = null!;
         ReportedBy = null!;
+        Version = null!;
     }
 
     public Guid Id { get; }
 
     public WorkRequestNumber Number { get; }
 
-    public string Title { get; }
+    public string Title { get; private set; }
 
-    public string Machine { get; }
+    public string Machine { get; private set; }
 
     /// <summary>Details of the problem: symptoms, what was tried. Optional.</summary>
-    public string? Description { get; }
+    public string? Description { get; private set; }
 
-    public Priority Priority { get; }
+    public Priority Priority { get; private set; }
 
     public WorkRequestStatus Status { get; }
 
@@ -76,8 +77,17 @@ public sealed class WorkRequest
 
     public DateTimeOffset ReportedAt { get; }
 
-    /// <summary>When the repair is due, set from the priority when reported.</summary>
-    public DateTimeOffset DueAt { get; }
+    /// <summary>When the repair is due, worked out from the priority and the time it was reported.</summary>
+    public DateTimeOffset DueAt { get; private set; }
+
+    /// <summary>
+    /// Changes every time the request is saved. A client sends back the version it read, so an edit
+    /// made to an out-of-date copy is refused instead of silently overwriting someone else's changes.
+    /// </summary>
+    public byte[] Version { get; private set; } = [];
+
+    /// <summary>Whether its details can still be changed: only while the request is open.</summary>
+    public bool IsEditable => Status.IsOpen();
 
     /// <summary>
     /// Reports a broken machine: a new request with status Reported, no technician yet,
@@ -101,6 +111,29 @@ public sealed class WorkRequest
         var number = await numbers.NextAsync(cancellationToken);
 
         return new WorkRequest(number, details, reportedAt);
+    }
+
+    /// <summary>
+    /// Corrects the title, machine, description and priority. A new priority moves the due date,
+    /// counted from when the request was reported.
+    /// </summary>
+    /// <exception cref="ConflictException">The request is done, closed or cancelled.</exception>
+    /// <exception cref="DomainValidationException">A value breaks a rule.</exception>
+    public void UpdateDetails(string? title, string? machine, string? description, Priority priority)
+    {
+        if (!IsEditable)
+        {
+            throw new ConflictException(
+                "Request can't be edited",
+                $"{Number} is {Status.ToString().ToLowerInvariant()}, so its details can no longer be changed.");
+        }
+
+        var details = Validate(title, machine, description, priority, Status, ReportedBy, AssignedTo);
+        Title = details.Title;
+        Machine = details.Machine;
+        Description = details.Description;
+        Priority = details.Priority;
+        DueAt = ReportedAt + details.Priority.TimeToDue();
     }
 
     /// <summary>Whether the request is still open after its due date.</summary>

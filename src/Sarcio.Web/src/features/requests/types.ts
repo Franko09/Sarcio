@@ -36,13 +36,21 @@ export interface WorkRequest {
   dueAt: string;
   /** Still open after its due date. Worked out by the API when the list is loaded. */
   isOverdue: boolean;
+  /** Whether its details can still be changed: false once done, closed or cancelled. */
+  isEditable: boolean;
+  /** Opaque token sent back with changes, so the API can refuse a save over someone else's. */
+  version: string;
 }
 
-/** What someone fills in to report a broken machine. Matches the API's ReportWorkRequest. */
-export interface NewWorkRequest {
+/** The details a supervisor can correct. Matches the API's UpdateWorkRequest, without the version. */
+export interface WorkRequestDetails {
   title: string;
   machine: string;
   priority: Priority;
   description: string;
+}
+
+/** What someone fills in to report a broken machine. Matches the API's ReportWorkRequest. */
+export interface NewWorkRequest extends WorkRequestDetails {
   reportedBy: string;
 }

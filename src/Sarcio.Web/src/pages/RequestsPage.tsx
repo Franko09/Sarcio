@@ -34,6 +34,11 @@ export default function RequestsPage() {
     reload();
   };
 
+  const handleSaved = (request: WorkRequest) => {
+    setMessage(`${request.number} saved`);
+    reload();
+  };
+
   return (
     <>
       <PageHeader
@@ -70,7 +75,12 @@ export default function RequestsPage() {
         emptyText={emptyText}
         onOpenRequest={(request) => drawer.openDetails(request.number)}
       />
-      <RequestDrawer view={drawer.view} onClose={drawer.close} onReported={handleReported} />
+      <RequestDrawer
+        view={drawer.view}
+        onClose={drawer.close}
+        onReported={handleReported}
+        onSaved={handleSaved}
+      />
       <Snackbar
         open={message !== undefined}
         autoHideDuration={5000}

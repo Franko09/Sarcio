@@ -11,6 +11,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 // Every API error is answered as Problem Details (application/problem+json).
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<DomainValidationExceptionHandler>();
+builder.Services.AddExceptionHandler<ConflictExceptionHandler>();
 builder.Services.AddExceptionHandler<BadRequestExceptionHandler>();
 // Unreadable requests throw in every environment, so BadRequestExceptionHandler explains them the same way.
 builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);

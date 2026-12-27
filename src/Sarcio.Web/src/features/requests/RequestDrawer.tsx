@@ -10,13 +10,15 @@ interface RequestDrawerProps {
   view: RequestDrawerView;
   onClose: () => void;
   onReported: (request: WorkRequest) => void;
+  /** Called after an existing request's details were saved. */
+  onSaved: (request: WorkRequest) => void;
 }
 
 /** A key that changes when the drawer should show something else, resetting the content. */
 const keyOf = (view: RequestDrawerView) => (view?.kind === 'details' ? view.number : view?.kind);
 
 /** The drawer that slides in from the right over the list: a request's details, or the new-request form. */
-export default function RequestDrawer({ view, onClose, onReported }: RequestDrawerProps) {
+export default function RequestDrawer({ view, onClose, onReported, onSaved }: RequestDrawerProps) {
   // Keep showing the last content while the drawer slides out after closing.
   const [shown, setShown] = useState(view);
   if (view && keyOf(view) !== keyOf(shown)) setShown(view);
@@ -35,7 +37,13 @@ export default function RequestDrawer({ view, onClose, onReported }: RequestDraw
       }}
     >
       {shown?.kind === 'details' && (
-        <RequestDetails key={shown.number} number={shown.number} titleId={titleId} onClose={onClose} />
+        <RequestDetails
+          key={shown.number}
+          number={shown.number}
+          titleId={titleId}
+          onClose={onClose}
+          onSaved={onSaved}
+        />
       )}
       {shown?.kind === 'report' && (
         <ReportRequestForm titleId={titleId} onClose={onClose} onReported={onReported} />

@@ -12,6 +12,20 @@ public sealed class SarcioDbContext(DbContextOptions<SarcioDbContext> options) :
 
     public DbSet<WorkRequest> WorkRequests => Set<WorkRequest>();
 
+    /// <exception cref="ConcurrencyConflictException">Someone else saved a changed entity first.</exception>
+    public override async Task<int> SaveChangesAsync(
+        bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException exception)
+        {
+            throw new ConcurrencyConflictException(exception);
+        }
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasSequence<int>(WorkRequestNumberSequence).StartsAt(1001);

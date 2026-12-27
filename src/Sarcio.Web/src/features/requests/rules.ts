@@ -1,5 +1,5 @@
 import type { FieldErrors } from '../../lib/api';
-import type { NewWorkRequest } from './types';
+import type { NewWorkRequest, WorkRequestDetails } from './types';
 
 /** Length limits for a request's text. Keep in step with the constants in WorkRequest.cs. */
 export const requestLimits = {
@@ -9,21 +9,33 @@ export const requestLimits = {
   description: 2000,
 } as const;
 
-/**
- * Checks a new request in the browser, so mistakes show at once. The API enforces the same rules
+/*
+ * These check a request in the browser, so mistakes show at once. The API enforces the same rules
  * and answers with the same messages, keyed by the same field names.
  */
-export function validateNewRequest(request: NewWorkRequest): FieldErrors {
-  const errors: FieldErrors = {};
-  const check = (field: keyof NewWorkRequest, message: string | undefined) => {
-    if (message) errors[field] = [message];
-  };
 
-  check('title', required(request.title, requestLimits.title, 'Title'));
-  check('machine', required(request.machine, requestLimits.machine, 'Machine'));
-  check('description', tooLong(request.description.trim(), requestLimits.description, 'Description'));
-  check('reportedBy', required(request.reportedBy, requestLimits.personName, 'Reported by'));
-  return errors;
+/** Checks the details a supervisor can edit. */
+export function validateDetails(details: WorkRequestDetails): FieldErrors {
+  return withoutPasses({
+    title: required(details.title, requestLimits.title, 'Title'),
+    machine: required(details.machine, requestLimits.machine, 'Machine'),
+    description: tooLong(details.description.trim(), requestLimits.description, 'Description'),
+  });
+}
+
+/** Checks a new request: its details, and who reported it. */
+export function validateNewRequest(request: NewWorkRequest): FieldErrors {
+  return {
+    ...validateDetails(request),
+    ...withoutPasses({ reportedBy: required(request.reportedBy, requestLimits.personName, 'Reported by') }),
+  };
+}
+
+/** Keeps only the fields that have a message, each as a one-message list. */
+function withoutPasses(messages: Record<string, string | undefined>): FieldErrors {
+  return Object.fromEntries(
+    Object.entries(messages).flatMap(([field, message]) => (message ? [[field, [message]]] : [])),
+  );
 }
 
 function required(value: string, maxLength: number, label: string): string | undefined {
