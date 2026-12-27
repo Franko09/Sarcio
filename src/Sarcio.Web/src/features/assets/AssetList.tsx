@@ -1,8 +1,8 @@
-import Box from '@mui/material/Box';
 import type { GridColDef, GridRenderCellParams, GridSortModel } from '@mui/x-data-grid';
 import { chipColumn } from '../../components/gridColumns';
 import ListGrid from '../../components/ListGrid';
 import { assetStatusAppearance, categoryAppearance } from './assetAppearance';
+import CategoryLabel from './CategoryLabel';
 import { assetCategories, assetStatuses } from './types';
 import type { Asset, AssetCategory, AssetStatus } from './types';
 
@@ -16,16 +16,7 @@ const columns: GridColDef<Asset>[] = [
     valueFormatter: (value: AssetCategory) => categoryAppearance[value].label,
     sortComparator: (a: AssetCategory, b: AssetCategory) =>
       assetCategories.indexOf(a) - assetCategories.indexOf(b),
-    renderCell: ({ value }: GridRenderCellParams<Asset, AssetCategory>) =>
-      value && (
-        <Box
-          component="span"
-          sx={{ display: 'inline-flex', alignItems: 'center', gap: 1, '& svg': { fontSize: 18, color: 'text.secondary' } }}
-        >
-          {categoryAppearance[value].icon}
-          {categoryAppearance[value].label}
-        </Box>
-      ),
+    renderCell: ({ value }: GridRenderCellParams<Asset, AssetCategory>) => value && <CategoryLabel category={value} />,
   },
   { field: 'location', headerName: 'Location', flex: 1, minWidth: 120 },
   chipColumn<Asset, AssetStatus>('status', 'Status', 110, assetStatusAppearance, assetStatuses),
@@ -39,9 +30,20 @@ interface AssetListProps {
   loading?: boolean;
   /** Text shown when there are no rows. */
   emptyText?: string;
+  /** Called when a row is clicked, or Enter is pressed on it. */
+  onOpenAsset?: (asset: Asset) => void;
 }
 
 /** Table of the shop's equipment, by asset tag. */
-export default function AssetList({ assets, loading = false, emptyText = 'No equipment yet' }: AssetListProps) {
-  return <ListGrid rows={assets} columns={columns} sortModel={sortModel} loading={loading} emptyText={emptyText} />;
+export default function AssetList({ assets, loading = false, emptyText = 'No equipment yet', onOpenAsset }: AssetListProps) {
+  return (
+    <ListGrid
+      rows={assets}
+      columns={columns}
+      sortModel={sortModel}
+      loading={loading}
+      emptyText={emptyText}
+      onOpenRow={onOpenAsset}
+    />
+  );
 }
