@@ -1,4 +1,4 @@
-namespace Sarcio.Domain;
+namespace Sarcio.Domain.Common;
 
 /// <summary>Saves every change made through the repositories in one transaction.</summary>
 public interface IUnitOfWork

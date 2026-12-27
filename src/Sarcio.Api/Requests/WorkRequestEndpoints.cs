@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Http.HttpResults;
-using Sarcio.Domain;
+using Sarcio.Domain.Common;
 using Sarcio.Domain.WorkRequests;
 
 namespace Sarcio.Api.Requests;
@@ -44,7 +44,7 @@ public static class WorkRequestEndpoints
         return RequestNotFound(number);
     }
 
-    /// <summary>Reports a broken machine. Broken rules become 400 through <see cref="DomainValidationExceptionHandler"/>.</summary>
+    /// <summary>Reports a broken machine. Broken rules become 400 through <see cref="ErrorHandling.ProblemDetailsExceptionHandler"/>.</summary>
     private static async Task<CreatedAtRoute<WorkRequestResponse>> ReportAsync(
         ReportWorkRequest body,
         IWorkRequestNumberGenerator numbers,
@@ -75,7 +75,7 @@ public static class WorkRequestEndpoints
 
     /// <summary>
     /// Corrects a request's details. 409 if it is done, closed or cancelled, or if someone else
-    /// saved it after the version the client edited (see <see cref="ConflictExceptionHandler"/>).
+    /// saved it after the version the client edited (see <see cref="ErrorHandling.ProblemDetailsExceptionHandler"/>).
     /// </summary>
     private static async Task<Results<Ok<WorkRequestResponse>, ValidationProblem, ProblemHttpResult>> UpdateAsync(
         string number,

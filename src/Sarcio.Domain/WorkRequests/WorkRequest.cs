@@ -1,3 +1,5 @@
+using Sarcio.Domain.Common;
+
 namespace Sarcio.Domain.WorkRequests;
 
 /// <summary>A maintenance request: a broken machine reported on the shop floor.</summary>
