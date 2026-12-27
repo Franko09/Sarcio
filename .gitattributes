@@ -1,0 +1,9 @@
+# Store and check out text files with LF everywhere, so editors and tools on Windows and Linux agree.
+* text=auto eol=lf
+
+# Visual Studio solution files expect CRLF.
+*.sln text eol=crlf
+
+*.png binary
+*.jpg binary
+*.ico binary
