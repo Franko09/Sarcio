@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { filtersFromParams, filtersToParams } from './filterParams';
+import { requestFilterParams } from './filterParams';
 import { defaultFilters } from './filters';
 
-const read = (query: string) => filtersFromParams(new URLSearchParams(query));
+const read = (query: string) => requestFilterParams.read(new URLSearchParams(query));
+const write = requestFilterParams.write;
 
-describe('filtersFromParams', () => {
+describe('requestFilterParams.read', () => {
   it('should return the defaults when the query string is empty', () => {
     expect(read('')).toEqual(defaultFilters);
   });
@@ -32,23 +33,23 @@ describe('filtersFromParams', () => {
   });
 });
 
-describe('filtersToParams', () => {
+describe('requestFilterParams.write', () => {
   it('should write nothing when filters are the default', () => {
-    expect(filtersToParams(defaultFilters).toString()).toBe('');
+    expect(write(defaultFilters).toString()).toBe('');
   });
 
   it('should leave out statuses when they are the default in another order', () => {
     const statuses = [...defaultFilters.statuses].reverse();
-    expect(filtersToParams({ ...defaultFilters, statuses }).has('status')).toBe(false);
+    expect(write({ ...defaultFilters, statuses }).has('status')).toBe(false);
   });
 
   it('should write each filter when it differs from the default', () => {
-    const params = filtersToParams({ search: 'press', statuses: ['Closed'], priorities: [], overdueOnly: true });
+    const params = write({ search: 'press', statuses: ['Closed'], priorities: [], overdueOnly: true });
     expect(Object.fromEntries(params)).toEqual({ q: 'press', status: 'Closed', priority: '', overdue: '1' });
   });
 
   it('should read back the same filters when given what it wrote', () => {
     const filters = { search: 'oil, leak', statuses: ['Done' as const], priorities: ['Low' as const], overdueOnly: true };
-    expect(filtersFromParams(filtersToParams(filters))).toEqual(filters);
+    expect(requestFilterParams.read(write(filters))).toEqual(filters);
   });
 });

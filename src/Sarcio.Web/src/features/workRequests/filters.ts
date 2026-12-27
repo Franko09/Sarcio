@@ -1,3 +1,5 @@
+import { allOf, matchesSearch } from '../../lib/predicates';
+import type { Predicate } from '../../lib/predicates';
 import { priorities, statuses } from './types';
 import type { Priority, WorkRequest, WorkRequestStatus } from './types';
 
@@ -20,25 +22,12 @@ export const defaultFilters: RequestFilters = {
   overdueOnly: false,
 };
 
-type RequestRule = (request: WorkRequest) => boolean;
-
-/**
- * Builds one test for the given filters (Specification pattern): each filter is a small rule,
- * and a request is shown when it passes them all. Adding a filter means adding one rule.
- */
-export function createRequestPredicate(filters: RequestFilters): RequestRule {
-  const term = filters.search.trim().toLocaleLowerCase();
-
-  const rules: RequestRule[] = [
+/** One test for the given filters: a request is shown when it passes every filter. */
+export function createRequestPredicate(filters: RequestFilters): Predicate<WorkRequest> {
+  return allOf<WorkRequest>([
     (request) => filters.statuses.includes(request.status),
     (request) => filters.priorities.includes(request.priority),
     (request) => !filters.overdueOnly || request.isOverdue,
-    (request) =>
-      term === '' ||
-      [request.number, request.title, request.machine].some((text) =>
-        text.toLocaleLowerCase().includes(term),
-      ),
-  ];
-
-  return (request) => rules.every((rule) => rule(request));
+    matchesSearch(filters.search, (request) => [request.number, request.title, request.machine]),
+  ]);
 }

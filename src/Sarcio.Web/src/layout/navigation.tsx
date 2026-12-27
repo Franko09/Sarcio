@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import AssignmentRoundedIcon from '@mui/icons-material/AssignmentRounded';
+import PrecisionManufacturingRoundedIcon from '@mui/icons-material/PrecisionManufacturingRounded';
 
 export interface NavItem {
   label: string;
@@ -10,6 +11,7 @@ export interface NavItem {
 /** Pages shown in the side navigation, in order. */
 export const navItems: NavItem[] = [
   { label: 'Requests', path: '/requests', icon: <AssignmentRoundedIcon /> },
+  { label: 'Equipment', path: '/equipment', icon: <PrecisionManufacturingRoundedIcon /> },
 ];
 
 /** The navigation item for a URL path, if any. */

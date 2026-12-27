@@ -3,6 +3,7 @@ import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Snackbar from '@mui/material/Snackbar';
 import AddRounded from '@mui/icons-material/AddRounded';
+import LoadErrorAlert from '../components/LoadErrorAlert';
 import PageHeader from '../components/PageHeader';
 import { createRequestPredicate } from '../features/workRequests/filters';
 import RequestDrawer from '../features/workRequests/RequestDrawer';
@@ -51,17 +52,7 @@ export default function WorkRequestsPage() {
         }
       />
       {state.status === 'failed' && (
-        <Alert
-          severity="error"
-          sx={{ mb: 2 }}
-          action={
-            <Button color="inherit" size="small" onClick={retry}>
-              Retry
-            </Button>
-          }
-        >
-          Couldn't load the requests. {state.error.message}
-        </Alert>
+        <LoadErrorAlert message="Couldn't load the requests." error={state.error} onRetry={retry} />
       )}
       <RequestFilterBar
         filters={filters}

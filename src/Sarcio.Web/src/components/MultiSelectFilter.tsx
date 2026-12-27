@@ -26,7 +26,7 @@ export default function MultiSelectFilter<V extends string>({
   function summary(): string {
     if (selected.length === options.length) return 'All';
     if (selected.length === 0) return 'None';
-    if (selected.length === 1) return options.find((option) => option.value === selected[0])?.label ?? '';
+    if (selected.length === 1) return options.find((option) => option.value === selected[0])?.label ?? selected[0];
     return `${selected.length} selected`;
   }
 
