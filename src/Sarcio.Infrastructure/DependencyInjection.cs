@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Sarcio.Domain;
+using Sarcio.Domain.Common;
 using Sarcio.Domain.WorkRequests;
 using Sarcio.Infrastructure.Persistence;
 

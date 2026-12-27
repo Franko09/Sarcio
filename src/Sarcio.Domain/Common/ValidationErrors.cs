@@ -1,6 +1,6 @@
 using System.Runtime.CompilerServices;
 
-namespace Sarcio.Domain;
+namespace Sarcio.Domain.Common;
 
 /// <summary>
 /// Collects every rule a set of values breaks, then throws them together, so a form can show
@@ -49,16 +49,6 @@ internal sealed class ValidationErrors
         }
     }
 
-    private string WithinLength(string value, int maxLength, string label, string field)
-    {
-        if (value.Length > maxLength)
-        {
-            Add(field, $"{label} can't be longer than {maxLength} characters.");
-        }
-
-        return value;
-    }
-
     /// <summary>Records a broken rule that the other checks don't cover.</summary>
     public void Add(string field, string message)
     {
@@ -68,5 +58,15 @@ internal sealed class ValidationErrors
         }
 
         messages.Add(message);
+    }
+
+    private string WithinLength(string value, int maxLength, string label, string field)
+    {
+        if (value.Length > maxLength)
+        {
+            Add(field, $"{label} can't be longer than {maxLength} characters.");
+        }
+
+        return value;
     }
 }

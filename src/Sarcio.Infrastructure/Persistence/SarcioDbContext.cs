@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using Sarcio.Domain;
+using Sarcio.Domain.Common;
 using Sarcio.Domain.WorkRequests;
 
 namespace Sarcio.Infrastructure.Persistence;

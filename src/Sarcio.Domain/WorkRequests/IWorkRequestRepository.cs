@@ -1,3 +1,5 @@
+using Sarcio.Domain.Common;
+
 namespace Sarcio.Domain.WorkRequests;
 
 /// <summary>Where work requests are kept. Infrastructure provides the implementation.</summary>
