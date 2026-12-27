@@ -13,19 +13,23 @@ public static class WorkRequestEndpoints
     {
         var group = app.MapGroup("/api/requests");
 
-        group.MapGet("/", async (IWorkRequestRepository repository, TimeProvider clock, CancellationToken cancellationToken) =>
-        {
-            var requests = await repository.GetAllAsync(cancellationToken);
-            var now = clock.GetUtcNow();
-            return requests.Select(request => WorkRequestResponse.From(request, now));
-        });
-
+        group.MapGet("/", GetAllAsync);
         group.MapGet("/{number}", GetByNumberAsync).WithName(GetByNumberRoute);
         group.MapPost("/", ReportAsync);
         group.MapPut("/{number}", UpdateAsync);
         group.MapPost("/{number}/cancel", CancelAsync);
 
         return app;
+    }
+
+    private static async Task<Ok<IEnumerable<WorkRequestResponse>>> GetAllAsync(
+        IWorkRequestRepository repository,
+        TimeProvider clock,
+        CancellationToken cancellationToken)
+    {
+        var requests = await repository.GetAllAsync(cancellationToken);
+        var now = clock.GetUtcNow();
+        return TypedResults.Ok(requests.Select(request => WorkRequestResponse.From(request, now)));
     }
 
     private static async Task<Results<Ok<WorkRequestResponse>, ProblemHttpResult>> GetByNumberAsync(

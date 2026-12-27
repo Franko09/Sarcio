@@ -8,7 +8,7 @@ namespace Sarcio.Infrastructure.Persistence;
 /// Gets a development database ready: applies pending migrations, then adds sample requests
 /// if there are none. Not for production, where migrations are a deployment step.
 /// </summary>
-public sealed class DatabaseInitializer(
+internal sealed class DatabaseInitializer(
     SarcioDbContext db,
     IWorkRequestNumberGenerator numbers,
     TimeProvider clock,
