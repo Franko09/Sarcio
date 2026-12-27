@@ -8,6 +8,7 @@ Maintenance requests for a small factory.
 | `src/Sarcio.Domain` | Business rules, no framework code |
 | `src/Sarcio.Infrastructure` | EF Core and SQL Server: database, repositories, migrations |
 | `src/Sarcio.Web` | React + MUI front end (Vite, TypeScript) |
+| `tests/Sarcio.Domain.Tests` | xUnit tests for the business rules |
 
 ## Run
 
@@ -18,6 +19,16 @@ cd src/Sarcio.Web && npm install && npm run dev
 
 In Development the API creates the database, applies migrations, and adds 18 pieces of sample
 equipment and 20 sample requests to whichever table is empty.
+
+## Test
+
+```
+dotnet test
+cd src/Sarcio.Web && npm test
+```
+
+The domain tests need no database, and the web tests (Vitest) cover the filters and form rules
+without a browser. Tests are named `Method_ShouldResult_WhenCondition`, or "should … when …" in Vitest.
 
 ## Database
 
