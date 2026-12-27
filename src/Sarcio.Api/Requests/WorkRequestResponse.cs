@@ -15,7 +15,9 @@ public sealed record WorkRequestResponse(
     string? AssignedTo,
     DateTimeOffset ReportedAt,
     DateTimeOffset DueAt,
-    bool IsOverdue)
+    bool IsOverdue,
+    bool IsEditable,
+    byte[] Version)
 {
     /// <param name="request">The request to send.</param>
     /// <param name="now">The time the response is built, to work out whether it is overdue.</param>
@@ -31,5 +33,7 @@ public sealed record WorkRequestResponse(
         request.AssignedTo,
         request.ReportedAt,
         request.DueAt,
-        request.IsOverdue(now));
+        request.IsOverdue(now),
+        request.IsEditable,
+        request.Version);
 }

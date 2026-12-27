@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
@@ -7,11 +8,14 @@ import Divider from '@mui/material/Divider';
 import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import EditRounded from '@mui/icons-material/EditRounded';
 import DrawerHeader from '../../components/DrawerHeader';
 import { isNotFound } from '../../lib/api';
 import { formatFullDateTime } from '../../lib/dates';
 import type { AsyncState } from '../../lib/useAsync';
+import { updateRequest } from './api';
 import AssigneeText from './AssigneeText';
+import RequestForm from './RequestForm';
 import { overdueAppearance, priorityAppearance, statusAppearance } from './requestAppearance';
 import type { WorkRequest } from './types';
 import { useRequest } from './useRequests';
@@ -20,15 +24,63 @@ interface RequestDetailsProps {
   number: string;
   titleId: string;
   onClose: () => void;
+  /** Called with the request after its details were changed and saved. */
+  onSaved: (request: WorkRequest) => void;
 }
 
-/** Everything about one request: chips, description and the remaining fields. */
-export default function RequestDetails({ number, titleId, onClose }: RequestDetailsProps) {
-  const { state, retry } = useRequest(number);
+/** Everything about one request: chips, description and the remaining fields, with an Edit button while open. */
+export default function RequestDetails({ number, titleId, onClose, onSaved }: RequestDetailsProps) {
+  const { state, retry, reload, setData } = useRequest(number);
+  const [editing, setEditing] = useState(false);
+  const request = state.status === 'loaded' ? state.data : undefined;
+
+  // Editing ends by itself if a reload shows the request was closed meanwhile.
+  if (request?.isEditable && editing) {
+    return (
+      <>
+        <DrawerHeader overline={number} title="Edit request" titleId={titleId} onClose={onClose} />
+        <RequestForm
+          // A reload brings a new version: start again from its values.
+          key={request.version}
+          initialValues={{
+            title: request.title,
+            machine: request.machine,
+            priority: request.priority,
+            description: request.description ?? '',
+            reportedBy: request.reportedBy,
+          }}
+          showReporter={false}
+          submitLabel="Save changes"
+          onSubmit={({ title, machine, priority, description }) =>
+            updateRequest(number, { title, machine, priority, description }, request.version)
+          }
+          onSaved={(saved) => {
+            setData(saved);
+            setEditing(false);
+            onSaved(saved);
+          }}
+          onCancel={() => setEditing(false)}
+          onReload={reload}
+        />
+      </>
+    );
+  }
 
   return (
     <>
-      <DrawerHeader overline={number} title={<Heading state={state} />} titleId={titleId} onClose={onClose} />
+      <DrawerHeader
+        overline={number}
+        title={<Heading state={state} />}
+        titleId={titleId}
+        onClose={onClose}
+        actions={
+          request?.isEditable && (
+            <Button variant="outlined" color="secondary" startIcon={<EditRounded />} onClick={() => setEditing(true)}>
+              Edit
+            </Button>
+          )
+        }
+      />
 
       {state.status === 'loading' && <DetailsSkeleton />}
       {state.status === 'failed' &&
@@ -48,7 +100,7 @@ export default function RequestDetails({ number, titleId, onClose }: RequestDeta
             Couldn't load this request. {state.error.message}
           </Alert>
         ))}
-      {state.status === 'loaded' && <RequestFields request={state.data} />}
+      {request && <RequestFields request={request} />}
     </>
   );
 }

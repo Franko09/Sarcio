@@ -1,15 +1,18 @@
 /** Error messages for each field, keyed by the API's JSON property name, e.g. { title: ['Title is required.'] }. */
 export type FieldErrors = Partial<Record<string, string[]>>;
 
-/** A failed API call, with the HTTP status so callers can react to e.g. 404, and any per-field errors. */
+/** A failed API call: the HTTP status, the server's problem code if any, and any per-field errors. */
 export class ApiError extends Error {
   readonly status: number;
+  /** A stable code for the problem, e.g. "concurrency" when someone else saved first. */
+  readonly code: string | undefined;
   readonly fieldErrors: FieldErrors;
 
-  constructor(status: number, message: string, fieldErrors: FieldErrors = {}) {
+  constructor(status: number, message: string, { code, fieldErrors = {} }: { code?: string; fieldErrors?: FieldErrors } = {}) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
+    this.code = code;
     this.fieldErrors = fieldErrors;
   }
 }
@@ -18,6 +21,7 @@ export class ApiError extends Error {
 interface ProblemDetails {
   title?: string;
   detail?: string;
+  code?: string;
   errors?: FieldErrors;
 }
 
@@ -28,8 +32,17 @@ export function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
 
 /** Sends a JSON body with POST and returns the JSON answer. Throws an ApiError when it fails. */
 export function postJson<T>(url: string, body: unknown, signal?: AbortSignal): Promise<T> {
+  return sendJson<T>('POST', url, body, signal);
+}
+
+/** Sends a JSON body with PUT and returns the JSON answer. Throws an ApiError when it fails. */
+export function putJson<T>(url: string, body: unknown, signal?: AbortSignal): Promise<T> {
+  return sendJson<T>('PUT', url, body, signal);
+}
+
+function sendJson<T>(method: string, url: string, body: unknown, signal?: AbortSignal): Promise<T> {
   return send<T>(url, {
-    method: 'POST',
+    method,
     body: JSON.stringify(body),
     headers: { 'Content-Type': 'application/json' },
     signal,
@@ -52,10 +65,18 @@ async function toApiError(response: Response): Promise<ApiError> {
   }
 
   const problem = (await response.json()) as ProblemDetails;
-  return new ApiError(response.status, problem.detail ?? problem.title ?? fallback, problem.errors);
+  return new ApiError(response.status, problem.detail ?? problem.title ?? fallback, {
+    code: problem.code,
+    fieldErrors: problem.errors,
+  });
 }
 
 /** True when the error is an API answer of 404 Not Found. */
 export function isNotFound(error: unknown): boolean {
   return error instanceof ApiError && error.status === 404;
+}
+
+/** True when the API refused a save because someone else saved the same thing first. */
+export function isConcurrencyConflict(error: unknown): boolean {
+  return error instanceof ApiError && error.code === 'concurrency';
 }

@@ -24,12 +24,15 @@ internal sealed class WorkRequestConfiguration : IEntityTypeConfiguration<WorkRe
         builder.Property(request => request.ReportedBy).HasMaxLength(WorkRequest.PersonNameMaxLength);
         builder.Property(request => request.AssignedTo).HasMaxLength(WorkRequest.PersonNameMaxLength);
 
-        // Get-only properties without other settings must be named, or EF leaves them out.
+        // Properties without a setter or other settings must be named, or EF leaves them out.
         builder.Property(request => request.ReportedAt);
         builder.Property(request => request.DueAt);
 
         // Stored as text ("InProgress", "Critical") so the data reads well and survives reordering.
         builder.Property(request => request.Priority).HasConversion<string>().HasMaxLength(EnumMaxLength);
         builder.Property(request => request.Status).HasConversion<string>().HasMaxLength(EnumMaxLength);
+
+        // SQL Server rowversion: set by the database on every save and checked on update.
+        builder.Property(request => request.Version).IsRowVersion();
     }
 }

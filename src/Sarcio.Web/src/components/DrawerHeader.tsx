@@ -11,11 +11,13 @@ interface DrawerHeaderProps {
   title: ReactNode;
   /** Id for the title, so the drawer can name itself with aria-labelledby. */
   titleId: string;
+  /** Buttons shown before the close button, such as "Edit". */
+  actions?: ReactNode;
   onClose: () => void;
 }
 
 /** The top of a side drawer: an overline, a title and a close button. */
-export default function DrawerHeader({ overline, title, titleId, onClose }: DrawerHeaderProps) {
+export default function DrawerHeader({ overline, title, titleId, actions, onClose }: DrawerHeaderProps) {
   return (
     <Stack direction="row" sx={{ alignItems: 'flex-start', gap: 1 }}>
       <Box sx={{ flexGrow: 1, minWidth: 0 }}>
@@ -26,6 +28,7 @@ export default function DrawerHeader({ overline, title, titleId, onClose }: Draw
           {title}
         </Typography>
       </Box>
+      {actions}
       <IconButton aria-label="Close" onClick={onClose}>
         <CloseRounded />
       </IconButton>

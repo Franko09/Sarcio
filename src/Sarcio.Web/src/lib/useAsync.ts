@@ -9,7 +9,8 @@ const loading = { status: 'loading' } as const;
 
 /**
  * Runs an async load and tracks its state. `retry` starts over after a failure; `reload` fetches
- * fresh data while still showing what is already loaded.
+ * fresh data while still showing what is already loaded; `setData` shows data obtained elsewhere,
+ * such as what the API answered after a save.
  * The load runs again whenever the function changes, so wrap it in useCallback
  * with the values it depends on. A load still running is aborted when replaced.
  */
@@ -55,5 +56,10 @@ export function useAsync<T>(load: (signal: AbortSignal) => Promise<T>) {
     setAttempt((n) => n + 1);
   }, []);
 
-  return { state, retry, reload };
+  const setData = useCallback(
+    (data: T) => setResult({ load, attempt, state: { status: 'loaded', data } }),
+    [load, attempt],
+  );
+
+  return { state, retry, reload, setData };
 }
