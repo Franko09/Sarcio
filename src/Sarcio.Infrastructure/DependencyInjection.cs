@@ -22,8 +22,8 @@ public static class DependencyInjection
 
         services.AddDbContext<SarcioDbContext>(options => options.UseSqlServer(connectionString));
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<SarcioDbContext>());
-        services.AddScoped<IWorkRequestRepository, EfWorkRequestRepository>();
-        services.AddScoped<IWorkRequestNumberGenerator, SqlServerWorkRequestNumberGenerator>();
+        services.AddScoped<IWorkRequestRepository, WorkRequestRepository>();
+        services.AddScoped<IWorkRequestNumberGenerator, WorkRequestNumberGenerator>();
         services.AddScoped<DatabaseInitializer>();
 
         return services;
