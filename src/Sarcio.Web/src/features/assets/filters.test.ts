@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createAssetPredicate, defaultFilters, locationChoices, locationsOf } from './filters';
+import { createAssetPredicate, defaultFilters, locationsOf } from './filters';
 import type { AssetFilters } from './filters';
 import type { Asset } from './types';
 
@@ -75,19 +75,5 @@ describe('locationsOf', () => {
       asset({ location: 'Press Shop' }),
     ];
     expect(locationsOf(assets)).toEqual(['Assembly', 'Press Shop']);
-  });
-});
-
-describe('locationChoices', () => {
-  it('should offer the recorded locations when the location filter is off', () => {
-    expect(locationChoices(['Assembly', 'Machining'], null)).toEqual(['Assembly', 'Machining']);
-  });
-
-  it('should add picked locations at the end when no equipment has them', () => {
-    expect(locationChoices(['Assembly', 'Machining'], ['Machining', 'Mezzanine'])).toEqual([
-      'Assembly',
-      'Machining',
-      'Mezzanine',
-    ]);
   });
 });

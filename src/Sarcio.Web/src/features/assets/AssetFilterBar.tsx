@@ -1,9 +1,8 @@
 import FilterBar from '../../components/FilterBar';
 import MultiSelectFilter from '../../components/MultiSelectFilter';
 import SearchField from '../../components/SearchField';
-import { sameMembers } from '../../lib/useUrlFilters';
+import TextListFilter from '../../components/TextListFilter';
 import { assetStatusAppearance, categoryAppearance } from './assetAppearance';
-import { locationChoices } from './filters';
 import type { AssetFilters } from './filters';
 import { assetCategories, assetStatuses } from './types';
 
@@ -22,8 +21,6 @@ interface AssetFilterBarProps {
 
 /** Search box and filters above the equipment list. */
 export default function AssetFilterBar({ filters, locations, onChange, onClear, canClear }: AssetFilterBarProps) {
-  const locationOptions = locationChoices(locations, filters.locations).map((value) => ({ value, label: value }));
-
   return (
     <FilterBar onClear={onClear} canClear={canClear}>
       <SearchField
@@ -38,12 +35,11 @@ export default function AssetFilterBar({ filters, locations, onChange, onClear, 
         selected={filters.categories}
         onChange={(selected) => onChange({ categories: selected })}
       />
-      <MultiSelectFilter
+      <TextListFilter
         label="Location"
-        options={locationOptions}
-        selected={filters.locations ?? locations}
-        // Every location picked means no location filter, so equipment with none recorded still shows.
-        onChange={(selected) => onChange({ locations: sameMembers(selected, locations) ? null : selected })}
+        recorded={locations}
+        picked={filters.locations}
+        onChange={(picked) => onChange({ locations: picked })}
       />
       <MultiSelectFilter
         label="Status"
