@@ -2,6 +2,7 @@ import SideDrawer from '../../components/SideDrawer';
 import type { DrawerView } from '../../lib/useDrawerUrl';
 import CreateAssetForm from './CreateAssetForm';
 import AssetDetails from './AssetDetails';
+import type { AssetChange } from './actions';
 import type { Asset } from './types';
 
 interface AssetDrawerProps {
@@ -11,12 +12,13 @@ interface AssetDrawerProps {
   locations: string[];
   onClose: () => void;
   onCreated: (asset: Asset) => void;
-  /** Called after existing equipment was edited and saved. */
-  onSaved: (asset: Asset) => void;
+  /** Called after existing equipment was edited, retired or reactivated. */
+  onChanged: (asset: Asset, change: AssetChange) => void;
+  onDeleted: (asset: Asset) => void;
 }
 
 /** The drawer over the equipment list: one piece of equipment, or the form to add one. */
-export default function AssetDrawer({ view, locations, onClose, onCreated, onSaved }: AssetDrawerProps) {
+export default function AssetDrawer({ view, locations, onClose, onCreated, onChanged, onDeleted }: AssetDrawerProps) {
   return (
     <SideDrawer view={view} onClose={onClose}>
       {(shown, titleId) =>
@@ -26,7 +28,8 @@ export default function AssetDrawer({ view, locations, onClose, onCreated, onSav
             titleId={titleId}
             locations={locations}
             onClose={onClose}
-            onSaved={onSaved}
+            onChanged={onChanged}
+            onDeleted={onDeleted}
           />
         ) : (
           <CreateAssetForm titleId={titleId} locations={locations} onClose={onClose} onCreated={onCreated} />

@@ -25,4 +25,7 @@ public interface IAssetRepository
 
     /// <summary>Adds a new asset. It is stored when the unit of work saves.</summary>
     void Add(Asset asset);
+
+    /// <summary>Deletes an asset loaded with <see cref="FindForUpdateAsync"/>. It goes when the unit of work saves.</summary>
+    void Remove(Asset asset);
 }

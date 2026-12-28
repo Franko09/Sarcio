@@ -9,6 +9,7 @@ import AssetFilterBar from '../features/assets/AssetFilterBar';
 import AssetList from '../features/assets/AssetList';
 import { createAssetPredicate, locationsOf } from '../features/assets/filters';
 import { useAssetFilters } from '../features/assets/useAssetFilters';
+import type { AssetChange } from '../features/assets/actions';
 import type { Asset } from '../features/assets/types';
 import { useAssets } from '../features/assets/useAssets';
 import { useDrawerUrl } from '../lib/useDrawerUrl';
@@ -33,8 +34,14 @@ export default function AssetsPage() {
     reload();
   };
 
-  const handleSaved = (asset: Asset) => {
-    setMessage(`${asset.assetTag} saved`);
+  const handleChanged = (asset: Asset, change: AssetChange) => {
+    setMessage(`${asset.assetTag} ${change}`);
+    reload();
+  };
+
+  const handleDeleted = (asset: Asset) => {
+    setMessage(`${asset.assetTag} deleted`);
+    drawer.close();
     reload();
   };
 
@@ -70,7 +77,8 @@ export default function AssetsPage() {
         locations={locations}
         onClose={drawer.close}
         onCreated={handleCreated}
-        onSaved={handleSaved}
+        onChanged={handleChanged}
+        onDeleted={handleDeleted}
       />
       <SuccessSnackbar message={message} onClose={() => setMessage(undefined)} />
     </>

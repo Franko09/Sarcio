@@ -1,7 +1,6 @@
 using System.Text.Json.Serialization;
-using Sarcio.Api.Assets;
+using Sarcio.Api.Endpoints;
 using Sarcio.Api.ErrorHandling;
-using Sarcio.Api.WorkRequests;
 using Sarcio.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -22,7 +21,6 @@ if (app.Environment.IsDevelopment())
     await app.Services.InitializeDatabaseAsync();
 }
 
-app.MapWorkRequestEndpoints();
-app.MapAssetEndpoints();
+app.MapEndpoints();
 
 app.Run();

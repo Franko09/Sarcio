@@ -4,7 +4,7 @@ import { chipColumn } from '../../components/gridColumns';
 import ListGrid from '../../components/ListGrid';
 import { formatShortDateTime } from '../../lib/dates';
 import AssigneeText, { unassignedLabel } from './AssigneeText';
-import DateTimeCell from './DateTimeCell';
+import DateTimeCell from '../../components/DateTimeCell';
 import { priorityAppearance, statusAppearance } from './requestAppearance';
 import { priorities, statuses } from './types';
 import type { Priority, RequestAsset, WorkRequest, WorkRequestStatus } from './types';

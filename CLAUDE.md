@@ -13,13 +13,18 @@ the project facts both need.
   "Requests" (`/requests`), "Equipment" (`/equipment`, `/api/equipment`).
 - No technology prefixes (`Ef…`, `SqlServer…`), no technical-role folders (`Configurations/`).
 - The same operation has the same name for every aggregate, in every layer: **Create** (`WorkRequest.CreateAsync`,
-  `CreateWorkRequest` body, `createRequest()`, `CreateRequestForm`, `onCreated`, drawer `openCreate`), **Update**
-  (`UpdateDetails`, `UpdateAsset`, `updateAsset()`), and so on. The users' verbs ("Report a broken machine", "Add
+  `CreateWorkRequest` endpoint, `createRequest()`, `CreateRequestForm`, `onCreated`, drawer `openCreate`), **Update**
+  (`UpdateDetails`, `UpdateAsset` endpoint, `updateAsset()`), and so on. The users' verbs ("Report a broken machine", "Add
   equipment") stay in UI text only. Each feature folder has the same files: `types`, `api`, `rules`, `values`
   (empty form values, `valuesOf`), `<Thing>Form`, `Create<Thing>Form`, `<Thing>Details`, `<Thing>Drawer`.
 - Member order in every C# type: constants, fields, constructors (public, then private, the EF one last),
   properties, public methods (static factories first), private methods, nested types. Test classes: helpers
   first, then tests grouped by the member they test, in the class's order.
+- API endpoints follow REPR: one class per operation implementing `Endpoints/IEndpoint`, in its aggregate folder,
+  named after the operation (`Assets/RetireAsset`): a static `Map` with its route, a private `HandleAsync`, and its
+  request as a nested `Body` record. List each new endpoint in `Endpoints/EndpointMapping` (explicit, no scanning).
+  A body that changes something implements `IVersionedBody` and the route adds `.RequireVersion()` (400 when the
+  version is missing); shared lookups and 404s are in `<Aggregate>Lookup`.
 - Domain: aggregates validate with `ValidationErrors` → `DomainValidationException` (400 with field
   errors); `ConflictException` → 409; `ConcurrencyConflictException` (code "concurrency"); a
   `rowversion` `Version` on each aggregate. All errors are Problem Details from `ErrorHandling/`.
@@ -59,5 +64,4 @@ the project facts both need.
 
 ## Cleanups waiting for a story
 Do these in the story named, then delete the line.
-- #27 (or the first story with a date column outside requests): move `DateTimeCell` to `components/`.
-- #27: `Asset.Retire` already exists (added in #26 for its tests); build the endpoint and screen on it.
+- (none)
