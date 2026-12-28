@@ -1,23 +1,22 @@
 import { useMemo, useState } from 'react';
-import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
-import Snackbar from '@mui/material/Snackbar';
 import AddRounded from '@mui/icons-material/AddRounded';
 import LoadErrorAlert from '../components/LoadErrorAlert';
 import PageHeader from '../components/PageHeader';
+import SuccessSnackbar from '../components/SuccessSnackbar';
 import { createRequestPredicate } from '../features/workRequests/filters';
 import RequestDrawer from '../features/workRequests/RequestDrawer';
 import RequestFilterBar from '../features/workRequests/RequestFilterBar';
 import RequestList from '../features/workRequests/RequestList';
-import { useRequestDrawer } from '../features/workRequests/useRequestDrawer';
 import { useRequestFilters } from '../features/workRequests/useRequestFilters';
 import type { RequestChange, WorkRequest } from '../features/workRequests/types';
 import { useRequests } from '../features/workRequests/useRequests';
+import { useDrawerUrl } from '../lib/useDrawerUrl';
 
 export default function WorkRequestsPage() {
   const { state, retry, reload } = useRequests();
   const { filters, changeFilters, clearFilters, isDefault } = useRequestFilters();
-  const drawer = useRequestDrawer();
+  const drawer = useDrawerUrl('/requests', 'number');
   const [message, setMessage] = useState<string>();
 
   const visibleRequests = useMemo(
@@ -46,7 +45,7 @@ export default function WorkRequestsPage() {
         title="Requests"
         description="Machine breakdowns reported on the shop floor, from report to repair."
         actions={
-          <Button variant="contained" startIcon={<AddRounded />} onClick={drawer.openReport}>
+          <Button variant="contained" startIcon={<AddRounded />} onClick={drawer.openNew}>
             New request
           </Button>
         }
@@ -72,16 +71,7 @@ export default function WorkRequestsPage() {
         onReported={handleReported}
         onChanged={handleChanged}
       />
-      <Snackbar
-        open={message !== undefined}
-        autoHideDuration={5000}
-        onClose={(_, reason) => reason !== 'clickaway' && setMessage(undefined)}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-      >
-        <Alert severity="success" variant="filled" onClose={() => setMessage(undefined)}>
-          {message}
-        </Alert>
-      </Snackbar>
+      <SuccessSnackbar message={message} onClose={() => setMessage(undefined)} />
     </>
   );
 }

@@ -8,10 +8,10 @@ import DialogContentText from '@mui/material/DialogContentText';
 import DialogTitle from '@mui/material/DialogTitle';
 import OutlinedInput from '@mui/material/OutlinedInput';
 import FormField from '../../components/FormField';
+import SaveErrorAlert from '../../components/SaveErrorAlert';
 import { ApiError } from '../../lib/api';
 import { cancelRequest } from './api';
 import { requestLimits, validateCancellation } from './rules';
-import SaveErrorAlert from './SaveErrorAlert';
 import type { WorkRequest } from './types';
 
 interface CancelRequestDialogProps {
@@ -127,7 +127,7 @@ function CancelRequestForm({ request, titleId, saving, setSaving, onClose, onCan
           <SaveErrorAlert
             error={saveError}
             failure="Couldn't cancel the request."
-            afterReload="then decide again"
+            conflictMessage="This request was changed by someone else. Reload to see their changes, then decide again."
             onReload={onReload}
           />
         )}

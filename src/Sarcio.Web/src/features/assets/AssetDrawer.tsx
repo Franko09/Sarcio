@@ -1,19 +1,29 @@
 import SideDrawer from '../../components/SideDrawer';
+import type { DrawerView } from '../../lib/useDrawerUrl';
+import AddAssetForm from './AddAssetForm';
 import AssetDetails from './AssetDetails';
+import type { Asset } from './types';
 
 interface AssetDrawerProps {
-  /** The asset tag to show; the drawer is closed when undefined. */
-  tag: string | undefined;
+  /** What to show; the drawer is closed when undefined. */
+  view: DrawerView;
+  /** Locations already recorded, suggested in the form. */
+  locations: string[];
   onClose: () => void;
+  onAdded: (asset: Asset) => void;
 }
 
-const keyOf = (tag: string) => tag;
-
-/** The drawer over the equipment list, showing one piece of equipment. */
-export default function AssetDrawer({ tag, onClose }: AssetDrawerProps) {
+/** The drawer over the equipment list: one piece of equipment, or the form to add one. */
+export default function AssetDrawer({ view, locations, onClose, onAdded }: AssetDrawerProps) {
   return (
-    <SideDrawer view={tag} keyOf={keyOf} onClose={onClose}>
-      {(shown, titleId) => <AssetDetails tag={shown} titleId={titleId} onClose={onClose} />}
+    <SideDrawer view={view} onClose={onClose}>
+      {(shown, titleId) =>
+        shown.kind === 'details' ? (
+          <AssetDetails tag={shown.id} titleId={titleId} onClose={onClose} />
+        ) : (
+          <AddAssetForm titleId={titleId} locations={locations} onClose={onClose} onAdded={onAdded} />
+        )
+      }
     </SideDrawer>
   );
 }

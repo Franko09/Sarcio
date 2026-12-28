@@ -52,4 +52,3 @@ the project facts both need.
 ## Cleanups waiting for a story
 Do these in the story named, then delete the line.
 - #27 (or the first story with a date column outside requests): move `DateTimeCell` to `components/`.
-- #25: move `SaveErrorAlert` to `components/`, with its wording passed in as props.

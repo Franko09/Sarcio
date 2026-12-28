@@ -38,3 +38,15 @@ export interface Asset {
   /** Opaque token sent back with changes, so the API can refuse a save over someone else's. */
   version: string;
 }
+
+/** What the "Add equipment" form holds: text as typed, and no category until one is chosen. */
+export interface NewAsset {
+  assetTag: string;
+  name: string;
+  category: AssetCategory | '';
+  location: string;
+  manufacturer: string;
+  model: string;
+  serialNumber: string;
+  notes: string;
+}

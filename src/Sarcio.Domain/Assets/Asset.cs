@@ -6,7 +6,7 @@ namespace Sarcio.Domain.Assets;
 /// A machine or other piece of shop equipment that requests can be raised against.
 /// People call these "equipment"; in code they are assets, after the asset tag that identifies them.
 /// </summary>
-/// <remarks>Adding, editing, retiring and deleting come in later stories.</remarks>
+/// <remarks>A new asset is added with <see cref="RegisterAsync"/>. Editing, retiring and deleting come in later stories.</remarks>
 public sealed class Asset
 {
     public const int NameMaxLength = 100;
@@ -16,7 +16,7 @@ public sealed class Asset
 
     public const int NotesMaxLength = 2000;
 
-    /// <summary>Creates an active asset.</summary>
+    /// <summary>Creates an active asset, e.g. for sample data. Use <see cref="RegisterAsync"/> to add a new one.</summary>
     /// <exception cref="DomainValidationException">A value breaks a rule.</exception>
     public Asset(
         string? assetTag,
@@ -27,28 +27,51 @@ public sealed class Asset
         string? model,
         string? serialNumber,
         string? notes)
+        : this(ValidateOrThrow(assetTag, name, category, location, manufacturer, model, serialNumber, notes))
     {
+    }
+
+    private Asset((AssetTag Tag, ValidDetails Details) valid)
+    {
+        Id = Guid.NewGuid();
+        AssetTag = valid.Tag;
+        Name = valid.Details.Name;
+        Category = valid.Details.Category;
+        Location = valid.Details.Location;
+        Manufacturer = valid.Details.Manufacturer;
+        Model = valid.Details.Model;
+        SerialNumber = valid.Details.SerialNumber;
+        Notes = valid.Details.Notes;
+    }
+
+    /// <summary>
+    /// Adds a piece of equipment to the register: checks every value and that no other asset has the tag,
+    /// and reports all the broken rules together. The caller adds the result to the repository.
+    /// </summary>
+    /// <exception cref="DomainValidationException">A value breaks a rule, or the tag is already used.</exception>
+    public static async Task<Asset> RegisterAsync(
+        IAssetRepository assets,
+        string? assetTag,
+        string? name,
+        AssetCategory? category,
+        string? location,
+        string? manufacturer,
+        string? model,
+        string? serialNumber,
+        string? notes,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(assets);
+
         var errors = new ValidationErrors();
-        var tagText = errors.Required(assetTag, AssetTag.MaxLength, "Asset tag");
-        AssetTag.TryParse(tagText, out var tag);
-        // Blank or too long already has its message; anything else that doesn't parse has the wrong characters.
-        if (tag is null && tagText.Length is > 0 and <= AssetTag.MaxLength)
+        var (tag, details) = ValidateNew(errors, assetTag, name, category, location, manufacturer, model, serialNumber, notes);
+        if (tag is not null && await assets.TagExistsAsync(tag, cancellationToken))
         {
-            errors.Add(nameof(assetTag), "Asset tag can only use letters, digits and dashes, and must start with a letter or digit.");
+            errors.Add(nameof(assetTag), $"{tag} is already used.");
         }
 
-        var details = Validate(errors, name, category, location, manufacturer, model, serialNumber, notes);
         errors.ThrowIfAny();
-
-        Id = Guid.NewGuid();
-        AssetTag = tag!;
-        Name = details.Name;
-        Category = details.Category;
-        Location = details.Location;
-        Manufacturer = details.Manufacturer;
-        Model = details.Model;
-        SerialNumber = details.SerialNumber;
-        Notes = details.Notes;
+        return new Asset((tag!, details));
     }
 
     /// <summary>Used only when loading a saved asset; its values come from storage.</summary>
@@ -86,9 +109,9 @@ public sealed class Asset
     /// <summary>Changes every time it is saved, so an edit to an out-of-date copy can be refused.</summary>
     public byte[] Version { get; private set; } = [];
 
-    /// <summary>Checks every value except the tag, which never changes.</summary>
-    private static ValidDetails Validate(
-        ValidationErrors errors,
+    /// <exception cref="DomainValidationException">A value breaks a rule.</exception>
+    private static (AssetTag Tag, ValidDetails Details) ValidateOrThrow(
+        string? assetTag,
         string? name,
         AssetCategory category,
         string? location,
@@ -97,9 +120,51 @@ public sealed class Asset
         string? serialNumber,
         string? notes)
     {
+        var errors = new ValidationErrors();
+        var (tag, details) = ValidateNew(errors, assetTag, name, category, location, manufacturer, model, serialNumber, notes);
+        errors.ThrowIfAny();
+        return (tag!, details);
+    }
+
+    /// <summary>Checks a new asset's values, the tag included.</summary>
+    /// <returns>The parsed tag, or null if it broke a rule; and the other values, trimmed.</returns>
+    private static (AssetTag? Tag, ValidDetails Details) ValidateNew(
+        ValidationErrors errors,
+        string? assetTag,
+        string? name,
+        AssetCategory? category,
+        string? location,
+        string? manufacturer,
+        string? model,
+        string? serialNumber,
+        string? notes)
+    {
+        var tagText = errors.Required(assetTag, AssetTag.MaxLength, "Asset tag");
+        AssetTag.TryParse(tagText, out var tag);
+        // Blank or too long already has its message; anything else that doesn't parse has the wrong characters.
+        if (tag is null && tagText.Length is > 0 and <= AssetTag.MaxLength)
+        {
+            errors.Add(nameof(assetTag), "Asset tag can only use letters, digits and dashes, and must start with a letter or digit.");
+        }
+
+        var details = Validate(errors, name, category, location, manufacturer, model, serialNumber, notes);
+        return (tag, details);
+    }
+
+    /// <summary>Checks every value except the tag, which never changes.</summary>
+    private static ValidDetails Validate(
+        ValidationErrors errors,
+        string? name,
+        AssetCategory? category,
+        string? location,
+        string? manufacturer,
+        string? model,
+        string? serialNumber,
+        string? notes)
+    {
         var details = new ValidDetails(
             errors.Required(name, NameMaxLength, "Name"),
-            category,
+            category ?? default,
             errors.Optional(location, DetailMaxLength, "Location"),
             errors.Optional(manufacturer, DetailMaxLength, "Manufacturer"),
             errors.Optional(model, DetailMaxLength, "Model"),

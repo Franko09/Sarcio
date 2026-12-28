@@ -41,6 +41,17 @@ internal sealed class ValidationErrors
         }
     }
 
+    /// <summary>Checks an optional enum was given and holds one of its named values.</summary>
+    public void Defined<TEnum>(
+        TEnum? value, string message, [CallerArgumentExpression(nameof(value))] string field = "")
+        where TEnum : struct, Enum
+    {
+        if (value is not { } given || !Enum.IsDefined(given))
+        {
+            Add(field, message);
+        }
+    }
+
     public void ThrowIfAny()
     {
         if (errors.Count > 0)
