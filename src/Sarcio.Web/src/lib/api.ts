@@ -40,6 +40,11 @@ export function putJson<T>(url: string, body: unknown, signal?: AbortSignal): Pr
   return sendJson<T>('PUT', url, body, signal);
 }
 
+/** Sends a JSON body with DELETE. Expects no content back. Throws an ApiError when it fails. */
+export function deleteJson(url: string, body: unknown, signal?: AbortSignal): Promise<void> {
+  return sendJson<void>('DELETE', url, body, signal);
+}
+
 function sendJson<T>(method: string, url: string, body: unknown, signal?: AbortSignal): Promise<T> {
   return send<T>(url, {
     method,
@@ -55,6 +60,8 @@ async function send<T>(url: string, init: RequestInit): Promise<T> {
     headers: { Accept: 'application/json', ...init.headers },
   });
   if (!response.ok) throw await toApiError(response);
+  // 204 No Content, e.g. after a delete, has no body to read.
+  if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }
 

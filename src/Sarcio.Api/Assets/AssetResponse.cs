@@ -33,4 +33,9 @@ public sealed record AssetResponse(
         asset.RetiredAt,
         requests,
         asset.Version);
+
+    /// <summary>The response for one piece of equipment, counting its requests.</summary>
+    public static async Task<AssetResponse> FromAsync(
+        Asset asset, IWorkRequestRepository requests, CancellationToken cancellationToken) =>
+        From(asset, await requests.CountForAssetAsync(asset.Id, cancellationToken));
 }

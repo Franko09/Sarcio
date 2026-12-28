@@ -200,4 +200,41 @@ public sealed class AssetTests
         Assert.Equal("PRS-03 is already retired.", exception.Message);
         Assert.Equal(first, asset.RetiredAt);
     }
+
+    [Fact]
+    public void Reactivate_ShouldPutAssetBackInUse_WhenAssetIsRetired()
+    {
+        var asset = Create();
+        asset.Retire(new DateTimeOffset(2026, 12, 1, 9, 0, 0, TimeSpan.Zero));
+
+        asset.Reactivate();
+
+        Assert.Equal(AssetStatus.Active, asset.Status);
+        Assert.Null(asset.RetiredAt);
+    }
+
+    [Fact]
+    public void Reactivate_ShouldThrowConflict_WhenAssetIsInUse()
+    {
+        var exception = Assert.Throws<ConflictException>(() => Create().Reactivate());
+
+        Assert.Equal("Equipment can't be reactivated", exception.Title);
+        Assert.Equal("PRS-03 is already in use.", exception.Message);
+    }
+
+    [Fact]
+    public void EnsureCanBeDeleted_ShouldAllow_WhenNoRequestUsesAsset() =>
+        Create().EnsureCanBeDeleted(0);
+
+    [Theory]
+    [InlineData(1, "PRS-03 has 1 request. Retire it instead.")]
+    [InlineData(3, "PRS-03 has 3 requests. Retire it instead.")]
+    public void EnsureCanBeDeleted_ShouldThrowConflictSayingRetire_WhenRequestsUseAsset(int requestCount, string message)
+    {
+        var exception = Assert.Throws<ConflictException>(() => Create().EnsureCanBeDeleted(requestCount));
+
+        Assert.Equal("Equipment can't be deleted", exception.Title);
+        Assert.Equal(message, exception.Message);
+        Assert.Equal(Asset.InUseCode, exception.Code);
+    }
 }

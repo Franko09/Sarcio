@@ -32,4 +32,6 @@ internal sealed class AssetRepository(SarcioDbContext db) : IAssetRepository
         db.Assets.AnyAsync(a => a.AssetTag == tag, cancellationToken);
 
     public void Add(Asset asset) => db.Assets.Add(asset);
+
+    public void Remove(Asset asset) => db.Assets.Remove(asset);
 }

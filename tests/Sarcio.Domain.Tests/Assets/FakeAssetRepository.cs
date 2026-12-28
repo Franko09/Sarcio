@@ -32,4 +32,6 @@ internal sealed class FakeAssetRepository(params string[] existingTags) : IAsset
     }
 
     public void Add(Asset asset) => assets.Add(asset);
+
+    public void Remove(Asset asset) => assets.Remove(asset);
 }

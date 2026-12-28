@@ -1,11 +1,50 @@
+using Microsoft.AspNetCore.Http.HttpResults;
+using Sarcio.Api.Endpoints;
+using Sarcio.Domain.Assets;
+using Sarcio.Domain.Common;
 using Sarcio.Domain.WorkRequests;
 
 namespace Sarcio.Api.WorkRequests;
 
-/// <summary>The body of PUT /api/requests/{number}: the new details, and the version they were edited from.</summary>
-public sealed record UpdateWorkRequest(
-    string? Title,
-    string? AssetTag,
-    string? Description,
-    Priority? Priority,
-    byte[]? Version);
+/// <summary>
+/// PUT /api/requests/{number}: corrects a request's details. 409 if it is done, closed or cancelled, or if
+/// someone else saved it after the version the client edited (see <see cref="ErrorHandling.ProblemDetailsExceptionHandler"/>).
+/// </summary>
+public sealed class UpdateWorkRequest : IEndpoint
+{
+    public static void Map(IEndpointRouteBuilder group) => group.MapPut("/{number}", HandleAsync).RequireVersion();
+
+    private static async Task<Results<Ok<WorkRequestResponse>, ValidationProblem, ProblemHttpResult>> HandleAsync(
+        string number,
+        Body body,
+        IWorkRequestRepository repository,
+        IAssetRepository assets,
+        IUnitOfWork unitOfWork,
+        TimeProvider clock,
+        CancellationToken cancellationToken)
+    {
+        // Unlike creating, where it defaults to Normal, an edit must say which priority it keeps.
+        if (body.Priority is not { } priority)
+        {
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["priority"] = ["Choose a priority."] });
+        }
+
+        if (await WorkRequestLookup.FindForUpdateAsync(repository, number, body.CheckedVersion(), cancellationToken) is not { } request)
+        {
+            return WorkRequestLookup.NotFound(number);
+        }
+
+        await request.UpdateDetailsAsync(assets, body.Title, body.AssetTag, body.Description, priority, cancellationToken);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return TypedResults.Ok(await WorkRequestResponse.FromAsync(request, assets, clock.GetUtcNow(), cancellationToken));
+    }
+
+    /// <summary>The new details, and the version they were edited from.</summary>
+    public sealed record Body(
+        string? Title,
+        string? AssetTag,
+        string? Description,
+        Priority? Priority,
+        byte[]? Version) : IVersionedBody;
+}

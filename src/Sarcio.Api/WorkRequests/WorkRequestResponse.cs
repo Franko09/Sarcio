@@ -44,4 +44,14 @@ public sealed record WorkRequestResponse(
         request.CancelledAt,
         request.CancellationReason,
         request.Version);
+
+    /// <summary>The response for one request, looking up its equipment.</summary>
+    public static async Task<WorkRequestResponse> FromAsync(
+        WorkRequest request, IAssetRepository assets, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        // The foreign key guarantees the equipment exists.
+        var asset = await assets.FindByIdAsync(request.AssetId, cancellationToken)
+            ?? throw new InvalidOperationException($"{request.Number} refers to equipment that doesn't exist.");
+        return From(request, asset, now);
+    }
 }

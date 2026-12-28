@@ -1,4 +1,4 @@
-import { getJson, postJson, putJson } from '../../lib/api';
+import { deleteJson, getJson, postJson, putJson } from '../../lib/api';
 import type { Asset, AssetValues } from './types';
 
 /** Loads all the equipment from the API, sorted by asset tag. */
@@ -8,7 +8,7 @@ export function fetchAssets(signal?: AbortSignal): Promise<Asset[]> {
 
 /** Loads one piece of equipment by its asset tag, e.g. "PRS-03". Fails with a 404 ApiError if there is none. */
 export function fetchAsset(tag: string, signal?: AbortSignal): Promise<Asset> {
-  return getJson<Asset>(`/api/equipment/${encodeURIComponent(tag)}`, signal);
+  return getJson<Asset>(assetUrl(tag), signal);
 }
 
 /**
@@ -25,8 +25,25 @@ export function createAsset(asset: AssetValues, signal?: AbortSignal): Promise<A
  */
 export function updateAsset(tag: string, asset: AssetValues, version: string, signal?: AbortSignal): Promise<Asset> {
   const { assetTag: _, ...details } = toBody(asset);
-  return putJson<Asset>(`/api/equipment/${encodeURIComponent(tag)}`, { ...details, version }, signal);
+  return putJson<Asset>(assetUrl(tag), { ...details, version }, signal);
 }
+
+/** Takes equipment out of use and returns it. Fails with a 409 ApiError if it is already retired or `version` is out of date. */
+export function retireAsset(tag: string, version: string, signal?: AbortSignal): Promise<Asset> {
+  return postJson<Asset>(`${assetUrl(tag)}/retire`, { version }, signal);
+}
+
+/** Puts retired equipment back in use and returns it. Fails with a 409 ApiError if it is in use or `version` is out of date. */
+export function reactivateAsset(tag: string, version: string, signal?: AbortSignal): Promise<Asset> {
+  return postJson<Asset>(`${assetUrl(tag)}/reactivate`, { version }, signal);
+}
+
+/** Deletes equipment no request uses. Fails with a 409 ApiError ("Retire it instead") when requests use it. */
+export function deleteAsset(tag: string, version: string, signal?: AbortSignal): Promise<void> {
+  return deleteJson(assetUrl(tag), { version }, signal);
+}
+
+const assetUrl = (tag: string) => `/api/equipment/${encodeURIComponent(tag)}`;
 
 /** The JSON the API reads: no category is null rather than an empty string. */
 function toBody(asset: AssetValues) {

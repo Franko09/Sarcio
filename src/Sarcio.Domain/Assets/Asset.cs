@@ -8,7 +8,8 @@ namespace Sarcio.Domain.Assets;
 /// </summary>
 /// <remarks>
 /// A new asset is added with <see cref="CreateAsync"/> and corrected with <see cref="UpdateDetails"/>; its tag
-/// never changes. Retiring and deleting come in a later story.
+/// never changes. It is taken out of use with <see cref="Retire"/> and back with <see cref="Reactivate"/>, and
+/// deleted only if no request uses it (<see cref="EnsureCanBeDeleted"/>).
 /// </remarks>
 public sealed class Asset
 {
@@ -18,6 +19,9 @@ public sealed class Asset
     public const int DetailMaxLength = 100;
 
     public const int NotesMaxLength = 2000;
+
+    /// <summary>The <see cref="ConflictException.Code"/> when equipment can't be deleted because requests use it.</summary>
+    public const string InUseCode = "in-use";
 
     /// <summary>Creates an active asset, e.g. for sample data. Use <see cref="CreateAsync"/> to add a new one.</summary>
     /// <exception cref="DomainValidationException">A value breaks a rule.</exception>
@@ -146,6 +150,34 @@ public sealed class Asset
         }
 
         RetiredAt = now;
+    }
+
+    /// <summary>Puts retired equipment back in use, so new requests can use it again.</summary>
+    /// <exception cref="ConflictException">It is already in use.</exception>
+    public void Reactivate()
+    {
+        if (RetiredAt is null)
+        {
+            throw new ConflictException("Equipment can't be reactivated", $"{AssetTag} is already in use.");
+        }
+
+        RetiredAt = null;
+    }
+
+    /// <summary>
+    /// Refuses to delete equipment that requests use, so their history keeps pointing at it.
+    /// Equipment no request ever used can go.
+    /// </summary>
+    /// <param name="requestCount">How many requests, open or finished, use it.</param>
+    /// <exception cref="ConflictException">Some request uses it.</exception>
+    public void EnsureCanBeDeleted(int requestCount)
+    {
+        if (requestCount > 0)
+        {
+            var requests = requestCount == 1 ? "1 request" : $"{requestCount} requests";
+            throw new ConflictException(
+                "Equipment can't be deleted", $"{AssetTag} has {requests}. Retire it instead.", code: InUseCode);
+        }
     }
 
     /// <exception cref="DomainValidationException">A value breaks a rule.</exception>
