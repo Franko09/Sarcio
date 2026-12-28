@@ -9,8 +9,14 @@ internal sealed class FakeAssetRepository(params string[] existingTags) : IAsset
 
     public int TagLookups { get; private set; }
 
+    /// <summary>The asset with this tag, for a test to arrange or check.</summary>
+    public Asset Get(string tag) => assets.Single(asset => asset.AssetTag.Value == tag);
+
     public Task<IReadOnlyList<Asset>> GetAllAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<Asset>>(assets);
+
+    public Task<Asset?> FindByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
+        Task.FromResult(assets.SingleOrDefault(asset => asset.Id == id));
 
     public Task<Asset?> FindByTagAsync(AssetTag tag, CancellationToken cancellationToken = default) =>
         Task.FromResult(assets.SingleOrDefault(asset => asset.AssetTag == tag));

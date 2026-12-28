@@ -5,7 +5,7 @@ import SearchRounded from '@mui/icons-material/SearchRounded';
 interface SearchFieldProps {
   value: string;
   onChange: (value: string) => void;
-  /** Says what is searched, e.g. "Search number, title or machine". */
+  /** Says what is searched, e.g. "Search number, title or asset". */
   placeholder: string;
   /** Names the box for screen readers, e.g. "Search requests". */
   label: string;

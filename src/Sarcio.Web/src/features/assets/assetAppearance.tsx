@@ -38,3 +38,8 @@ export const assetStatusAppearance: Record<AssetStatus, ChipAppearance> = {
   Active: { label: 'Active', color: 'success', icon: <CheckCircleOutlineRounded /> },
   Retired: { label: 'Retired', color: 'default', variant: 'outlined', icon: <ArchiveOutlined /> },
 };
+
+/** How a piece of equipment is named in pickers and links, e.g. "PRS-03 · Press 3"; just the tag if the name is unknown. */
+export function assetLabel({ assetTag, name }: { assetTag: string; name: string }): string {
+  return name ? `${assetTag} · ${name}` : assetTag;
+}

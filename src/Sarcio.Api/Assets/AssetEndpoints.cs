@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Sarcio.Api.ErrorHandling;
 using Sarcio.Domain.Assets;
 using Sarcio.Domain.Common;
+using Sarcio.Domain.WorkRequests;
 
 namespace Sarcio.Api.Assets;
 
@@ -23,22 +24,25 @@ public static class AssetEndpoints
 
     private static async Task<Ok<IEnumerable<AssetResponse>>> GetAllAsync(
         IAssetRepository repository,
+        IWorkRequestRepository requests,
         CancellationToken cancellationToken)
     {
         var assets = await repository.GetAllAsync(cancellationToken);
-        return TypedResults.Ok(assets.Select(AssetResponse.From));
+        var counts = await requests.CountByAssetAsync(cancellationToken);
+        return TypedResults.Ok(assets.Select(asset => AssetResponse.From(asset, counts.GetValueOrDefault(asset.Id, RequestCounts.None))));
     }
 
     private static async Task<Results<Ok<AssetResponse>, ProblemHttpResult>> GetByTagAsync(
         string tag,
         IAssetRepository repository,
+        IWorkRequestRepository requests,
         CancellationToken cancellationToken)
     {
         // A malformed tag can't match any asset, so it is "not found" too.
         if (AssetTag.TryParse(tag, out var parsed)
             && await repository.FindByTagAsync(parsed, cancellationToken) is { } asset)
         {
-            return TypedResults.Ok(AssetResponse.From(asset));
+            return TypedResults.Ok(AssetResponse.From(asset, await requests.CountForAssetAsync(asset.Id, cancellationToken)));
         }
 
         return AssetNotFound(tag);
@@ -70,7 +74,7 @@ public static class AssetEndpoints
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return TypedResults.CreatedAtRoute(
-            AssetResponse.From(asset),
+            AssetResponse.From(asset, RequestCounts.None),
             GetByTagRoute,
             new { tag = asset.AssetTag.Value });
     }
@@ -83,6 +87,7 @@ public static class AssetEndpoints
         string tag,
         UpdateAsset body,
         IAssetRepository repository,
+        IWorkRequestRepository requests,
         IUnitOfWork unitOfWork,
         CancellationToken cancellationToken)
     {
@@ -102,7 +107,7 @@ public static class AssetEndpoints
         asset.UpdateDetails(body.Name, body.Category, body.Location, body.Manufacturer, body.Model, body.SerialNumber, body.Notes);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return TypedResults.Ok(AssetResponse.From(asset));
+        return TypedResults.Ok(AssetResponse.From(asset, await requests.CountForAssetAsync(asset.Id, cancellationToken)));
     }
 
     private static ProblemHttpResult AssetNotFound(string tag) => TypedResults.Problem(

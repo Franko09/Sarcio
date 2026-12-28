@@ -11,7 +11,7 @@ interface CreateRequestFormProps {
   onCreated: (request: WorkRequest) => void;
 }
 
-/** Reporting a broken machine: the request form, empty, with "Reported by". */
+/** Reporting broken equipment: the request form, empty, with "Reported by". */
 export default function CreateRequestForm({ titleId, onClose, onCreated }: CreateRequestFormProps) {
   return (
     <>

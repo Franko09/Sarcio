@@ -4,7 +4,7 @@ import AddRounded from '@mui/icons-material/AddRounded';
 import LoadErrorAlert from '../components/LoadErrorAlert';
 import PageHeader from '../components/PageHeader';
 import SuccessSnackbar from '../components/SuccessSnackbar';
-import { createRequestPredicate } from '../features/workRequests/filters';
+import { assetsOf, createRequestPredicate } from '../features/workRequests/filters';
 import RequestDrawer from '../features/workRequests/RequestDrawer';
 import RequestFilterBar from '../features/workRequests/RequestFilterBar';
 import RequestList from '../features/workRequests/RequestList';
@@ -23,6 +23,8 @@ export default function WorkRequestsPage() {
     () => (state.status === 'loaded' ? state.data.filter(createRequestPredicate(filters)) : []),
     [state, filters],
   );
+
+  const allAssets = useMemo(() => (state.status === 'loaded' ? assetsOf(state.data) : []), [state]);
 
   let emptyText: string | undefined;
   if (state.status === 'failed') emptyText = 'Requests could not be loaded';
@@ -43,7 +45,7 @@ export default function WorkRequestsPage() {
     <>
       <PageHeader
         title="Requests"
-        description="Machine breakdowns reported on the shop floor, from report to repair."
+        description="Equipment breakdowns reported on the shop floor, from report to repair."
         actions={
           <Button variant="contained" startIcon={<AddRounded />} onClick={drawer.openCreate}>
             New request
@@ -55,6 +57,7 @@ export default function WorkRequestsPage() {
       )}
       <RequestFilterBar
         filters={filters}
+        assets={allAssets}
         onChange={changeFilters}
         onClear={clearFilters}
         canClear={!isDefault}

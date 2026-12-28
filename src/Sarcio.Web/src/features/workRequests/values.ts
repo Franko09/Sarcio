@@ -3,7 +3,7 @@ import type { WorkRequest, WorkRequestValues } from './types';
 /** The request form when creating: everything blank, Normal priority. */
 export const emptyRequestValues: WorkRequestValues = {
   title: '',
-  machine: '',
+  assetTag: '',
   priority: 'Normal',
   description: '',
   reportedBy: '',
@@ -13,7 +13,7 @@ export const emptyRequestValues: WorkRequestValues = {
 export function valuesOf(request: WorkRequest): WorkRequestValues {
   return {
     title: request.title,
-    machine: request.machine,
+    assetTag: request.asset.assetTag,
     priority: request.priority,
     description: request.description ?? '',
     reportedBy: request.reportedBy,

@@ -1,10 +1,14 @@
+using Sarcio.Domain.Assets;
 using Sarcio.Domain.WorkRequests;
 using static Sarcio.Domain.WorkRequests.Priority;
 using static Sarcio.Domain.WorkRequests.WorkRequestStatus;
 
 namespace Sarcio.Infrastructure.Persistence.WorkRequests;
 
-/// <summary>Sample requests for development, covering every status and priority, reported relative to now.</summary>
+/// <summary>
+/// Sample requests for development, covering every status and priority, reported relative to now and
+/// linked to the <see cref="Assets.SampleAssets"/> by name.
+/// </summary>
 internal static class SampleWorkRequests
 {
     private const string SampleCancellationReason = "Not a fault on this line: the squeak came from line 3's conveyor.";
@@ -33,17 +37,24 @@ internal static class SampleWorkRequests
         new("Scale reading off by 2 kg", "Shipping Dock", "Scale reads 2 kg heavy against the test weight.", Low, Reported, "Éric Lavoie", null, 130),
     ];
 
+    /// <param name="assets">The equipment to link to; a sample whose equipment isn't there is left out.</param>
     public static async Task<IReadOnlyList<WorkRequest>> CreateAsync(
-        IWorkRequestNumberGenerator numbers, DateTimeOffset now, CancellationToken cancellationToken)
+        IWorkRequestNumberGenerator numbers, IReadOnlyList<Asset> assets, DateTimeOffset now, CancellationToken cancellationToken)
     {
+        var assetsByName = assets.ToLookup(asset => asset.Name);
         var requests = new List<WorkRequest>(Samples.Length);
         foreach (var sample in Samples)
         {
+            if (assetsByName[sample.AssetName].FirstOrDefault() is not { } asset)
+            {
+                continue;
+            }
+
             // A cancelled request starts open and is then cancelled, which records the reason and time.
             var reportedAt = now.AddHours(-sample.ReportedHoursAgo);
             var request = new WorkRequest(
                 await numbers.NextAsync(cancellationToken),
-                sample.Title, sample.Machine, sample.Description, sample.Priority,
+                sample.Title, asset, sample.Description, sample.Priority,
                 sample.Status == Cancelled ? Reported : sample.Status,
                 sample.ReportedBy, sample.AssignedTo, reportedAt);
             if (sample.Status == Cancelled)
@@ -58,6 +69,6 @@ internal static class SampleWorkRequests
     }
 
     private sealed record Sample(
-        string Title, string Machine, string Description, Priority Priority, WorkRequestStatus Status,
+        string Title, string AssetName, string Description, Priority Priority, WorkRequestStatus Status,
         string ReportedBy, string? AssignedTo, int ReportedHoursAgo);
 }

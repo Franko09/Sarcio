@@ -1,8 +1,9 @@
 using Sarcio.Domain.Assets;
+using Sarcio.Domain.WorkRequests;
 
 namespace Sarcio.Api.Assets;
 
-/// <summary>An asset as the front end receives it.</summary>
+/// <summary>An asset as the front end receives it, with how many requests it has.</summary>
 public sealed record AssetResponse(
     Guid Id,
     string AssetTag,
@@ -15,9 +16,10 @@ public sealed record AssetResponse(
     string? Notes,
     AssetStatus Status,
     DateTimeOffset? RetiredAt,
+    RequestCounts Requests,
     byte[] Version)
 {
-    public static AssetResponse From(Asset asset) => new(
+    public static AssetResponse From(Asset asset, RequestCounts requests) => new(
         asset.Id,
         asset.AssetTag.Value,
         asset.Name,
@@ -29,5 +31,6 @@ public sealed record AssetResponse(
         asset.Notes,
         asset.Status,
         asset.RetiredAt,
+        requests,
         asset.Version);
 }

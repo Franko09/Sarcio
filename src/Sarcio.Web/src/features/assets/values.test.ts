@@ -14,6 +14,7 @@ const asset: Asset = {
   notes: null,
   status: 'Active',
   retiredAt: null,
+  requests: { open: 0, total: 0 },
   version: 'AAAAAAAAB9E=',
 };
 

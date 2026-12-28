@@ -175,4 +175,29 @@ public sealed class AssetTests
         Assert.Equal("Press 3", asset.Name);
         Assert.Equal("Press Shop", asset.Location);
     }
+
+    [Fact]
+    public void Retire_ShouldSetRetiredAt_WhenAssetIsActive()
+    {
+        var asset = Create();
+        var now = new DateTimeOffset(2026, 12, 28, 9, 0, 0, TimeSpan.Zero);
+
+        asset.Retire(now);
+
+        Assert.Equal(AssetStatus.Retired, asset.Status);
+        Assert.Equal(now, asset.RetiredAt);
+    }
+
+    [Fact]
+    public void Retire_ShouldThrowConflict_WhenAssetIsAlreadyRetired()
+    {
+        var asset = Create();
+        var first = new DateTimeOffset(2026, 12, 1, 9, 0, 0, TimeSpan.Zero);
+        asset.Retire(first);
+
+        var exception = Assert.Throws<ConflictException>(() => asset.Retire(first.AddDays(1)));
+
+        Assert.Equal("PRS-03 is already retired.", exception.Message);
+        Assert.Equal(first, asset.RetiredAt);
+    }
 }

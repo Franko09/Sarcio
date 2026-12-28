@@ -1,4 +1,5 @@
 import type { GridColDef, GridRenderCellParams, GridSortModel } from '@mui/x-data-grid';
+import Typography from '@mui/material/Typography';
 import { chipColumn } from '../../components/gridColumns';
 import ListGrid from '../../components/ListGrid';
 import { formatShortDateTime } from '../../lib/dates';
@@ -6,7 +7,7 @@ import AssigneeText, { unassignedLabel } from './AssigneeText';
 import DateTimeCell from './DateTimeCell';
 import { priorityAppearance, statusAppearance } from './requestAppearance';
 import { priorities, statuses } from './types';
-import type { Priority, WorkRequest, WorkRequestStatus } from './types';
+import type { Priority, RequestAsset, WorkRequest, WorkRequestStatus } from './types';
 
 function dateTimeColumn(
   field: 'reportedAt' | 'dueAt',
@@ -28,7 +29,22 @@ function dateTimeColumn(
 const columns: GridColDef<WorkRequest>[] = [
   { field: 'number', headerName: 'Number', width: 85 },
   { field: 'title', headerName: 'Title', flex: 2, minWidth: 160 },
-  { field: 'machine', headerName: 'Machine', flex: 1, minWidth: 100 },
+  {
+    field: 'asset',
+    headerName: 'Asset',
+    flex: 1,
+    minWidth: 120,
+    // Sorted and exported by name; the tag follows it, smaller.
+    valueGetter: (asset: RequestAsset) => asset.name,
+    renderCell: ({ row }: GridRenderCellParams<WorkRequest>) => (
+      <>
+        {row.asset.name}{' '}
+        <Typography component="span" variant="caption" sx={{ color: 'text.secondary' }}>
+          {row.asset.assetTag}
+        </Typography>
+      </>
+    ),
+  },
   chipColumn<WorkRequest, Priority>('priority', 'Priority', 100, priorityAppearance, priorities),
   chipColumn<WorkRequest, WorkRequestStatus>('status', 'Status', 150, statusAppearance, statuses),
   { field: 'reportedBy', headerName: 'Reported by', flex: 1, minWidth: 100 },

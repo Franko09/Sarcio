@@ -15,14 +15,20 @@ export const statuses = [
 ] as const;
 export type WorkRequestStatus = (typeof statuses)[number];
 
-/** A maintenance request: a broken machine reported on the shop floor. Matches the API's WorkRequestResponse. */
+/** The equipment a request is about. Matches the API's RequestAsset. */
+export interface RequestAsset {
+  assetTag: string;
+  name: string;
+}
+
+/** A maintenance request: broken equipment reported on the shop floor. Matches the API's WorkRequestResponse. */
 export interface WorkRequest {
   /** GUID. */
   id: string;
   /** Human-readable number, e.g. "WR-1042". */
   number: string;
   title: string;
-  machine: string;
+  asset: RequestAsset;
   /** What's wrong, in the reporter's words, or null if they gave none. */
   description: string | null;
   priority: Priority;
@@ -54,12 +60,13 @@ export type RequestChange = 'saved' | 'cancelled';
 /** The details a supervisor can correct. Matches the API's UpdateWorkRequest, without the version. */
 export interface WorkRequestDetails {
   title: string;
-  machine: string;
+  /** The chosen equipment's tag, or '' until one is chosen. */
+  assetTag: string;
   priority: Priority;
   description: string;
 }
 
-/** What someone fills in to report a broken machine. Matches the API's ReportWorkRequest. */
+/** What someone fills in to report broken equipment. Matches the API's CreateWorkRequest. */
 export interface WorkRequestValues extends WorkRequestDetails {
   reportedBy: string;
 }

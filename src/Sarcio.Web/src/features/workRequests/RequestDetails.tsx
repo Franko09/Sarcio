@@ -5,10 +5,12 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import Divider from '@mui/material/Divider';
+import Link from '@mui/material/Link';
 import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
 import BlockRounded from '@mui/icons-material/BlockRounded';
 import EditRounded from '@mui/icons-material/EditRounded';
+import { Link as RouterLink } from 'react-router';
 import { DetailItem, DetailList } from '../../components/DetailList';
 import DetailText from '../../components/DetailText';
 import DetailsSkeleton from '../../components/DetailsSkeleton';
@@ -17,6 +19,7 @@ import LoadErrorAlert from '../../components/LoadErrorAlert';
 import { isNotFound } from '../../lib/api';
 import { formatFullDateTime } from '../../lib/dates';
 import type { AsyncState } from '../../lib/useAsync';
+import { assetLabel } from '../assets/assetAppearance';
 import { updateRequest } from './api';
 import AssigneeText from './AssigneeText';
 import CancelRequestDialog from './CancelRequestDialog';
@@ -60,8 +63,8 @@ export default function RequestDetails({ number, titleId, onClose, onChanged }: 
           initialValues={valuesOf(request)}
           showReporter={false}
           submitLabel="Save changes"
-          onSubmit={({ title, machine, priority, description }) =>
-            updateRequest(number, { title, machine, priority, description }, request.version)
+          onSubmit={({ title, assetTag, priority, description }) =>
+            updateRequest(number, { title, assetTag, priority, description }, request.version)
           }
           onSaved={(saved) => {
             setEditing(false);
@@ -157,7 +160,11 @@ function RequestFields({ request }: { request: WorkRequest }) {
       <Divider />
 
       <DetailList>
-        <DetailItem label="Machine">{request.machine}</DetailItem>
+        <DetailItem label="Asset">
+          <Link component={RouterLink} to={`/equipment/${encodeURIComponent(request.asset.assetTag)}`}>
+            {assetLabel(request.asset)}
+          </Link>
+        </DetailItem>
         <DetailItem label="Reported by">{request.reportedBy}</DetailItem>
         <DetailItem label="Assigned to">
           <AssigneeText name={request.assignedTo} />

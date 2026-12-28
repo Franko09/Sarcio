@@ -136,6 +136,18 @@ public sealed class Asset
         Notes = details.Notes;
     }
 
+    /// <summary>Takes the equipment out of use. It keeps its data and requests; new requests can't use it.</summary>
+    /// <exception cref="ConflictException">It is already retired.</exception>
+    public void Retire(DateTimeOffset now)
+    {
+        if (RetiredAt is not null)
+        {
+            throw new ConflictException("Equipment can't be retired", $"{AssetTag} is already retired.");
+        }
+
+        RetiredAt = now;
+    }
+
     /// <exception cref="DomainValidationException">A value breaks a rule.</exception>
     private static (AssetTag Tag, ValidDetails Details) ValidateOrThrow(
         string? assetTag,

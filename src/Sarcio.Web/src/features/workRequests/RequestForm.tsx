@@ -7,6 +7,7 @@ import FormActions from '../../components/FormActions';
 import FormField from '../../components/FormField';
 import SaveErrorAlert from '../../components/SaveErrorAlert';
 import { useForm } from '../../lib/useForm';
+import AssetPicker from '../assets/AssetPicker';
 import { priorityAppearance } from './requestAppearance';
 import { requestLimits, validateDetails, validateRequest } from './rules';
 import { prioritiesByUrgency } from './types';
@@ -62,14 +63,13 @@ export default function RequestForm({
         )}
       </FormField>
 
-      <FormField label="Machine" required error={errorFor('machine')}>
+      <FormField label="Asset" required error={errorFor('assetTag')}>
         {(input) => (
-          <OutlinedInput
-            {...input}
-            placeholder="e.g. CNC Mill 2"
-            value={values.machine}
-            onChange={(event) => change('machine', event.target.value)}
-            inputProps={{ maxLength: requestLimits.machine }}
+          <AssetPicker
+            input={input}
+            value={values.assetTag}
+            onChange={(assetTag) => change('assetTag', assetTag)}
+            keepTag={initialValues.assetTag}
           />
         )}
       </FormField>

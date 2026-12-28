@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createRequestPredicate, defaultFilters } from './filters';
+import { assetsOf, createRequestPredicate, defaultFilters } from './filters';
 import type { RequestFilters } from './filters';
 import type { WorkRequest } from './types';
 
@@ -8,7 +8,7 @@ function request(overrides: Partial<WorkRequest> = {}): WorkRequest {
     id: '1',
     number: 'WR-1042',
     title: 'Hydraulic leak',
-    machine: 'Press 3',
+    asset: { assetTag: 'PRS-03', name: 'Press 3' },
     description: null,
     priority: 'Normal',
     status: 'Reported',
@@ -51,7 +51,8 @@ describe('createRequestPredicate', () => {
   it.each([
     ['number', 'wr-1042'],
     ['title', 'LEAK'],
-    ['machine', 'press 3'],
+    ['asset name', 'press 3'],
+    ['asset tag', 'prs-03'],
   ])('should match when the search is found in the %s, ignoring case', (_, search) => {
     expect(shows({ search })).toBe(true);
   });
@@ -70,5 +71,28 @@ describe('createRequestPredicate', () => {
 
   it('should hide the request when any filter fails', () => {
     expect(shows({ search: 'leak', overdueOnly: true }, { isOverdue: false })).toBe(false);
+  });
+});
+
+describe('createRequestPredicate with an asset', () => {
+  it('should show only that equipment\'s requests when an asset tag is chosen', () => {
+    expect(shows({ assetTag: 'PRS-03' })).toBe(true);
+    expect(shows({ assetTag: 'PRS-02' })).toBe(false);
+  });
+
+  it('should show every equipment\'s requests when no asset tag is chosen', () => {
+    expect(shows({ assetTag: '' }, { asset: { assetTag: 'OVN-01', name: 'Oven 1' } })).toBe(true);
+  });
+});
+
+describe('assetsOf', () => {
+  it('should list each piece of equipment once, by tag, when several requests share it', () => {
+    const press = { assetTag: 'PRS-03', name: 'Press 3' };
+    const oven = { assetTag: 'OVN-01', name: 'Oven 1' };
+    expect(assetsOf([request({ asset: press }), request({ asset: oven }), request({ asset: press })])).toEqual([oven, press]);
+  });
+
+  it('should list nothing when there are no requests', () => {
+    expect(assetsOf([])).toEqual([]);
   });
 });

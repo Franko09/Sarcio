@@ -25,5 +25,31 @@ internal sealed class WorkRequestRepository(SarcioDbContext db) : IWorkRequestRe
         return request;
     }
 
+    public async Task<IReadOnlyDictionary<Guid, RequestCounts>> CountByAssetAsync(CancellationToken cancellationToken = default) =>
+        await CountAsync(db.WorkRequests, cancellationToken);
+
+    public async Task<RequestCounts> CountForAssetAsync(Guid assetId, CancellationToken cancellationToken = default) =>
+        (await CountAsync(db.WorkRequests.Where(r => r.AssetId == assetId), cancellationToken))
+            .GetValueOrDefault(assetId, RequestCounts.None);
+
     public void Add(WorkRequest request) => db.WorkRequests.Add(request);
+
+    /// <summary>
+    /// Counts by equipment and status in the database, then adds up the open ones here, so which
+    /// statuses are open stays defined once, in <see cref="WorkRequestStatusExtensions.IsOpen"/>.
+    /// </summary>
+    private static async Task<Dictionary<Guid, RequestCounts>> CountAsync(
+        IQueryable<WorkRequest> requests, CancellationToken cancellationToken)
+    {
+        var rows = await requests
+            .GroupBy(r => new { r.AssetId, r.Status })
+            .Select(g => new { g.Key.AssetId, g.Key.Status, Count = g.Count() })
+            .ToListAsync(cancellationToken);
+
+        return rows
+            .GroupBy(row => row.AssetId)
+            .ToDictionary(
+                g => g.Key,
+                g => new RequestCounts(g.Where(row => row.Status.IsOpen()).Sum(row => row.Count), g.Sum(row => row.Count)));
+    }
 }

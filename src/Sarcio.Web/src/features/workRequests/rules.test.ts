@@ -4,7 +4,7 @@ import type { WorkRequestValues } from './types';
 
 const valid: WorkRequestValues = {
   title: 'Hydraulic leak',
-  machine: 'Press 3',
+  assetTag: 'PRS-03',
   priority: 'High',
   description: '',
   reportedBy: 'Dana',
@@ -15,10 +15,10 @@ describe('validateDetails', () => {
     expect(validateDetails(valid)).toEqual({});
   });
 
-  it('should require title and machine when they are blank', () => {
-    expect(validateDetails({ ...valid, title: '  ', machine: '' })).toEqual({
+  it('should require title and asset when they are blank', () => {
+    expect(validateDetails({ ...valid, title: '  ', assetTag: '' })).toEqual({
       title: ['Title is required.'],
-      machine: ['Machine is required.'],
+      assetTag: ['Choose an asset.'],
     });
   });
 
@@ -30,12 +30,10 @@ describe('validateDetails', () => {
       validateDetails({
         ...valid,
         title: 't'.repeat(requestLimits.title + 1),
-        machine: 'm'.repeat(requestLimits.machine + 1),
         description: 'd'.repeat(requestLimits.description + 1),
       }),
     ).toEqual({
       title: ["Title can't be longer than 120 characters."],
-      machine: ["Machine can't be longer than 100 characters."],
       description: ["Description can't be longer than 2000 characters."],
     });
   });

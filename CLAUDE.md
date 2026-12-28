@@ -60,3 +60,4 @@ the project facts both need.
 ## Cleanups waiting for a story
 Do these in the story named, then delete the line.
 - #27 (or the first story with a date column outside requests): move `DateTimeCell` to `components/`.
+- #27: `Asset.Retire` already exists (added in #26 for its tests); build the endpoint and screen on it.

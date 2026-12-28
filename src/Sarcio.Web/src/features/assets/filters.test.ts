@@ -16,6 +16,7 @@ function asset(overrides: Partial<Asset> = {}): Asset {
     notes: 'Coolant pump in stock.',
     status: 'Active',
     retiredAt: null,
+    requests: { open: 1, total: 2 },
     version: 'AAAAAAAAB9E=',
     ...overrides,
   };
