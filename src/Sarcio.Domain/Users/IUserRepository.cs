@@ -4,4 +4,7 @@ namespace Sarcio.Domain.Users;
 public interface IUserRepository
 {
     Task<IReadOnlyList<User>> GetAllAsync(CancellationToken cancellationToken = default);
+
+    /// <returns>The user with this id, or <see langword="null"/> if there is none.</returns>
+    Task<User?> FindByIdAsync(Guid id, CancellationToken cancellationToken = default);
 }
