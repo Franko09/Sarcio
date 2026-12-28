@@ -28,7 +28,7 @@ export default function WorkRequestsPage() {
   if (state.status === 'failed') emptyText = 'Requests could not be loaded';
   else if (state.status === 'loaded' && state.data.length > 0) emptyText = 'No requests match these filters';
 
-  const handleReported = (request: WorkRequest) => {
+  const handleCreated = (request: WorkRequest) => {
     setMessage(`${request.number} reported`);
     drawer.openDetails(request.number);
     reload();
@@ -45,7 +45,7 @@ export default function WorkRequestsPage() {
         title="Requests"
         description="Machine breakdowns reported on the shop floor, from report to repair."
         actions={
-          <Button variant="contained" startIcon={<AddRounded />} onClick={drawer.openNew}>
+          <Button variant="contained" startIcon={<AddRounded />} onClick={drawer.openCreate}>
             New request
           </Button>
         }
@@ -68,7 +68,7 @@ export default function WorkRequestsPage() {
       <RequestDrawer
         view={drawer.view}
         onClose={drawer.close}
-        onReported={handleReported}
+        onCreated={handleCreated}
         onChanged={handleChanged}
       />
       <SuccessSnackbar message={message} onClose={() => setMessage(undefined)} />

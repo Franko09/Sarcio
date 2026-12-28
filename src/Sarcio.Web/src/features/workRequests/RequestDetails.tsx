@@ -24,6 +24,7 @@ import RequestForm from './RequestForm';
 import { overdueAppearance, priorityAppearance, statusAppearance } from './requestAppearance';
 import type { RequestChange, WorkRequest } from './types';
 import { useRequest } from './useRequests';
+import { valuesOf } from './values';
 
 interface RequestDetailsProps {
   number: string;
@@ -56,13 +57,7 @@ export default function RequestDetails({ number, titleId, onClose, onChanged }: 
         <RequestForm
           // A reload brings a new version: start again from its values.
           key={request.version}
-          initialValues={{
-            title: request.title,
-            machine: request.machine,
-            priority: request.priority,
-            description: request.description ?? '',
-            reportedBy: request.reportedBy,
-          }}
+          initialValues={valuesOf(request)}
           showReporter={false}
           submitLabel="Save changes"
           onSubmit={({ title, machine, priority, description }) =>

@@ -12,6 +12,14 @@ the project facts both need.
   (class `WorkRequest`), `Assets` (class `Asset`). The users' words appear only in URLs and UI text:
   "Requests" (`/requests`), "Equipment" (`/equipment`, `/api/equipment`).
 - No technology prefixes (`Ef…`, `SqlServer…`), no technical-role folders (`Configurations/`).
+- The same operation has the same name for every aggregate, in every layer: **Create** (`WorkRequest.CreateAsync`,
+  `CreateWorkRequest` body, `createRequest()`, `CreateRequestForm`, `onCreated`, drawer `openCreate`), **Update**
+  (`UpdateDetails`, `UpdateAsset`, `updateAsset()`), and so on. The users' verbs ("Report a broken machine", "Add
+  equipment") stay in UI text only. Each feature folder has the same files: `types`, `api`, `rules`, `values`
+  (empty form values, `valuesOf`), `<Thing>Form`, `Create<Thing>Form`, `<Thing>Details`, `<Thing>Drawer`.
+- Member order in every C# type: constants, fields, constructors (public, then private, the EF one last),
+  properties, public methods (static factories first), private methods, nested types. Test classes: helpers
+  first, then tests grouped by the member they test, in the class's order.
 - Domain: aggregates validate with `ValidationErrors` → `DomainValidationException` (400 with field
   errors); `ConflictException` → 409; `ConcurrencyConflictException` (code "concurrency"); a
   `rowversion` `Version` on each aggregate. All errors are Problem Details from `ErrorHandling/`.

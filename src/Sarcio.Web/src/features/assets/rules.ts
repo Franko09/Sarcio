@@ -1,6 +1,6 @@
 import type { FieldErrors } from '../../lib/api';
 import { required, tooLong, withoutPasses } from '../../lib/validation';
-import type { NewAsset } from './types';
+import type { AssetValues } from './types';
 
 /** Length limits for equipment text. Keep in step with the constants in Asset.cs and AssetTag.cs. */
 export const assetLimits = {
@@ -14,8 +14,8 @@ export const assetLimits = {
 /** Letters, digits and dashes, starting with a letter or digit; checked in upper case, as stored. */
 const tagPattern = /^[A-Z0-9][A-Z0-9-]*$/;
 
-/** Checks the "Add equipment" form, with the same messages as the API. */
-export function validateNewAsset(asset: NewAsset): FieldErrors {
+/** Checks the equipment form, adding or editing, with the same messages as the API. */
+export function validateAsset(asset: AssetValues): FieldErrors {
   return withoutPasses({
     assetTag: tagProblem(asset.assetTag),
     name: required(asset.name, assetLimits.name, 'Name'),

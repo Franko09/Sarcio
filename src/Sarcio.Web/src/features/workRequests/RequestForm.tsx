@@ -8,17 +8,17 @@ import FormField from '../../components/FormField';
 import SaveErrorAlert from '../../components/SaveErrorAlert';
 import { useForm } from '../../lib/useForm';
 import { priorityAppearance } from './requestAppearance';
-import { requestLimits, validateDetails, validateNewRequest } from './rules';
+import { requestLimits, validateDetails, validateRequest } from './rules';
 import { prioritiesByUrgency } from './types';
-import type { NewWorkRequest, Priority, WorkRequest } from './types';
+import type { WorkRequestValues, Priority, WorkRequest } from './types';
 
 interface RequestFormProps {
-  initialValues: NewWorkRequest;
+  initialValues: WorkRequestValues;
   /** Shows "Reported by": only when reporting a new request, since it can't be changed later. */
   showReporter: boolean;
   submitLabel: string;
   /** Sends the values to the API and returns the saved request. Throws an ApiError when refused. */
-  onSubmit: (values: NewWorkRequest) => Promise<WorkRequest>;
+  onSubmit: (values: WorkRequestValues) => Promise<WorkRequest>;
   onSaved: (request: WorkRequest) => void;
   /** Leaves the form; asks first when there are unsaved changes. */
   onCancel: () => void;
@@ -41,7 +41,7 @@ export default function RequestForm({
 }: RequestFormProps) {
   const { values, change, errorFor, submit, saving, saveError, cancel, discardDialog } = useForm({
     initialValues,
-    validate: showReporter ? validateNewRequest : validateDetails,
+    validate: showReporter ? validateRequest : validateDetails,
     onSubmit,
     onSaved,
     onCancel,

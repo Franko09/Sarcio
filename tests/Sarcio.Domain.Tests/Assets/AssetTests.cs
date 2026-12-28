@@ -9,6 +9,10 @@ public sealed class AssetTests
     private static Asset Create(string? assetTag = "PRS-03", string? name = "Press 3", AssetCategory category = AssetCategory.Press) =>
         new(assetTag, name, category, "Press Shop", "Amada", "HFE 220", "AM-23-1102", null);
 
+    private static Task<Asset> CreateAsync(
+        FakeAssetRepository assets, string? assetTag = "PRS-04", string? name = "Press 4", AssetCategory? category = AssetCategory.Press) =>
+        Asset.CreateAsync(assets, assetTag, name, category, " Press Shop ", "Amada", null, " ", "New in 2026.", TestContext.Current.CancellationToken);
+
     [Fact]
     public void Constructor_ShouldCreateActiveAssetWithTrimmedValues_WhenValuesAreValid()
     {
@@ -66,14 +70,10 @@ public sealed class AssetTests
     public void Constructor_ShouldRefuse_WhenCategoryIsNotDefined() =>
         ValidationAssert.Fails(() => Create(category: (AssetCategory)99), ("category", "Choose a category."));
 
-    private static Task<Asset> RegisterAsync(
-        FakeAssetRepository assets, string? assetTag = "PRS-04", string? name = "Press 4", AssetCategory? category = AssetCategory.Press) =>
-        Asset.RegisterAsync(assets, assetTag, name, category, " Press Shop ", "Amada", null, " ", "New in 2026.", TestContext.Current.CancellationToken);
-
     [Fact]
-    public async Task RegisterAsync_ShouldCreateActiveAssetWithTrimmedValues_WhenTagIsFree()
+    public async Task CreateAsync_ShouldCreateActiveAssetWithTrimmedValues_WhenTagIsFree()
     {
-        var asset = await RegisterAsync(new FakeAssetRepository("PRS-03"), assetTag: " prs-04 ");
+        var asset = await CreateAsync(new FakeAssetRepository("PRS-03"), assetTag: " prs-04 ");
 
         Assert.Equal("PRS-04", asset.AssetTag.Value);
         Assert.Equal("Press 4", asset.Name);
@@ -87,11 +87,11 @@ public sealed class AssetTests
     }
 
     [Fact]
-    public async Task RegisterAsync_ShouldNotAddToRepository_WhenTagIsFree()
+    public async Task CreateAsync_ShouldNotAddToRepository_WhenTagIsFree()
     {
         var assets = new FakeAssetRepository();
 
-        await RegisterAsync(assets);
+        await CreateAsync(assets);
 
         Assert.Empty(await assets.GetAllAsync(TestContext.Current.CancellationToken));
     }
@@ -99,15 +99,15 @@ public sealed class AssetTests
     [Theory]
     [InlineData("PRS-03")]
     [InlineData(" prs-03 ")]
-    public Task RegisterAsync_ShouldRefuseTag_WhenAnotherAssetUsesIt(string assetTag) =>
+    public Task CreateAsync_ShouldRefuseTag_WhenAnotherAssetUsesIt(string assetTag) =>
         ValidationAssert.FailsAsync(
-            () => RegisterAsync(new FakeAssetRepository("PRS-03"), assetTag),
+            () => CreateAsync(new FakeAssetRepository("PRS-03"), assetTag),
             ("assetTag", "PRS-03 is already used."));
 
     [Fact]
-    public Task RegisterAsync_ShouldReportUsedTagWithOtherErrors_WhenSeveralRulesAreBroken() =>
+    public Task CreateAsync_ShouldReportUsedTagWithOtherErrors_WhenSeveralRulesAreBroken() =>
         ValidationAssert.FailsAsync(
-            () => RegisterAsync(new FakeAssetRepository("PRS-03"), "PRS-03", name: " ", category: null),
+            () => CreateAsync(new FakeAssetRepository("PRS-03"), "PRS-03", name: " ", category: null),
             ("assetTag", "PRS-03 is already used."),
             ("name", "Name is required."),
             ("category", "Choose a category."));
@@ -115,18 +115,64 @@ public sealed class AssetTests
     [Theory]
     [InlineData(" ")]
     [InlineData("PRS 03")]
-    public async Task RegisterAsync_ShouldNotLookUpTag_WhenTagIsInvalid(string assetTag)
+    public async Task CreateAsync_ShouldNotLookUpTag_WhenTagIsInvalid(string assetTag)
     {
         var assets = new FakeAssetRepository();
 
-        await Assert.ThrowsAsync<DomainValidationException>(() => RegisterAsync(assets, assetTag));
+        await Assert.ThrowsAsync<DomainValidationException>(() => CreateAsync(assets, assetTag));
 
         Assert.Equal(0, assets.TagLookups);
     }
 
     [Fact]
-    public Task RegisterAsync_ShouldRefuseCategory_WhenItIsNotANamedValue() =>
+    public Task CreateAsync_ShouldRefuseCategory_WhenItIsNotANamedValue() =>
         ValidationAssert.FailsAsync(
-            () => RegisterAsync(new FakeAssetRepository(), category: (AssetCategory)99),
+            () => CreateAsync(new FakeAssetRepository(), category: (AssetCategory)99),
             ("category", "Choose a category."));
+
+    [Fact]
+    public void UpdateDetails_ShouldReplaceDetailsWithTrimmedValues_WhenValuesAreValid()
+    {
+        var asset = Create();
+
+        asset.UpdateDetails(" Press 3B ", AssetCategory.Other, " Press Shop East ", " ", "HFE 220", null, " Rebuilt in 2026. ");
+
+        Assert.Equal("Press 3B", asset.Name);
+        Assert.Equal(AssetCategory.Other, asset.Category);
+        Assert.Equal("Press Shop East", asset.Location);
+        Assert.Null(asset.Manufacturer);
+        Assert.Equal("HFE 220", asset.Model);
+        Assert.Null(asset.SerialNumber);
+        Assert.Equal("Rebuilt in 2026.", asset.Notes);
+    }
+
+    [Fact]
+    public void UpdateDetails_ShouldKeepTag_WhenDetailsChange()
+    {
+        var asset = Create();
+
+        asset.UpdateDetails("Press 3B", AssetCategory.Press, null, null, null, null, null);
+
+        Assert.Equal("PRS-03", asset.AssetTag.Value);
+    }
+
+    [Fact]
+    public void UpdateDetails_ShouldRefuseEveryBrokenRule_WhenValuesAreInvalid() =>
+        ValidationAssert.Fails(
+            () => Create().UpdateDetails(" ", null, null, new string('x', Asset.DetailMaxLength + 1), null, null, null),
+            ("name", "Name is required."),
+            ("category", "Choose a category."),
+            ("manufacturer", "Manufacturer can't be longer than 100 characters."));
+
+    [Fact]
+    public void UpdateDetails_ShouldChangeNothing_WhenAValueIsInvalid()
+    {
+        var asset = Create();
+
+        Assert.Throws<DomainValidationException>(
+            () => asset.UpdateDetails("Press 3B", null, "Elsewhere", null, null, null, null));
+
+        Assert.Equal("Press 3", asset.Name);
+        Assert.Equal("Press Shop", asset.Location);
+    }
 }

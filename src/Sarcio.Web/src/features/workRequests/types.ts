@@ -60,6 +60,6 @@ export interface WorkRequestDetails {
 }
 
 /** What someone fills in to report a broken machine. Matches the API's ReportWorkRequest. */
-export interface NewWorkRequest extends WorkRequestDetails {
+export interface WorkRequestValues extends WorkRequestDetails {
   reportedBy: string;
 }

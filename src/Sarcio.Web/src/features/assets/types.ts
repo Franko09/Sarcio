@@ -39,8 +39,8 @@ export interface Asset {
   version: string;
 }
 
-/** What the "Add equipment" form holds: text as typed, and no category until one is chosen. */
-export interface NewAsset {
+/** What the equipment form holds, adding or editing: text as typed, and no category until one is chosen. */
+export interface AssetValues {
   assetTag: string;
   name: string;
   category: AssetCategory | '';

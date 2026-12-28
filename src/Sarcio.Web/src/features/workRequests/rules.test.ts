@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { requestLimits, validateCancellation, validateDetails, validateNewRequest } from './rules';
-import type { NewWorkRequest } from './types';
+import { requestLimits, validateCancellation, validateDetails, validateRequest } from './rules';
+import type { WorkRequestValues } from './types';
 
-const valid: NewWorkRequest = {
+const valid: WorkRequestValues = {
   title: 'Hydraulic leak',
   machine: 'Press 3',
   priority: 'High',
@@ -41,9 +41,9 @@ describe('validateDetails', () => {
   });
 });
 
-describe('validateNewRequest', () => {
+describe('validateRequest', () => {
   it('should require who reported it when reported by is blank', () => {
-    expect(validateNewRequest({ ...valid, title: '', reportedBy: ' ' })).toEqual({
+    expect(validateRequest({ ...valid, title: '', reportedBy: ' ' })).toEqual({
       title: ['Title is required.'],
       reportedBy: ['Reported by is required.'],
     });

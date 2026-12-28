@@ -4,7 +4,7 @@ namespace Sarcio.Domain.WorkRequests;
 
 /// <summary>A maintenance request: a broken machine reported on the shop floor.</summary>
 /// <remarks>
-/// A new request is created with <see cref="ReportAsync"/>; its details change with <see cref="UpdateDetails"/>
+/// A new request is created with <see cref="CreateAsync"/>; its details change with <see cref="UpdateDetails"/>
 /// and it is called off with <see cref="Cancel"/>. Other status changes (assign, start, finish, close)
 /// come in later stories.
 /// </remarks>
@@ -17,7 +17,7 @@ public sealed class WorkRequest
     public const int CancellationReasonMaxLength = 500;
 
     /// <summary>
-    /// Creates a request in any open or finished state, e.g. for sample data. Use <see cref="ReportAsync"/>
+    /// Creates a request in any open or finished state, e.g. for sample data. Use <see cref="CreateAsync"/>
     /// for a new one. A cancelled request needs a reason, so create it open and then <see cref="Cancel"/> it.
     /// </summary>
     /// <exception cref="DomainValidationException">A value breaks a rule.</exception>
@@ -106,11 +106,11 @@ public sealed class WorkRequest
     public bool CanCancel => Status.IsOpen();
 
     /// <summary>
-    /// Reports a broken machine: a new request with status Reported, no technician yet,
+    /// Creates the request for a broken machine just reported: status Reported, no technician yet,
     /// the next number, and a due date set from the priority.
     /// </summary>
     /// <exception cref="DomainValidationException">A value breaks a rule; no number is used up.</exception>
-    public static async Task<WorkRequest> ReportAsync(
+    public static async Task<WorkRequest> CreateAsync(
         IWorkRequestNumberGenerator numbers,
         string? title,
         string? machine,

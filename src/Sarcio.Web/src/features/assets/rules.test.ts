@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { assetLimits, validateNewAsset } from './rules';
-import type { NewAsset } from './types';
+import { assetLimits, validateAsset } from './rules';
+import type { AssetValues } from './types';
 
-const valid: NewAsset = {
+const valid: AssetValues = {
   assetTag: 'PRS-04',
   name: 'Press 4',
   category: 'Press',
@@ -15,13 +15,13 @@ const valid: NewAsset = {
 
 const wrongCharacters = 'Asset tag can only use letters, digits and dashes, and must start with a letter or digit.';
 
-describe('validateNewAsset', () => {
+describe('validateAsset', () => {
   it('should return no errors when only the required values are given', () => {
-    expect(validateNewAsset(valid)).toEqual({});
+    expect(validateAsset(valid)).toEqual({});
   });
 
   it('should require tag, name and category when they are missing', () => {
-    expect(validateNewAsset({ ...valid, assetTag: ' ', name: '', category: '' })).toEqual({
+    expect(validateAsset({ ...valid, assetTag: ' ', name: '', category: '' })).toEqual({
       assetTag: ['Asset tag is required.'],
       name: ['Name is required.'],
       category: ['Choose a category.'],
@@ -29,15 +29,15 @@ describe('validateNewAsset', () => {
   });
 
   it.each(['prs-04', ' PRS-04 ', '7', 'A-'])('should accept the tag when it is "%s"', (assetTag) => {
-    expect(validateNewAsset({ ...valid, assetTag })).toEqual({});
+    expect(validateAsset({ ...valid, assetTag })).toEqual({});
   });
 
   it.each(['PRS 04', '-PRS', 'PRS_04', 'PRÉ-01'])('should refuse the tag when it is "%s"', (assetTag) => {
-    expect(validateNewAsset({ ...valid, assetTag })).toEqual({ assetTag: [wrongCharacters] });
+    expect(validateAsset({ ...valid, assetTag })).toEqual({ assetTag: [wrongCharacters] });
   });
 
   it('should give only the length message when the tag is too long', () => {
-    expect(validateNewAsset({ ...valid, assetTag: 'A'.repeat(assetLimits.assetTag + 1) })).toEqual({
+    expect(validateAsset({ ...valid, assetTag: 'A'.repeat(assetLimits.assetTag + 1) })).toEqual({
       assetTag: ["Asset tag can't be longer than 20 characters."],
     });
   });
@@ -45,7 +45,7 @@ describe('validateNewAsset', () => {
   it('should refuse optional text when it is longer than the limit', () => {
     const tooLong = 'x'.repeat(assetLimits.detail + 1);
     expect(
-      validateNewAsset({
+      validateAsset({
         ...valid,
         location: tooLong,
         manufacturer: tooLong,
@@ -64,6 +64,6 @@ describe('validateNewAsset', () => {
 
   it('should accept optional text when it is exactly at the limit', () => {
     const atLimit = 'x'.repeat(assetLimits.detail);
-    expect(validateNewAsset({ ...valid, location: atLimit, notes: 'n'.repeat(assetLimits.notes) })).toEqual({});
+    expect(validateAsset({ ...valid, location: atLimit, notes: 'n'.repeat(assetLimits.notes) })).toEqual({});
   });
 });

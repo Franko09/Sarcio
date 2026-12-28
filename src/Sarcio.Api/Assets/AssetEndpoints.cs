@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http.HttpResults;
+using Sarcio.Api.ErrorHandling;
 using Sarcio.Domain.Assets;
 using Sarcio.Domain.Common;
 
@@ -14,7 +15,8 @@ public static class AssetEndpoints
 
         group.MapGet("/", GetAllAsync);
         group.MapGet("/{tag}", GetByTagAsync).WithName(GetByTagRoute);
-        group.MapPost("/", RegisterAsync);
+        group.MapPost("/", CreateAsync);
+        group.MapPut("/{tag}", UpdateAsync);
 
         return app;
     }
@@ -39,23 +41,20 @@ public static class AssetEndpoints
             return TypedResults.Ok(AssetResponse.From(asset));
         }
 
-        return TypedResults.Problem(
-            statusCode: StatusCodes.Status404NotFound,
-            title: "Equipment not found",
-            detail: $"There is no equipment {tag}.");
+        return AssetNotFound(tag);
     }
 
     /// <summary>
-    /// Adds a piece of equipment. Broken rules, including a tag already used, become 400 through
+    /// Creates a piece of equipment. Broken rules, including a tag already used, become 400 through
     /// <see cref="ErrorHandling.ProblemDetailsExceptionHandler"/>.
     /// </summary>
-    private static async Task<CreatedAtRoute<AssetResponse>> RegisterAsync(
-        RegisterAsset body,
+    private static async Task<CreatedAtRoute<AssetResponse>> CreateAsync(
+        CreateAsset body,
         IAssetRepository repository,
         IUnitOfWork unitOfWork,
         CancellationToken cancellationToken)
     {
-        var asset = await Asset.RegisterAsync(
+        var asset = await Asset.CreateAsync(
             repository,
             body.AssetTag,
             body.Name,
@@ -75,4 +74,39 @@ public static class AssetEndpoints
             GetByTagRoute,
             new { tag = asset.AssetTag.Value });
     }
+
+    /// <summary>
+    /// Corrects a piece of equipment's details. 409 if someone else saved it after the version the client
+    /// edited (see <see cref="ErrorHandling.ProblemDetailsExceptionHandler"/>).
+    /// </summary>
+    private static async Task<Results<Ok<AssetResponse>, ValidationProblem, ProblemHttpResult>> UpdateAsync(
+        string tag,
+        UpdateAsset body,
+        IAssetRepository repository,
+        IUnitOfWork unitOfWork,
+        CancellationToken cancellationToken)
+    {
+        if (body.Version is not { } version)
+        {
+            return TypedResults.ValidationProblem(
+                new Dictionary<string, string[]> { ["version"] = [ValidationMessages.VersionMissing] });
+        }
+
+        // A malformed tag can't match any asset, so it is "not found" too.
+        if (!AssetTag.TryParse(tag, out var parsed)
+            || await repository.FindForUpdateAsync(parsed, version, cancellationToken) is not { } asset)
+        {
+            return AssetNotFound(tag);
+        }
+
+        asset.UpdateDetails(body.Name, body.Category, body.Location, body.Manufacturer, body.Model, body.SerialNumber, body.Notes);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return TypedResults.Ok(AssetResponse.From(asset));
+    }
+
+    private static ProblemHttpResult AssetNotFound(string tag) => TypedResults.Problem(
+        statusCode: StatusCodes.Status404NotFound,
+        title: "Equipment not found",
+        detail: $"There is no equipment {tag}.");
 }

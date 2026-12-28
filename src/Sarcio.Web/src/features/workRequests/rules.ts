@@ -1,6 +1,6 @@
 import type { FieldErrors } from '../../lib/api';
 import { required, tooLong, withoutPasses } from '../../lib/validation';
-import type { NewWorkRequest, WorkRequestDetails } from './types';
+import type { WorkRequestValues, WorkRequestDetails } from './types';
 
 /** Length limits for a request's text. Keep in step with the constants in WorkRequest.cs. */
 export const requestLimits = {
@@ -21,7 +21,7 @@ export function validateDetails(details: WorkRequestDetails): FieldErrors {
 }
 
 /** Checks a new request: its details, and who reported it. */
-export function validateNewRequest(request: NewWorkRequest): FieldErrors {
+export function validateRequest(request: WorkRequestValues): FieldErrors {
   return {
     ...validateDetails(request),
     ...withoutPasses({ reportedBy: required(request.reportedBy, requestLimits.personName, 'Reported by') }),
