@@ -14,7 +14,8 @@ export const router = createBrowserRouter([
       { path: 'requests/:number?', element: <WorkRequestsPage /> },
       // The optional asset tag opens that equipment's details drawer over the list.
       { path: 'equipment/:tag?', element: <AssetsPage /> },
-      { path: 'users', element: <UsersPage /> },
+      // The optional id opens that user's details drawer over the list.
+      { path: 'users/:id?', element: <UsersPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

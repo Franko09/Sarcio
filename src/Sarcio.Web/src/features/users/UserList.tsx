@@ -22,9 +22,20 @@ interface UserListProps {
   loading?: boolean;
   /** Text shown when there are no rows. */
   emptyText?: string;
+  /** Called when a row is clicked, or Enter is pressed on it. */
+  onOpenUser?: (user: User) => void;
 }
 
 /** Table of the people who use the shop floor, by name. */
-export default function UserList({ users, loading = false, emptyText = 'No users yet' }: UserListProps) {
-  return <ListGrid rows={users} columns={columns} sortModel={sortModel} loading={loading} emptyText={emptyText} />;
+export default function UserList({ users, loading = false, emptyText = 'No users yet', onOpenUser }: UserListProps) {
+  return (
+    <ListGrid
+      rows={users}
+      columns={columns}
+      sortModel={sortModel}
+      loading={loading}
+      emptyText={emptyText}
+      onOpenRow={onOpenUser}
+    />
+  );
 }
