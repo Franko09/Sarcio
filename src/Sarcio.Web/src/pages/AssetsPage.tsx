@@ -27,9 +27,14 @@ export default function AssetsPage() {
   if (state.status === 'failed') emptyText = 'Equipment could not be loaded';
   else if (assets.length > 0) emptyText = 'No equipment matches these filters';
 
-  const handleAdded = (asset: Asset) => {
+  const handleCreated = (asset: Asset) => {
     setMessage(`${asset.assetTag} added`);
     drawer.openDetails(asset.assetTag);
+    reload();
+  };
+
+  const handleSaved = (asset: Asset) => {
+    setMessage(`${asset.assetTag} saved`);
     reload();
   };
 
@@ -39,7 +44,7 @@ export default function AssetsPage() {
         title="Equipment"
         description="The shop's machines and facilities that requests can be raised against."
         actions={
-          <Button variant="contained" startIcon={<AddRounded />} onClick={drawer.openNew}>
+          <Button variant="contained" startIcon={<AddRounded />} onClick={drawer.openCreate}>
             Add equipment
           </Button>
         }
@@ -60,7 +65,13 @@ export default function AssetsPage() {
         emptyText={emptyText}
         onOpenAsset={(asset) => drawer.openDetails(asset.assetTag)}
       />
-      <AssetDrawer view={drawer.view} locations={locations} onClose={drawer.close} onAdded={handleAdded} />
+      <AssetDrawer
+        view={drawer.view}
+        locations={locations}
+        onClose={drawer.close}
+        onCreated={handleCreated}
+        onSaved={handleSaved}
+      />
       <SuccessSnackbar message={message} onClose={() => setMessage(undefined)} />
     </>
   );

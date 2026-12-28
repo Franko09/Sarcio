@@ -1,11 +1,11 @@
 import { useCallback } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 
-/** The URL segment for a drawer's "new" form, e.g. /requests/new. Lower case, unlike any stored id. */
-const newSegment = 'new';
+/** The URL segment for a drawer's create form, e.g. /requests/new. Lower case, unlike any stored id. */
+const createSegment = 'new';
 
-/** What a list's drawer shows: one record's details, the form for a new one, or nothing (closed). */
-export type DrawerView = { kind: 'details'; id: string } | { kind: 'new' } | undefined;
+/** What a list's drawer shows: one record's details, the form to create one, or nothing (closed). */
+export type DrawerView = { kind: 'details'; id: string } | { kind: 'create' } | undefined;
 
 /** A key that changes when the drawer should show something else. */
 export const drawerViewKey = (view: NonNullable<DrawerView>) => (view.kind === 'details' ? view.id : view.kind);
@@ -31,7 +31,7 @@ export function useDrawerUrl(listPath: string, param: string) {
 
   let view: DrawerView;
   // Case-sensitive: ids are stored in upper case, so "NEW" would still be a record's details.
-  if (segment === newSegment) view = { kind: 'new' };
+  if (segment === createSegment) view = { kind: 'create' };
   else if (segment) view = { kind: 'details', id: segment };
 
   const isOpen = view !== undefined;
@@ -58,8 +58,8 @@ export function useDrawerUrl(listPath: string, param: string) {
     view,
     /** Shows a record's details, e.g. "WR-1042" or "PRS-03". */
     openDetails: show,
-    /** Shows the form for a new record. */
-    openNew: useCallback(() => show(newSegment), [show]),
+    /** Shows the form to create a record. */
+    openCreate: useCallback(() => show(createSegment), [show]),
     close,
   };
 }

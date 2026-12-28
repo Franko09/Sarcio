@@ -6,7 +6,10 @@ namespace Sarcio.Domain.Assets;
 /// A machine or other piece of shop equipment that requests can be raised against.
 /// People call these "equipment"; in code they are assets, after the asset tag that identifies them.
 /// </summary>
-/// <remarks>A new asset is added with <see cref="RegisterAsync"/>. Editing, retiring and deleting come in later stories.</remarks>
+/// <remarks>
+/// A new asset is added with <see cref="CreateAsync"/> and corrected with <see cref="UpdateDetails"/>; its tag
+/// never changes. Retiring and deleting come in a later story.
+/// </remarks>
 public sealed class Asset
 {
     public const int NameMaxLength = 100;
@@ -16,7 +19,7 @@ public sealed class Asset
 
     public const int NotesMaxLength = 2000;
 
-    /// <summary>Creates an active asset, e.g. for sample data. Use <see cref="RegisterAsync"/> to add a new one.</summary>
+    /// <summary>Creates an active asset, e.g. for sample data. Use <see cref="CreateAsync"/> to add a new one.</summary>
     /// <exception cref="DomainValidationException">A value breaks a rule.</exception>
     public Asset(
         string? assetTag,
@@ -42,36 +45,6 @@ public sealed class Asset
         Model = valid.Details.Model;
         SerialNumber = valid.Details.SerialNumber;
         Notes = valid.Details.Notes;
-    }
-
-    /// <summary>
-    /// Adds a piece of equipment to the register: checks every value and that no other asset has the tag,
-    /// and reports all the broken rules together. The caller adds the result to the repository.
-    /// </summary>
-    /// <exception cref="DomainValidationException">A value breaks a rule, or the tag is already used.</exception>
-    public static async Task<Asset> RegisterAsync(
-        IAssetRepository assets,
-        string? assetTag,
-        string? name,
-        AssetCategory? category,
-        string? location,
-        string? manufacturer,
-        string? model,
-        string? serialNumber,
-        string? notes,
-        CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(assets);
-
-        var errors = new ValidationErrors();
-        var (tag, details) = ValidateNew(errors, assetTag, name, category, location, manufacturer, model, serialNumber, notes);
-        if (tag is not null && await assets.TagExistsAsync(tag, cancellationToken))
-        {
-            errors.Add(nameof(assetTag), $"{tag} is already used.");
-        }
-
-        errors.ThrowIfAny();
-        return new Asset((tag!, details));
     }
 
     /// <summary>Used only when loading a saved asset; its values come from storage.</summary>
@@ -108,6 +81,60 @@ public sealed class Asset
 
     /// <summary>Changes every time it is saved, so an edit to an out-of-date copy can be refused.</summary>
     public byte[] Version { get; private set; } = [];
+
+    /// <summary>
+    /// Creates a piece of equipment to add to the register: checks every value and that no other asset has the
+    /// tag, and reports all the broken rules together. The caller adds the result to the repository.
+    /// </summary>
+    /// <exception cref="DomainValidationException">A value breaks a rule, or the tag is already used.</exception>
+    public static async Task<Asset> CreateAsync(
+        IAssetRepository assets,
+        string? assetTag,
+        string? name,
+        AssetCategory? category,
+        string? location,
+        string? manufacturer,
+        string? model,
+        string? serialNumber,
+        string? notes,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(assets);
+
+        var errors = new ValidationErrors();
+        var (tag, details) = ValidateNew(errors, assetTag, name, category, location, manufacturer, model, serialNumber, notes);
+        if (tag is not null && await assets.TagExistsAsync(tag, cancellationToken))
+        {
+            errors.Add(nameof(assetTag), $"{tag} is already used.");
+        }
+
+        errors.ThrowIfAny();
+        return new Asset((tag!, details));
+    }
+
+    /// <summary>Corrects everything but the tag, with the same rules as adding. Retired equipment can be corrected too.</summary>
+    /// <exception cref="DomainValidationException">A value breaks a rule; nothing is changed.</exception>
+    public void UpdateDetails(
+        string? name,
+        AssetCategory? category,
+        string? location,
+        string? manufacturer,
+        string? model,
+        string? serialNumber,
+        string? notes)
+    {
+        var errors = new ValidationErrors();
+        var details = Validate(errors, name, category, location, manufacturer, model, serialNumber, notes);
+        errors.ThrowIfAny();
+
+        Name = details.Name;
+        Category = details.Category;
+        Location = details.Location;
+        Manufacturer = details.Manufacturer;
+        Model = details.Model;
+        SerialNumber = details.SerialNumber;
+        Notes = details.Notes;
+    }
 
     /// <exception cref="DomainValidationException">A value breaks a rule.</exception>
     private static (AssetTag Tag, ValidDetails Details) ValidateOrThrow(

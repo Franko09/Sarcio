@@ -1,5 +1,5 @@
 import { getJson, postJson, putJson } from '../../lib/api';
-import type { NewWorkRequest, WorkRequest, WorkRequestDetails } from './types';
+import type { WorkRequestValues, WorkRequest, WorkRequestDetails } from './types';
 
 /** Loads every work request from the API. */
 export function fetchRequests(signal?: AbortSignal): Promise<WorkRequest[]> {
@@ -12,7 +12,7 @@ export function fetchRequest(number: string, signal?: AbortSignal): Promise<Work
 }
 
 /** Reports a broken machine and returns the new request. Fails with a 400 ApiError holding per-field errors. */
-export function reportRequest(request: NewWorkRequest, signal?: AbortSignal): Promise<WorkRequest> {
+export function createRequest(request: WorkRequestValues, signal?: AbortSignal): Promise<WorkRequest> {
   return postJson<WorkRequest>('/api/requests', request, signal);
 }
 

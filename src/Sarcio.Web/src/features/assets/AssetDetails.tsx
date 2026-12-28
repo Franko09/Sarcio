@@ -1,8 +1,11 @@
+import { useState } from 'react';
 import Alert from '@mui/material/Alert';
+import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import Divider from '@mui/material/Divider';
 import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
+import EditRounded from '@mui/icons-material/EditRounded';
 import { DetailItem, DetailList } from '../../components/DetailList';
 import DetailText from '../../components/DetailText';
 import DetailsSkeleton from '../../components/DetailsSkeleton';
@@ -11,26 +14,71 @@ import LoadErrorAlert from '../../components/LoadErrorAlert';
 import { isNotFound } from '../../lib/api';
 import { formatDate, formatFullDateTime } from '../../lib/dates';
 import type { AsyncState } from '../../lib/useAsync';
+import { updateAsset } from './api';
 import { assetStatusAppearance } from './assetAppearance';
+import AssetForm from './AssetForm';
 import CategoryLabel from './CategoryLabel';
 import type { Asset } from './types';
 import { useAsset } from './useAssets';
+import { valuesOf } from './values';
 
 interface AssetDetailsProps {
   tag: string;
   titleId: string;
+  /** Locations already recorded, suggested when editing. */
+  locations: string[];
   onClose: () => void;
+  /** Called with the equipment after its details were edited and saved. */
+  onSaved: (asset: Asset) => void;
 }
 
-/** Everything about one piece of equipment: status, category, where it is, make and notes. */
-export default function AssetDetails({ tag, titleId, onClose }: AssetDetailsProps) {
-  const { state, retry } = useAsset(tag);
+/** Everything about one piece of equipment: status, category, where it is, make and notes. It can be edited. */
+export default function AssetDetails({ tag, titleId, locations, onClose, onSaved }: AssetDetailsProps) {
+  const { state, retry, reload, setData } = useAsset(tag);
+  const [editing, setEditing] = useState(false);
+  const asset = state.status === 'loaded' ? state.data : undefined;
   // The link may spell the tag in lower case; once loaded, show it as it is stored.
-  const shownTag = state.status === 'loaded' ? state.data.assetTag : tag;
+  const shownTag = asset?.assetTag ?? tag;
+
+  if (asset && editing) {
+    return (
+      <>
+        <DrawerHeader overline={shownTag} title="Edit equipment" titleId={titleId} onClose={onClose} />
+        <AssetForm
+          // A reload brings a new version: start again from its values.
+          key={asset.version}
+          initialValues={valuesOf(asset)}
+          tagEditable={false}
+          submitLabel="Save changes"
+          locations={locations}
+          onSubmit={(values) => updateAsset(asset.assetTag, values, asset.version)}
+          onSaved={(saved) => {
+            setEditing(false);
+            setData(saved);
+            onSaved(saved);
+          }}
+          onCancel={() => setEditing(false)}
+          onReload={reload}
+        />
+      </>
+    );
+  }
 
   return (
     <>
-      <DrawerHeader overline={shownTag} title={<Heading state={state} />} titleId={titleId} onClose={onClose} />
+      <DrawerHeader
+        overline={shownTag}
+        title={<Heading state={state} />}
+        titleId={titleId}
+        onClose={onClose}
+        actions={
+          asset && (
+            <Button variant="outlined" color="secondary" startIcon={<EditRounded />} onClick={() => setEditing(true)}>
+              Edit
+            </Button>
+          )
+        }
+      />
 
       {state.status === 'loading' && <DetailsSkeleton label="Loading equipment" />}
       {state.status === 'failed' &&
@@ -39,7 +87,7 @@ export default function AssetDetails({ tag, titleId, onClose }: AssetDetailsProp
         ) : (
           <LoadErrorAlert message="Couldn't load this equipment." error={state.error} onRetry={retry} />
         ))}
-      {state.status === 'loaded' && <AssetFields asset={state.data} />}
+      {asset && <AssetFields asset={asset} />}
     </>
   );
 }

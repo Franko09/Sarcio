@@ -7,9 +7,7 @@ namespace Sarcio.Infrastructure.Persistence.WorkRequests;
 /// <summary>Sample requests for development, covering every status and priority, reported relative to now.</summary>
 internal static class SampleWorkRequests
 {
-    private sealed record Sample(
-        string Title, string Machine, string Description, Priority Priority, WorkRequestStatus Status,
-        string ReportedBy, string? AssignedTo, int ReportedHoursAgo);
+    private const string SampleCancellationReason = "Not a fault on this line: the squeak came from line 3's conveyor.";
 
     private static readonly Sample[] Samples =
     [
@@ -35,8 +33,6 @@ internal static class SampleWorkRequests
         new("Scale reading off by 2 kg", "Shipping Dock", "Scale reads 2 kg heavy against the test weight.", Low, Reported, "Éric Lavoie", null, 130),
     ];
 
-    private const string SampleCancellationReason = "Not a fault on this line: the squeak came from line 3's conveyor.";
-
     public static async Task<IReadOnlyList<WorkRequest>> CreateAsync(
         IWorkRequestNumberGenerator numbers, DateTimeOffset now, CancellationToken cancellationToken)
     {
@@ -60,4 +56,8 @@ internal static class SampleWorkRequests
 
         return requests;
     }
+
+    private sealed record Sample(
+        string Title, string Machine, string Description, Priority Priority, WorkRequestStatus Status,
+        string ReportedBy, string? AssignedTo, int ReportedHoursAgo);
 }

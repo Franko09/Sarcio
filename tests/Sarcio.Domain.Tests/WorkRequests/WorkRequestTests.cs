@@ -12,11 +12,11 @@ public sealed class WorkRequestTests
         new(new WorkRequestNumber(1042), "Press 3 leaking oil", "Press 3", null, priority, status, "Dana", null, ReportedAt);
 
     [Fact]
-    public async Task ReportAsync_ShouldCreateReportedRequestWithNextNumber_WhenValuesAreValid()
+    public async Task CreateAsync_ShouldCreateReportedRequestWithNextNumber_WhenValuesAreValid()
     {
         var numbers = new FakeNumberGenerator();
 
-        var request = await WorkRequest.ReportAsync(
+        var request = await WorkRequest.CreateAsync(
             numbers, "  Press 3 leaking oil ", " Press 3 ", "   ", Priority.High, " Dana ", ReportedAt,
             TestContext.Current.CancellationToken);
 
@@ -34,12 +34,12 @@ public sealed class WorkRequestTests
     }
 
     [Fact]
-    public async Task ReportAsync_ShouldRefuseEveryMissingValueWithoutTakingNumber_WhenRequiredValuesAreBlank()
+    public async Task CreateAsync_ShouldRefuseEveryMissingValueWithoutTakingNumber_WhenRequiredValuesAreBlank()
     {
         var numbers = new FakeNumberGenerator();
 
         await ValidationAssert.FailsAsync(
-            () => WorkRequest.ReportAsync(numbers, " ", null, null, Priority.Normal, "", ReportedAt),
+            () => WorkRequest.CreateAsync(numbers, " ", null, null, Priority.Normal, "", ReportedAt),
             ("title", "Title is required."),
             ("machine", "Machine is required."),
             ("reportedBy", "Reported by is required."));
@@ -47,12 +47,12 @@ public sealed class WorkRequestTests
     }
 
     [Fact]
-    public async Task ReportAsync_ShouldRefuse_WhenValuesAreTooLong()
+    public async Task CreateAsync_ShouldRefuse_WhenValuesAreTooLong()
     {
         var numbers = new FakeNumberGenerator();
 
         await ValidationAssert.FailsAsync(
-            () => WorkRequest.ReportAsync(
+            () => WorkRequest.CreateAsync(
                 numbers,
                 new string('t', WorkRequest.TitleMaxLength + 1),
                 new string('m', WorkRequest.MachineMaxLength + 1),
@@ -67,9 +67,9 @@ public sealed class WorkRequestTests
     }
 
     [Fact]
-    public async Task ReportAsync_ShouldAccept_WhenValuesAreAtLengthLimits()
+    public async Task CreateAsync_ShouldAccept_WhenValuesAreAtLengthLimits()
     {
-        var request = await WorkRequest.ReportAsync(
+        var request = await WorkRequest.CreateAsync(
             new FakeNumberGenerator(),
             new string('t', WorkRequest.TitleMaxLength),
             new string('m', WorkRequest.MachineMaxLength),
@@ -83,10 +83,10 @@ public sealed class WorkRequestTests
     }
 
     [Fact]
-    public async Task ReportAsync_ShouldRefuse_WhenPriorityIsNotDefined()
+    public async Task CreateAsync_ShouldRefuse_WhenPriorityIsNotDefined()
     {
         await ValidationAssert.FailsAsync(
-            () => WorkRequest.ReportAsync(new FakeNumberGenerator(), "Title", "Press 3", null, (Priority)99, "Dana", ReportedAt),
+            () => WorkRequest.CreateAsync(new FakeNumberGenerator(), "Title", "Press 3", null, (Priority)99, "Dana", ReportedAt),
             ("priority", "Choose a priority."));
     }
 
@@ -95,9 +95,9 @@ public sealed class WorkRequestTests
     [InlineData(Priority.High, 24)]
     [InlineData(Priority.Normal, 72)]
     [InlineData(Priority.Low, 120)]
-    public async Task ReportAsync_ShouldSetDueDateFromPriority_WhenPriorityIsGiven(Priority priority, int hours)
+    public async Task CreateAsync_ShouldSetDueDateFromPriority_WhenPriorityIsGiven(Priority priority, int hours)
     {
-        var request = await WorkRequest.ReportAsync(
+        var request = await WorkRequest.CreateAsync(
             new FakeNumberGenerator(), "Title", "Press 3", null, priority, "Dana", ReportedAt,
             TestContext.Current.CancellationToken);
 

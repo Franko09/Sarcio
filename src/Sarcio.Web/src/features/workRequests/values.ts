@@ -1,0 +1,21 @@
+import type { WorkRequest, WorkRequestValues } from './types';
+
+/** The request form when creating: everything blank, Normal priority. */
+export const emptyRequestValues: WorkRequestValues = {
+  title: '',
+  machine: '',
+  priority: 'Normal',
+  description: '',
+  reportedBy: '',
+};
+
+/** The request form when editing: the saved values, with blank text for a missing description. */
+export function valuesOf(request: WorkRequest): WorkRequestValues {
+  return {
+    title: request.title,
+    machine: request.machine,
+    priority: request.priority,
+    description: request.description ?? '',
+    reportedBy: request.reportedBy,
+  };
+}

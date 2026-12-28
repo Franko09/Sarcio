@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useBlocker } from 'react-router';
 import { ApiError } from './api';
@@ -18,7 +18,8 @@ interface UseFormOptions<V, R> {
 /**
  * The state of a form that saves to the API: its values, the errors under each field, the save in
  * progress and any other save error. It asks before leaving with unsaved changes, however the user
- * leaves: Cancel, the drawer's close button, Esc, a click outside, or the browser's Back button.
+ * leaves: Cancel, the drawer's close button, Esc, a click outside, the browser's Back button, or
+ * leaving the app altogether (Back past a direct link, refresh, closing the tab).
  */
 export function useForm<V extends object, R>({ initialValues, validate, onSubmit, onSaved, onCancel }: UseFormOptions<V, R>) {
   const [values, setValues] = useState(initialValues);
@@ -31,6 +32,17 @@ export function useForm<V extends object, R>({ initialValues, validate, onSubmit
   // Set once the form may be left without asking: after saving, or once the user chose to discard.
   const leaving = useRef(false);
   const blocker = useBlocker(() => isDirty && !leaving.current);
+
+  // The blocker only sees moves within the app. Leaving the page is caught by the browser's own
+  // "Leave site?" question, which it shows when beforeunload is cancelled.
+  useEffect(() => {
+    if (!isDirty) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      if (!leaving.current) event.preventDefault();
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [isDirty]);
 
   const change = <K extends keyof V>(field: K, value: V[K]) => {
     setValues((current) => ({ ...current, [field]: value }));

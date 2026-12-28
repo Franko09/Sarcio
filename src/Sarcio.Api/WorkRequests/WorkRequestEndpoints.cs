@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http.HttpResults;
+using Sarcio.Api.ErrorHandling;
 using Sarcio.Domain.Common;
 using Sarcio.Domain.WorkRequests;
 
@@ -7,7 +8,6 @@ namespace Sarcio.Api.WorkRequests;
 public static class WorkRequestEndpoints
 {
     private const string GetByNumberRoute = "GetWorkRequest";
-    private const string VersionMissing = "The version you saw is missing.";
 
     public static IEndpointRouteBuilder MapWorkRequestEndpoints(this IEndpointRouteBuilder app)
     {
@@ -15,7 +15,7 @@ public static class WorkRequestEndpoints
 
         group.MapGet("/", GetAllAsync);
         group.MapGet("/{number}", GetByNumberAsync).WithName(GetByNumberRoute);
-        group.MapPost("/", ReportAsync);
+        group.MapPost("/", CreateAsync);
         group.MapPut("/{number}", UpdateAsync);
         group.MapPost("/{number}/cancel", CancelAsync);
 
@@ -48,9 +48,9 @@ public static class WorkRequestEndpoints
         return RequestNotFound(number);
     }
 
-    /// <summary>Reports a broken machine. Broken rules become 400 through <see cref="ErrorHandling.ProblemDetailsExceptionHandler"/>.</summary>
-    private static async Task<CreatedAtRoute<WorkRequestResponse>> ReportAsync(
-        ReportWorkRequest body,
+    /// <summary>Creates a request for a broken machine. Broken rules become 400 through <see cref="ErrorHandling.ProblemDetailsExceptionHandler"/>.</summary>
+    private static async Task<CreatedAtRoute<WorkRequestResponse>> CreateAsync(
+        CreateWorkRequest body,
         IWorkRequestNumberGenerator numbers,
         IWorkRequestRepository repository,
         IUnitOfWork unitOfWork,
@@ -58,7 +58,7 @@ public static class WorkRequestEndpoints
         CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
-        var request = await WorkRequest.ReportAsync(
+        var request = await WorkRequest.CreateAsync(
             numbers,
             body.Title,
             body.Machine,
@@ -93,7 +93,7 @@ public static class WorkRequestEndpoints
         {
             var missing = new Dictionary<string, string[]>();
             if (body.Priority is null) missing["priority"] = ["Choose a priority."];
-            if (body.Version is null) missing["version"] = [VersionMissing];
+            if (body.Version is null) missing["version"] = [ValidationMessages.VersionMissing];
             return TypedResults.ValidationProblem(missing);
         }
 
@@ -123,7 +123,7 @@ public static class WorkRequestEndpoints
     {
         if (body.Version is not { } version)
         {
-            return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["version"] = [VersionMissing] });
+            return TypedResults.ValidationProblem(new Dictionary<string, string[]> { ["version"] = [ValidationMessages.VersionMissing] });
         }
 
         if (await FindForUpdateAsync(repository, number, version, cancellationToken) is not { } request)

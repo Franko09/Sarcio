@@ -11,6 +11,20 @@ internal sealed class AssetRepository(SarcioDbContext db) : IAssetRepository
     public Task<Asset?> FindByTagAsync(AssetTag tag, CancellationToken cancellationToken = default) =>
         db.Assets.AsNoTracking().SingleOrDefaultAsync(a => a.AssetTag == tag, cancellationToken);
 
+    public async Task<Asset?> FindForUpdateAsync(
+        AssetTag tag, byte[] expectedVersion, CancellationToken cancellationToken = default)
+    {
+        var asset = await db.Assets.SingleOrDefaultAsync(a => a.AssetTag == tag, cancellationToken);
+        if (asset is not null)
+        {
+            // EF updates "WHERE Version = <original>", so using the caller's version refuses a save over
+            // changes they never saw.
+            db.Entry(asset).Property(a => a.Version).OriginalValue = expectedVersion;
+        }
+
+        return asset;
+    }
+
     public Task<bool> TagExistsAsync(AssetTag tag, CancellationToken cancellationToken = default) =>
         db.Assets.AnyAsync(a => a.AssetTag == tag, cancellationToken);
 

@@ -15,6 +15,10 @@ internal sealed class FakeAssetRepository(params string[] existingTags) : IAsset
     public Task<Asset?> FindByTagAsync(AssetTag tag, CancellationToken cancellationToken = default) =>
         Task.FromResult(assets.SingleOrDefault(asset => asset.AssetTag == tag));
 
+    /// <summary>Versions aren't checked here; the database does that.</summary>
+    public Task<Asset?> FindForUpdateAsync(AssetTag tag, byte[] expectedVersion, CancellationToken cancellationToken = default) =>
+        FindByTagAsync(tag, cancellationToken);
+
     public Task<bool> TagExistsAsync(AssetTag tag, CancellationToken cancellationToken = default)
     {
         TagLookups++;
