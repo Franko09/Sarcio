@@ -7,6 +7,9 @@ public interface IAssetRepository
 {
     Task<IReadOnlyList<Asset>> GetAllAsync(CancellationToken cancellationToken = default);
 
+    /// <returns>The asset with this id, or <see langword="null"/> if there is none.</returns>
+    Task<Asset?> FindByIdAsync(Guid id, CancellationToken cancellationToken = default);
+
     /// <returns>The asset with this tag, or <see langword="null"/> if there is none.</returns>
     Task<Asset?> FindByTagAsync(AssetTag tag, CancellationToken cancellationToken = default);
 

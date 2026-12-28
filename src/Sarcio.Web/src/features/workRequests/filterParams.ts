@@ -4,8 +4,8 @@ import { defaultFilters } from './filters';
 import type { RequestFilters } from './filters';
 import { priorities, statuses } from './types';
 
-// Query string names, e.g. ?q=press&status=Reported,Assigned&priority=High&overdue=1
-const keys = { search: 'q', statuses: 'status', priorities: 'priority', overdueOnly: 'overdue' } as const;
+// Query string names, e.g. ?q=press&status=Reported,Assigned&priority=High&overdue=1&asset=PRS-03
+const keys = { search: 'q', statuses: 'status', priorities: 'priority', overdueOnly: 'overdue', assetTag: 'asset' } as const;
 
 /** The request list filters in the query string. Anything missing takes its default. */
 export const requestFilterParams: FilterParams<RequestFilters> = {
@@ -14,6 +14,8 @@ export const requestFilterParams: FilterParams<RequestFilters> = {
     statuses: readList(params, keys.statuses, statuses, defaultFilters.statuses),
     priorities: readList(params, keys.priorities, priorities, defaultFilters.priorities),
     overdueOnly: params.get(keys.overdueOnly) === '1',
+    // Tags are stored in upper case; a typed link may not be.
+    assetTag: params.get(keys.assetTag)?.trim().toUpperCase() ?? defaultFilters.assetTag,
   }),
   write: (filters) => {
     const params = new URLSearchParams();
@@ -21,6 +23,12 @@ export const requestFilterParams: FilterParams<RequestFilters> = {
     if (!sameMembers(filters.statuses, defaultFilters.statuses)) params.set(keys.statuses, filters.statuses.join(','));
     if (!sameMembers(filters.priorities, defaultFilters.priorities)) params.set(keys.priorities, filters.priorities.join(','));
     if (filters.overdueOnly) params.set(keys.overdueOnly, '1');
+    if (filters.assetTag) params.set(keys.assetTag, filters.assetTag);
     return params;
   },
 };
+
+/** The request list showing every request of one piece of equipment, whatever its status. */
+export function requestsOfAssetUrl(assetTag: string): string {
+  return `/requests?${requestFilterParams.write({ ...defaultFilters, statuses: [...statuses], assetTag })}`;
+}

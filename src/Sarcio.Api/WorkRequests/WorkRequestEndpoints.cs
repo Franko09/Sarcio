@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Sarcio.Api.ErrorHandling;
+using Sarcio.Domain.Assets;
 using Sarcio.Domain.Common;
 using Sarcio.Domain.WorkRequests;
 
@@ -24,17 +25,20 @@ public static class WorkRequestEndpoints
 
     private static async Task<Ok<IEnumerable<WorkRequestResponse>>> GetAllAsync(
         IWorkRequestRepository repository,
+        IAssetRepository assets,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
         var requests = await repository.GetAllAsync(cancellationToken);
+        var assetsById = (await assets.GetAllAsync(cancellationToken)).ToDictionary(asset => asset.Id);
         var now = clock.GetUtcNow();
-        return TypedResults.Ok(requests.Select(request => WorkRequestResponse.From(request, now)));
+        return TypedResults.Ok(requests.Select(request => WorkRequestResponse.From(request, assetsById[request.AssetId], now)));
     }
 
     private static async Task<Results<Ok<WorkRequestResponse>, ProblemHttpResult>> GetByNumberAsync(
         string number,
         IWorkRequestRepository repository,
+        IAssetRepository assets,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
@@ -42,17 +46,18 @@ public static class WorkRequestEndpoints
         if (WorkRequestNumber.TryParse(number, out var parsed)
             && await repository.FindByNumberAsync(parsed, cancellationToken) is { } request)
         {
-            return TypedResults.Ok(WorkRequestResponse.From(request, clock.GetUtcNow()));
+            return TypedResults.Ok(await ToResponseAsync(request, assets, clock.GetUtcNow(), cancellationToken));
         }
 
         return RequestNotFound(number);
     }
 
-    /// <summary>Creates a request for a broken machine. Broken rules become 400 through <see cref="ErrorHandling.ProblemDetailsExceptionHandler"/>.</summary>
+    /// <summary>Creates a request for broken equipment. Broken rules become 400 through <see cref="ErrorHandling.ProblemDetailsExceptionHandler"/>.</summary>
     private static async Task<CreatedAtRoute<WorkRequestResponse>> CreateAsync(
         CreateWorkRequest body,
         IWorkRequestNumberGenerator numbers,
         IWorkRequestRepository repository,
+        IAssetRepository assets,
         IUnitOfWork unitOfWork,
         TimeProvider clock,
         CancellationToken cancellationToken)
@@ -60,8 +65,9 @@ public static class WorkRequestEndpoints
         var now = clock.GetUtcNow();
         var request = await WorkRequest.CreateAsync(
             numbers,
+            assets,
             body.Title,
-            body.Machine,
+            body.AssetTag,
             body.Description,
             body.Priority ?? Priority.Normal,
             body.ReportedBy,
@@ -72,7 +78,7 @@ public static class WorkRequestEndpoints
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return TypedResults.CreatedAtRoute(
-            WorkRequestResponse.From(request, now),
+            await ToResponseAsync(request, assets, now, cancellationToken),
             GetByNumberRoute,
             new { number = request.Number.ToString() });
     }
@@ -85,6 +91,7 @@ public static class WorkRequestEndpoints
         string number,
         UpdateWorkRequest body,
         IWorkRequestRepository repository,
+        IAssetRepository assets,
         IUnitOfWork unitOfWork,
         TimeProvider clock,
         CancellationToken cancellationToken)
@@ -102,10 +109,10 @@ public static class WorkRequestEndpoints
             return RequestNotFound(number);
         }
 
-        request.UpdateDetails(body.Title, body.Machine, body.Description, priority);
+        await request.UpdateDetailsAsync(assets, body.Title, body.AssetTag, body.Description, priority, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return TypedResults.Ok(WorkRequestResponse.From(request, clock.GetUtcNow()));
+        return TypedResults.Ok(await ToResponseAsync(request, assets, clock.GetUtcNow(), cancellationToken));
     }
 
     /// <summary>
@@ -117,6 +124,7 @@ public static class WorkRequestEndpoints
         string number,
         CancelWorkRequest body,
         IWorkRequestRepository repository,
+        IAssetRepository assets,
         IUnitOfWork unitOfWork,
         TimeProvider clock,
         CancellationToken cancellationToken)
@@ -135,7 +143,7 @@ public static class WorkRequestEndpoints
         request.Cancel(body.Reason, now);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return TypedResults.Ok(WorkRequestResponse.From(request, now));
+        return TypedResults.Ok(await ToResponseAsync(request, assets, now, cancellationToken));
     }
 
     /// <returns>The request to change, or null if the number is malformed or unknown.</returns>
@@ -144,6 +152,16 @@ public static class WorkRequestEndpoints
         WorkRequestNumber.TryParse(number, out var parsed)
             ? await repository.FindForUpdateAsync(parsed, version, cancellationToken)
             : null;
+
+    /// <summary>Builds the response for one request, looking up its equipment.</summary>
+    private static async Task<WorkRequestResponse> ToResponseAsync(
+        WorkRequest request, IAssetRepository assets, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        // The foreign key guarantees the equipment exists.
+        var asset = await assets.FindByIdAsync(request.AssetId, cancellationToken)
+            ?? throw new InvalidOperationException($"{request.Number} refers to equipment that doesn't exist.");
+        return WorkRequestResponse.From(request, asset, now);
+    }
 
     private static ProblemHttpResult RequestNotFound(string number) => TypedResults.Problem(
         statusCode: StatusCodes.Status404NotFound,

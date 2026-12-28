@@ -1,17 +1,19 @@
 import { allOf, matchesSearch } from '../../lib/predicates';
 import type { Predicate } from '../../lib/predicates';
 import { priorities, statuses } from './types';
-import type { Priority, WorkRequest, WorkRequestStatus } from './types';
+import type { Priority, RequestAsset, WorkRequest, WorkRequestStatus } from './types';
 
 /** What the supervisor has narrowed the request list down to. */
 export interface RequestFilters {
-  /** Matched against number, title and machine, ignoring case. */
+  /** Matched against number, title, asset tag and asset name, ignoring case. */
   search: string;
   /** Statuses to show. */
   statuses: WorkRequestStatus[];
   /** Priorities to show. */
   priorities: Priority[];
   overdueOnly: boolean;
+  /** Only this equipment's requests, by asset tag; '' for all. */
+  assetTag: string;
 }
 
 /** The default view: every request except Closed and Cancelled ones. */
@@ -20,6 +22,7 @@ export const defaultFilters: RequestFilters = {
   statuses: statuses.filter((status) => status !== 'Closed' && status !== 'Cancelled'),
   priorities: [...priorities],
   overdueOnly: false,
+  assetTag: '',
 };
 
 /** One test for the given filters: a request is shown when it passes every filter. */
@@ -28,6 +31,13 @@ export function createRequestPredicate(filters: RequestFilters): Predicate<WorkR
     (request) => filters.statuses.includes(request.status),
     (request) => filters.priorities.includes(request.priority),
     (request) => !filters.overdueOnly || request.isOverdue,
-    matchesSearch(filters.search, (request) => [request.number, request.title, request.machine]),
+    (request) => !filters.assetTag || request.asset.assetTag === filters.assetTag,
+    matchesSearch(filters.search, (request) => [request.number, request.title, request.asset.assetTag, request.asset.name]),
   ]);
+}
+
+/** The equipment the requests are about, each once, by tag: the choices for the asset filter. */
+export function assetsOf(requests: readonly WorkRequest[]): RequestAsset[] {
+  const byTag = new Map(requests.map((request) => [request.asset.assetTag, request.asset]));
+  return [...byTag.values()].sort((a, b) => a.assetTag.localeCompare(b.assetTag));
 }

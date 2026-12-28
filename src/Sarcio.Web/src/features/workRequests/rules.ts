@@ -5,7 +5,6 @@ import type { WorkRequestValues, WorkRequestDetails } from './types';
 /** Length limits for a request's text. Keep in step with the constants in WorkRequest.cs. */
 export const requestLimits = {
   title: 120,
-  machine: 100,
   personName: 100,
   description: 2000,
   cancellationReason: 500,
@@ -15,7 +14,7 @@ export const requestLimits = {
 export function validateDetails(details: WorkRequestDetails): FieldErrors {
   return withoutPasses({
     title: required(details.title, requestLimits.title, 'Title'),
-    machine: required(details.machine, requestLimits.machine, 'Machine'),
+    assetTag: details.assetTag.trim() ? undefined : 'Choose an asset.',
     description: tooLong(details.description, requestLimits.description, 'Description'),
   });
 }

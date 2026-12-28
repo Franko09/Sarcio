@@ -11,7 +11,7 @@ export function fetchRequest(number: string, signal?: AbortSignal): Promise<Work
   return getJson<WorkRequest>(`/api/requests/${encodeURIComponent(number)}`, signal);
 }
 
-/** Reports a broken machine and returns the new request. Fails with a 400 ApiError holding per-field errors. */
+/** Creates a request for broken equipment and returns it. Fails with a 400 ApiError holding per-field errors. */
 export function createRequest(request: WorkRequestValues, signal?: AbortSignal): Promise<WorkRequest> {
   return postJson<WorkRequest>('/api/requests', request, signal);
 }

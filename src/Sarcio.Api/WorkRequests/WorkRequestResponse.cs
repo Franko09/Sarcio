@@ -1,13 +1,14 @@
+using Sarcio.Domain.Assets;
 using Sarcio.Domain.WorkRequests;
 
 namespace Sarcio.Api.WorkRequests;
 
-/// <summary>A work request as the front end receives it.</summary>
+/// <summary>A work request as the front end receives it, with the tag and name of its equipment.</summary>
 public sealed record WorkRequestResponse(
     Guid Id,
     string Number,
     string Title,
-    string Machine,
+    RequestAsset Asset,
     string? Description,
     Priority Priority,
     WorkRequestStatus Status,
@@ -23,12 +24,13 @@ public sealed record WorkRequestResponse(
     byte[] Version)
 {
     /// <param name="request">The request to send.</param>
+    /// <param name="asset">The equipment it is about, <see cref="WorkRequest.AssetId"/>.</param>
     /// <param name="now">The time the response is built, to work out whether it is overdue.</param>
-    public static WorkRequestResponse From(WorkRequest request, DateTimeOffset now) => new(
+    public static WorkRequestResponse From(WorkRequest request, Asset asset, DateTimeOffset now) => new(
         request.Id,
         request.Number.ToString(),
         request.Title,
-        request.Machine,
+        new RequestAsset(asset.AssetTag.Value, asset.Name),
         request.Description,
         request.Priority,
         request.Status,

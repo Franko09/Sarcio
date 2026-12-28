@@ -8,7 +8,7 @@ namespace Sarcio.Infrastructure.Persistence;
 
 /// <summary>
 /// Gets a development database ready: applies pending migrations, then adds sample assets and
-/// sample requests to whichever is empty. Not for production, where migrations are a deployment step.
+/// sample requests (linked to the assets) to whichever is empty. Not for production, where migrations are a deployment step.
 /// </summary>
 internal sealed class DatabaseInitializer(
     SarcioDbContext db,
@@ -31,7 +31,8 @@ internal sealed class DatabaseInitializer(
 
         if (!await db.WorkRequests.AnyAsync(cancellationToken))
         {
-            var requests = await SampleWorkRequests.CreateAsync(numbers, clock.GetUtcNow(), cancellationToken);
+            var assets = await db.Assets.AsNoTracking().ToListAsync(cancellationToken);
+            var requests = await SampleWorkRequests.CreateAsync(numbers, assets, clock.GetUtcNow(), cancellationToken);
             db.WorkRequests.AddRange(requests);
             await db.SaveChangesAsync(cancellationToken);
             logger.LogInformation("Added {Count} sample work requests.", requests.Count);

@@ -1,17 +1,17 @@
+using Sarcio.Domain.Assets;
 using Sarcio.Domain.Common;
 
 namespace Sarcio.Domain.WorkRequests;
 
-/// <summary>A maintenance request: a broken machine reported on the shop floor.</summary>
+/// <summary>A maintenance request: a broken piece of equipment (an <see cref="Asset"/>) reported on the shop floor.</summary>
 /// <remarks>
-/// A new request is created with <see cref="CreateAsync"/>; its details change with <see cref="UpdateDetails"/>
+/// A new request is created with <see cref="CreateAsync"/>; its details change with <see cref="UpdateDetailsAsync"/>
 /// and it is called off with <see cref="Cancel"/>. Other status changes (assign, start, finish, close)
 /// come in later stories.
 /// </remarks>
 public sealed class WorkRequest
 {
     public const int TitleMaxLength = 120;
-    public const int MachineMaxLength = 100;
     public const int PersonNameMaxLength = 100;
     public const int DescriptionMaxLength = 2000;
     public const int CancellationReasonMaxLength = 500;
@@ -24,14 +24,14 @@ public sealed class WorkRequest
     public WorkRequest(
         WorkRequestNumber number,
         string title,
-        string machine,
+        Asset asset,
         string? description,
         Priority priority,
         WorkRequestStatus status,
         string reportedBy,
         string? assignedTo,
         DateTimeOffset reportedAt)
-        : this(number, Validate(title, machine, description, priority, status, reportedBy, assignedTo), reportedAt)
+        : this(number, ValidateOrThrow(title, asset, description, priority, status, reportedBy, assignedTo), reportedAt)
     {
     }
 
@@ -42,7 +42,7 @@ public sealed class WorkRequest
         Id = Guid.NewGuid();
         Number = number;
         Title = details.Title;
-        Machine = details.Machine;
+        AssetId = details.AssetId;
         Description = details.Description;
         Priority = details.Priority;
         Status = details.Status;
@@ -57,7 +57,6 @@ public sealed class WorkRequest
     {
         Number = null!;
         Title = null!;
-        Machine = null!;
         ReportedBy = null!;
         Version = null!;
     }
@@ -68,7 +67,8 @@ public sealed class WorkRequest
 
     public string Title { get; private set; }
 
-    public string Machine { get; private set; }
+    /// <summary>The equipment that needs repair: an <see cref="Asset"/>, referenced by its id.</summary>
+    public Guid AssetId { get; private set; }
 
     /// <summary>Details of the problem: symptoms, what was tried. Optional.</summary>
     public string? Description { get; private set; }
@@ -106,14 +106,15 @@ public sealed class WorkRequest
     public bool CanCancel => Status.IsOpen();
 
     /// <summary>
-    /// Creates the request for a broken machine just reported: status Reported, no technician yet,
-    /// the next number, and a due date set from the priority.
+    /// Creates the request for broken equipment just reported: status Reported, no technician yet,
+    /// the next number, and a due date set from the priority. The equipment must exist and be in use.
     /// </summary>
     /// <exception cref="DomainValidationException">A value breaks a rule; no number is used up.</exception>
     public static async Task<WorkRequest> CreateAsync(
         IWorkRequestNumberGenerator numbers,
+        IAssetRepository assets,
         string? title,
-        string? machine,
+        string? assetTag,
         string? description,
         Priority priority,
         string? reportedBy,
@@ -121,30 +122,46 @@ public sealed class WorkRequest
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(numbers);
+        ArgumentNullException.ThrowIfNull(assets);
 
-        // Check the values before taking a number, so a rejected report leaves no gap in the numbering.
-        var details = Validate(title, machine, description, priority, WorkRequestStatus.Reported, reportedBy, assignedTo: null);
+        // Check the values before taking a number, so a rejected request leaves no gap in the numbering.
+        var errors = new ValidationErrors();
+        var asset = await FindAssetAsync(errors, assets, assetTag, allowedRetired: null, cancellationToken);
+        var details = Validate(errors, title, asset, description, priority, WorkRequestStatus.Reported, reportedBy, assignedTo: null);
+        errors.ThrowIfAny();
         var number = await numbers.NextAsync(cancellationToken);
 
         return new WorkRequest(number, details, reportedAt);
     }
 
     /// <summary>
-    /// Corrects the title, machine, description and priority. A new priority moves the due date,
-    /// counted from when the request was reported.
+    /// Corrects the title, equipment, description and priority. A new priority moves the due date, counted
+    /// from when the request was reported. The equipment can be changed to any in use; equipment retired
+    /// since it was linked may be kept.
     /// </summary>
     /// <exception cref="ConflictException">The request is done, closed or cancelled.</exception>
-    /// <exception cref="DomainValidationException">A value breaks a rule.</exception>
-    public void UpdateDetails(string? title, string? machine, string? description, Priority priority)
+    /// <exception cref="DomainValidationException">A value breaks a rule; nothing is changed.</exception>
+    public async Task UpdateDetailsAsync(
+        IAssetRepository assets,
+        string? title,
+        string? assetTag,
+        string? description,
+        Priority priority,
+        CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(assets);
         if (!IsEditable)
         {
             throw NotOpen("Request can't be edited", "its details can no longer be changed");
         }
 
-        var details = Validate(title, machine, description, priority, Status, ReportedBy, AssignedTo);
+        var errors = new ValidationErrors();
+        var asset = await FindAssetAsync(errors, assets, assetTag, allowedRetired: AssetId, cancellationToken);
+        var details = Validate(errors, title, asset, description, priority, Status, ReportedBy, AssignedTo);
+        errors.ThrowIfAny();
+
         Title = details.Title;
-        Machine = details.Machine;
+        AssetId = details.AssetId;
         Description = details.Description;
         Priority = details.Priority;
         DueAt = ReportedAt + details.Priority.TimeToDue();
@@ -178,19 +195,75 @@ public sealed class WorkRequest
     /// <summary>Whether the request is still open after its due date.</summary>
     public bool IsOverdue(DateTimeOffset now) => Status.IsOpen() && now > DueAt;
 
-    private static ValidDetails Validate(
+    /// <exception cref="DomainValidationException">A value breaks a rule.</exception>
+    private static ValidDetails ValidateOrThrow(
         string? title,
-        string? machine,
+        Asset asset,
         string? description,
         Priority priority,
         WorkRequestStatus status,
         string? reportedBy,
         string? assignedTo)
     {
+        ArgumentNullException.ThrowIfNull(asset);
+
         var errors = new ValidationErrors();
+        var details = Validate(errors, title, asset, description, priority, status, reportedBy, assignedTo);
+        errors.ThrowIfAny();
+        return details;
+    }
+
+    /// <summary>
+    /// Finds the equipment by its tag, recording why it can't be used: missing, unknown, or retired.
+    /// </summary>
+    /// <param name="allowedRetired">The equipment the request already has, which may stay even if retired.</param>
+    /// <returns>The equipment, or null if a rule was broken.</returns>
+    private static async Task<Asset?> FindAssetAsync(
+        ValidationErrors errors,
+        IAssetRepository assets,
+        string? assetTag,
+        Guid? allowedRetired,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(assetTag))
+        {
+            errors.Add(nameof(assetTag), "Choose an asset.");
+            return null;
+        }
+
+        var asset = AssetTag.TryParse(assetTag, out var tag)
+            ? await assets.FindByTagAsync(tag, cancellationToken)
+            : null;
+        if (asset is null)
+        {
+            errors.Add(nameof(assetTag), $"There is no asset {assetTag.Trim()}.");
+            return null;
+        }
+
+        if (asset.Status == AssetStatus.Retired && asset.Id != allowedRetired)
+        {
+            errors.Add(nameof(assetTag), $"{asset.AssetTag} is retired. Choose an asset in use.");
+            return null;
+        }
+
+        return asset;
+    }
+
+    /// <summary>Checks the values other than the equipment, which <see cref="FindAssetAsync"/> checked.</summary>
+    /// <param name="asset">The equipment, or null if it broke a rule already recorded.</param>
+    private static ValidDetails Validate(
+        ValidationErrors errors,
+        string? title,
+        Asset? asset,
+        string? description,
+        Priority priority,
+        WorkRequestStatus status,
+        string? reportedBy,
+        string? assignedTo)
+    {
         var details = new ValidDetails(
             errors.Required(title, TitleMaxLength, "Title"),
-            errors.Required(machine, MachineMaxLength, "Machine"),
+            asset?.Id ?? Guid.Empty,
             errors.Optional(description, DescriptionMaxLength, "Description"),
             priority,
             status,
@@ -203,8 +276,6 @@ public sealed class WorkRequest
             errors.Add(nameof(status), "A request is cancelled with a reason: create it open, then cancel it.");
         }
 
-        errors.ThrowIfAny();
-
         return details;
     }
 
@@ -216,7 +287,7 @@ public sealed class WorkRequest
     /// <summary>Values that passed <see cref="Validate"/>, trimmed and ready to store.</summary>
     private sealed record ValidDetails(
         string Title,
-        string Machine,
+        Guid AssetId,
         string? Description,
         Priority Priority,
         WorkRequestStatus Status,

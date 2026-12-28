@@ -8,6 +8,9 @@ internal sealed class AssetRepository(SarcioDbContext db) : IAssetRepository
     public async Task<IReadOnlyList<Asset>> GetAllAsync(CancellationToken cancellationToken = default) =>
         await db.Assets.AsNoTracking().OrderBy(a => a.AssetTag).ToListAsync(cancellationToken);
 
+    public Task<Asset?> FindByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
+        db.Assets.AsNoTracking().SingleOrDefaultAsync(a => a.Id == id, cancellationToken);
+
     public Task<Asset?> FindByTagAsync(AssetTag tag, CancellationToken cancellationToken = default) =>
         db.Assets.AsNoTracking().SingleOrDefaultAsync(a => a.AssetTag == tag, cancellationToken);
 

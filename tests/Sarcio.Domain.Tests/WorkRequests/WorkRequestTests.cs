@@ -1,4 +1,6 @@
+using Sarcio.Domain.Assets;
 using Sarcio.Domain.Common;
+using Sarcio.Domain.Tests.Assets;
 using Sarcio.Domain.Tests.Common;
 using Sarcio.Domain.WorkRequests;
 
@@ -8,22 +10,36 @@ public sealed class WorkRequestTests
 {
     private static readonly DateTimeOffset ReportedAt = new(2026, 12, 24, 8, 15, 0, TimeSpan.Zero);
 
-    private static WorkRequest Create(WorkRequestStatus status = WorkRequestStatus.Reported, Priority priority = Priority.Normal) =>
-        new(new WorkRequestNumber(1042), "Press 3 leaking oil", "Press 3", null, priority, status, "Dana", null, ReportedAt);
+    private static WorkRequest Create(
+        WorkRequestStatus status = WorkRequestStatus.Reported, Priority priority = Priority.Normal, Asset? asset = null) =>
+        new(new WorkRequestNumber(1042), "Press 3 leaking oil", asset ?? Assets().Get("PRS-03"), null, priority, status, "Dana", null, ReportedAt);
+
+    /// <summary>PRS-03 and PRS-04 in use, OVN-01 retired.</summary>
+    private static FakeAssetRepository Assets()
+    {
+        var assets = new FakeAssetRepository("PRS-03", "PRS-04", "OVN-01");
+        assets.Get("OVN-01").Retire(ReportedAt.AddDays(-30));
+        return assets;
+    }
+
+    private static Task<WorkRequest> CreateAsync(
+        FakeNumberGenerator numbers, string? assetTag = "PRS-03", string? title = "Title", Priority priority = Priority.Normal) =>
+        WorkRequest.CreateAsync(numbers, Assets(), title, assetTag, null, priority, "Dana", ReportedAt, TestContext.Current.CancellationToken);
 
     [Fact]
     public async Task CreateAsync_ShouldCreateReportedRequestWithNextNumber_WhenValuesAreValid()
     {
         var numbers = new FakeNumberGenerator();
+        var assets = Assets();
 
         var request = await WorkRequest.CreateAsync(
-            numbers, "  Press 3 leaking oil ", " Press 3 ", "   ", Priority.High, " Dana ", ReportedAt,
+            numbers, assets, "  Press 3 leaking oil ", " prs-03 ", "   ", Priority.High, " Dana ", ReportedAt,
             TestContext.Current.CancellationToken);
 
         Assert.Equal("WR-1001", request.Number.ToString());
         Assert.Equal(WorkRequestStatus.Reported, request.Status);
         Assert.Equal("Press 3 leaking oil", request.Title);
-        Assert.Equal("Press 3", request.Machine);
+        Assert.Equal(assets.Get("PRS-03").Id, request.AssetId);
         Assert.Null(request.Description);
         Assert.Equal("Dana", request.ReportedBy);
         Assert.Null(request.AssignedTo);
@@ -39,9 +55,9 @@ public sealed class WorkRequestTests
         var numbers = new FakeNumberGenerator();
 
         await ValidationAssert.FailsAsync(
-            () => WorkRequest.CreateAsync(numbers, " ", null, null, Priority.Normal, "", ReportedAt),
+            () => WorkRequest.CreateAsync(numbers, Assets(), " ", null, null, Priority.Normal, "", ReportedAt),
             ("title", "Title is required."),
-            ("machine", "Machine is required."),
+            ("assetTag", "Choose an asset."),
             ("reportedBy", "Reported by is required."));
         Assert.Equal(0, numbers.Taken);
     }
@@ -54,14 +70,14 @@ public sealed class WorkRequestTests
         await ValidationAssert.FailsAsync(
             () => WorkRequest.CreateAsync(
                 numbers,
+                Assets(),
                 new string('t', WorkRequest.TitleMaxLength + 1),
-                new string('m', WorkRequest.MachineMaxLength + 1),
+                "PRS-03",
                 new string('d', WorkRequest.DescriptionMaxLength + 1),
                 Priority.Normal,
                 new string('r', WorkRequest.PersonNameMaxLength + 1),
                 ReportedAt),
             ("title", "Title can't be longer than 120 characters."),
-            ("machine", "Machine can't be longer than 100 characters."),
             ("description", "Description can't be longer than 2000 characters."),
             ("reportedBy", "Reported by can't be longer than 100 characters."));
     }
@@ -71,8 +87,9 @@ public sealed class WorkRequestTests
     {
         var request = await WorkRequest.CreateAsync(
             new FakeNumberGenerator(),
+            Assets(),
             new string('t', WorkRequest.TitleMaxLength),
-            new string('m', WorkRequest.MachineMaxLength),
+            "PRS-03",
             new string('d', WorkRequest.DescriptionMaxLength),
             Priority.Normal,
             new string('r', WorkRequest.PersonNameMaxLength),
@@ -86,8 +103,31 @@ public sealed class WorkRequestTests
     public async Task CreateAsync_ShouldRefuse_WhenPriorityIsNotDefined()
     {
         await ValidationAssert.FailsAsync(
-            () => WorkRequest.CreateAsync(new FakeNumberGenerator(), "Title", "Press 3", null, (Priority)99, "Dana", ReportedAt),
+            () => CreateAsync(new FakeNumberGenerator(), priority: (Priority)99),
             ("priority", "Choose a priority."));
+    }
+
+    [Theory]
+    [InlineData("XYZ-99", "There is no asset XYZ-99.")]
+    [InlineData(" not a tag ", "There is no asset not a tag.")]
+    public async Task CreateAsync_ShouldRefuseAsset_WhenNoAssetHasTag(string assetTag, string message)
+    {
+        var numbers = new FakeNumberGenerator();
+
+        await ValidationAssert.FailsAsync(() => CreateAsync(numbers, assetTag), ("assetTag", message));
+        Assert.Equal(0, numbers.Taken);
+    }
+
+    [Fact]
+    public async Task CreateAsync_ShouldRefuseAssetWithOtherErrors_WhenAssetIsRetired()
+    {
+        var numbers = new FakeNumberGenerator();
+
+        await ValidationAssert.FailsAsync(
+            () => CreateAsync(numbers, "ovn-01", title: ""),
+            ("title", "Title is required."),
+            ("assetTag", "OVN-01 is retired. Choose an asset in use."));
+        Assert.Equal(0, numbers.Taken);
     }
 
     [Theory]
@@ -97,9 +137,7 @@ public sealed class WorkRequestTests
     [InlineData(Priority.Low, 120)]
     public async Task CreateAsync_ShouldSetDueDateFromPriority_WhenPriorityIsGiven(Priority priority, int hours)
     {
-        var request = await WorkRequest.CreateAsync(
-            new FakeNumberGenerator(), "Title", "Press 3", null, priority, "Dana", ReportedAt,
-            TestContext.Current.CancellationToken);
+        var request = await CreateAsync(new FakeNumberGenerator(), priority: priority);
 
         Assert.Equal(ReportedAt.AddHours(hours), request.DueAt);
     }
@@ -139,51 +177,82 @@ public sealed class WorkRequestTests
     }
 
     [Fact]
-    public void UpdateDetails_ShouldChangeDetailsAndMoveDueDate_WhenValuesAreValid()
+    public async Task UpdateDetailsAsync_ShouldChangeDetailsAssetAndDueDate_WhenValuesAreValid()
     {
-        var request = Create(priority: Priority.Low);
+        var assets = Assets();
+        var request = Create(priority: Priority.Low, asset: assets.Get("PRS-03"));
 
-        request.UpdateDetails(" Press 3 leaking badly ", " Press 3 ", " Puddle under the ram ", Priority.Critical);
+        await request.UpdateDetailsAsync(
+            assets, " Press 4 leaking badly ", " prs-04 ", " Puddle under the ram ", Priority.Critical,
+            TestContext.Current.CancellationToken);
 
-        Assert.Equal("Press 3 leaking badly", request.Title);
-        Assert.Equal("Press 3", request.Machine);
+        Assert.Equal("Press 4 leaking badly", request.Title);
+        Assert.Equal(assets.Get("PRS-04").Id, request.AssetId);
         Assert.Equal("Puddle under the ram", request.Description);
         Assert.Equal(Priority.Critical, request.Priority);
         Assert.Equal(ReportedAt.AddHours(4), request.DueAt);
     }
 
     [Fact]
-    public void UpdateDetails_ShouldKeepOldDetails_WhenValuesAreInvalid()
+    public async Task UpdateDetailsAsync_ShouldKeepOldDetails_WhenValuesAreInvalid()
     {
-        var request = Create();
+        var assets = Assets();
+        var request = Create(asset: assets.Get("PRS-03"));
 
-        ValidationAssert.Fails(
-            () => request.UpdateDetails("", "Press 3", null, Priority.High),
+        await ValidationAssert.FailsAsync(
+            () => request.UpdateDetailsAsync(assets, "", "PRS-04", null, Priority.High),
             ("title", "Title is required."));
         Assert.Equal("Press 3 leaking oil", request.Title);
+        Assert.Equal(assets.Get("PRS-03").Id, request.AssetId);
         Assert.Equal(Priority.Normal, request.Priority);
+    }
+
+    [Fact]
+    public async Task UpdateDetailsAsync_ShouldKeepAsset_WhenItWasRetiredAfterBeingLinked()
+    {
+        var assets = Assets();
+        var request = Create(asset: assets.Get("OVN-01"));
+
+        await request.UpdateDetailsAsync(assets, "Oven 1 won't heat", "OVN-01", null, Priority.High, TestContext.Current.CancellationToken);
+
+        Assert.Equal(assets.Get("OVN-01").Id, request.AssetId);
+        Assert.Equal("Oven 1 won't heat", request.Title);
+    }
+
+    [Fact]
+    public async Task UpdateDetailsAsync_ShouldRefuseAsset_WhenSwitchingToRetiredAsset()
+    {
+        var assets = Assets();
+        var request = Create(asset: assets.Get("PRS-03"));
+
+        await ValidationAssert.FailsAsync(
+            () => request.UpdateDetailsAsync(assets, "Title", "OVN-01", null, Priority.High),
+            ("assetTag", "OVN-01 is retired. Choose an asset in use."));
+        Assert.Equal(assets.Get("PRS-03").Id, request.AssetId);
     }
 
     [Theory]
     [InlineData(WorkRequestStatus.Done, "done")]
     [InlineData(WorkRequestStatus.Closed, "closed")]
-    public void UpdateDetails_ShouldThrowConflict_WhenRequestIsFinished(WorkRequestStatus status, string statusText)
+    public async Task UpdateDetailsAsync_ShouldThrowConflict_WhenRequestIsFinished(WorkRequestStatus status, string statusText)
     {
         var request = Create(status);
 
-        var exception = Assert.Throws<ConflictException>(() => request.UpdateDetails("New", "Press 3", null, Priority.High));
+        var exception = await Assert.ThrowsAsync<ConflictException>(
+            () => request.UpdateDetailsAsync(Assets(), "New", "PRS-03", null, Priority.High, TestContext.Current.CancellationToken));
 
         Assert.Equal("Request can't be edited", exception.Title);
         Assert.Equal($"WR-1042 is {statusText}, so its details can no longer be changed.", exception.Message);
     }
 
     [Fact]
-    public void UpdateDetails_ShouldThrowConflict_WhenRequestIsCancelled()
+    public async Task UpdateDetailsAsync_ShouldThrowConflict_WhenRequestIsCancelled()
     {
         var request = Create();
         request.Cancel("Reported twice", ReportedAt.AddHours(1));
 
-        var exception = Assert.Throws<ConflictException>(() => request.UpdateDetails("New", "Press 3", null, Priority.High));
+        var exception = await Assert.ThrowsAsync<ConflictException>(
+            () => request.UpdateDetailsAsync(Assets(), "New", "PRS-03", null, Priority.High, TestContext.Current.CancellationToken));
 
         Assert.Equal("WR-1042 is cancelled, so its details can no longer be changed.", exception.Message);
     }

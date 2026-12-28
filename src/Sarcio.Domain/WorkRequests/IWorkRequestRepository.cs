@@ -18,6 +18,13 @@ public interface IWorkRequestRepository
     Task<WorkRequest?> FindForUpdateAsync(
         WorkRequestNumber number, byte[] expectedVersion, CancellationToken cancellationToken = default);
 
+    /// <summary>Counts the requests of every piece of equipment that has any.</summary>
+    /// <returns>Counts by <see cref="WorkRequest.AssetId"/>; equipment without requests is left out.</returns>
+    Task<IReadOnlyDictionary<Guid, RequestCounts>> CountByAssetAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Counts the requests of one piece of equipment.</summary>
+    Task<RequestCounts> CountForAssetAsync(Guid assetId, CancellationToken cancellationToken = default);
+
     /// <summary>Adds a new request. It is stored when the unit of work saves.</summary>
     void Add(WorkRequest request);
 }

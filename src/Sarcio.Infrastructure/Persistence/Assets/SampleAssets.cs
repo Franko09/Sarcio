@@ -4,8 +4,8 @@ using static Sarcio.Domain.Assets.AssetCategory;
 namespace Sarcio.Infrastructure.Persistence.Assets;
 
 /// <summary>
-/// Sample assets for development: every machine named in <see cref="WorkRequests.SampleWorkRequests"/>, with the
-/// same names, so requests can be linked to it later.
+/// Sample assets for development: the equipment the <see cref="WorkRequests.SampleWorkRequests"/> are linked to,
+/// by name.
 /// </summary>
 internal static class SampleAssets
 {

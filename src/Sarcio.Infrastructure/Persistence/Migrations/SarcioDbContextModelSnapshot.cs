@@ -87,6 +87,9 @@ namespace Sarcio.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid>("AssetId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("AssignedTo")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
@@ -104,11 +107,6 @@ namespace Sarcio.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTimeOffset>("DueAt")
                         .HasColumnType("datetimeoffset");
-
-                    b.Property<string>("Machine")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
 
                     b.Property<int>("Number")
                         .HasColumnType("int");
@@ -144,10 +142,21 @@ namespace Sarcio.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("AssetId");
+
                     b.HasIndex("Number")
                         .IsUnique();
 
                     b.ToTable("WorkRequests");
+                });
+
+            modelBuilder.Entity("Sarcio.Domain.WorkRequests.WorkRequest", b =>
+                {
+                    b.HasOne("Sarcio.Domain.Assets.Asset", null)
+                        .WithMany()
+                        .HasForeignKey("AssetId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }
