@@ -1,4 +1,5 @@
 using Sarcio.Api.Assets;
+using Sarcio.Api.Users;
 using Sarcio.Api.WorkRequests;
 
 namespace Sarcio.Api.Endpoints;
@@ -23,6 +24,9 @@ public static class EndpointMapping
         Map<RetireAsset>(assets);
         Map<ReactivateAsset>(assets);
         Map<DeleteAsset>(assets);
+
+        var users = app.MapGroup("/api/users");
+        Map<GetUsers>(users);
 
         return app;
     }

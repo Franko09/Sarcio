@@ -2,6 +2,7 @@ import { createBrowserRouter, Navigate } from 'react-router';
 import AppLayout from './layout/AppLayout';
 import AssetsPage from './pages/AssetsPage';
 import NotFoundPage from './pages/NotFoundPage';
+import UsersPage from './pages/UsersPage';
 import WorkRequestsPage from './pages/WorkRequestsPage';
 
 export const router = createBrowserRouter([
@@ -13,6 +14,7 @@ export const router = createBrowserRouter([
       { path: 'requests/:number?', element: <WorkRequestsPage /> },
       // The optional asset tag opens that equipment's details drawer over the list.
       { path: 'equipment/:tag?', element: <AssetsPage /> },
+      { path: 'users', element: <UsersPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

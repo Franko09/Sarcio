@@ -1,0 +1,102 @@
+using System.Text.RegularExpressions;
+using Sarcio.Domain.Common;
+
+namespace Sarcio.Domain.Users;
+
+/// <summary>
+/// A person who uses the shop floor: an operator who reports breakdowns, a technician who repairs them,
+/// or a supervisor. Identified by an id, since names aren't unique.
+/// </summary>
+/// <remarks>Adding, editing and deactivating users come in later stories.</remarks>
+public sealed partial class User
+{
+    public const int NameMaxLength = 100;
+    public const int EmailMaxLength = 254;
+    public const int PhoneMaxLength = 30;
+    public const int TeamMaxLength = 50;
+
+    /// <summary>Creates an active user, e.g. for sample data.</summary>
+    /// <exception cref="DomainValidationException">A value breaks a rule.</exception>
+    public User(string? name, UserRole role, string? email, string? phone, string? team)
+        : this(ValidateOrThrow(name, role, email, phone, team))
+    {
+    }
+
+    private User(ValidDetails details)
+    {
+        Id = Guid.NewGuid();
+        Name = details.Name;
+        Role = details.Role;
+        Email = details.Email;
+        Phone = details.Phone;
+        Team = details.Team;
+    }
+
+    /// <summary>Used only when loading a saved user; its values come from storage.</summary>
+    private User()
+    {
+        Name = null!;
+        Version = null!;
+    }
+
+    public Guid Id { get; }
+
+    public string Name { get; private set; }
+
+    public UserRole Role { get; private set; }
+
+    /// <summary>Their email address, unique among users, or null if not recorded.</summary>
+    public string? Email { get; private set; }
+
+    /// <summary>A phone number or extension, as people write it, e.g. "x214", or null.</summary>
+    public string? Phone { get; private set; }
+
+    /// <summary>Their team or shift, e.g. "Day shift", or null.</summary>
+    public string? Team { get; private set; }
+
+    /// <summary>When they were deactivated, or null while active.</summary>
+    public DateTimeOffset? DeactivatedAt { get; private set; }
+
+    public UserStatus Status => DeactivatedAt is null ? UserStatus.Active : UserStatus.Deactivated;
+
+    /// <summary>
+    /// Changes every time the user is saved. A client sends back the version it read, so an edit made
+    /// to an out-of-date copy is refused instead of silently overwriting someone else's changes.
+    /// </summary>
+    public byte[] Version { get; private set; } = [];
+
+    /// <exception cref="DomainValidationException">A value breaks a rule.</exception>
+    private static ValidDetails ValidateOrThrow(string? name, UserRole? role, string? email, string? phone, string? team)
+    {
+        var errors = new ValidationErrors();
+        var details = Validate(errors, name, role, email, phone, team);
+        errors.ThrowIfAny();
+        return details;
+    }
+
+    /// <summary>Checks every value, trimming text; blank optional text becomes null.</summary>
+    private static ValidDetails Validate(
+        ValidationErrors errors, string? name, UserRole? role, string? email, string? phone, string? team)
+    {
+        var details = new ValidDetails(
+            errors.Required(name, NameMaxLength, "Name"),
+            role ?? default,
+            errors.Optional(email, EmailMaxLength, "Email"),
+            errors.Optional(phone, PhoneMaxLength, "Phone"),
+            errors.Optional(team, TeamMaxLength, "Team"));
+        errors.Defined(role, "Choose a role.");
+        if (details.Email is { Length: <= EmailMaxLength } given && !EmailPattern().IsMatch(given))
+        {
+            errors.Add(nameof(email), "Enter an email like name@example.com.");
+        }
+
+        return details;
+    }
+
+    /// <summary>Something@something.something with no spaces: enough to catch typos, not a full RFC check.</summary>
+    [GeneratedRegex(@"^[^@\s]+@[^@\s]+\.[^@\s]+$")]
+    private static partial Regex EmailPattern();
+
+    /// <summary>Values that passed <see cref="Validate"/>, trimmed and ready to store.</summary>
+    private sealed record ValidDetails(string Name, UserRole Role, string? Email, string? Phone, string? Team);
+}

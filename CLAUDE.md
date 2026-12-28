@@ -9,8 +9,8 @@ the project facts both need.
   `src/Sarcio.Api` (minimal API), `src/Sarcio.Web` (React 19, MUI 9, MUI X DataGrid, Vite, TypeScript),
   `tests/Sarcio.Domain.Tests` (xUnit v3).
 - Organize by aggregate in every project, with the same names in each layer: `WorkRequests`
-  (class `WorkRequest`), `Assets` (class `Asset`). The users' words appear only in URLs and UI text:
-  "Requests" (`/requests`), "Equipment" (`/equipment`, `/api/equipment`).
+  (class `WorkRequest`), `Assets` (class `Asset`), `Users` (class `User`). The users' words appear only in URLs
+  and UI text: "Requests" (`/requests`), "Equipment" (`/equipment`, `/api/equipment`), "Users" (`/users`).
 - No technology prefixes (`Ef…`, `SqlServer…`), no technical-role folders (`Configurations/`).
 - The same operation has the same name for every aggregate, in every layer: **Create** (`WorkRequest.CreateAsync`,
   `CreateWorkRequest` endpoint, `createRequest()`, `CreateRequestForm`, `onCreated`, drawer `openCreate`), **Update**
@@ -28,7 +28,8 @@ the project facts both need.
 - Domain: aggregates validate with `ValidationErrors` → `DomainValidationException` (400 with field
   errors); `ConflictException` → 409; `ConcurrencyConflictException` (code "concurrency"); a
   `rowversion` `Version` on each aggregate. All errors are Problem Details from `ErrorHandling/`.
-- Web: shared pieces in `components/` and `lib/`; feature code in `features/<aggregate>/`; pages in `pages/`.
+- Web: shared pieces in `components/` and `lib/` (free-text filters such as location or team: `lib/textFilters`,
+  `TextListFilter`); feature code in `features/<aggregate>/`; pages in `pages/`.
 - Build settings in `Directory.Build.props` (warnings are errors); package versions in
   `Directory.Packages.props`; LF line endings (`.gitattributes`).
 
