@@ -1,6 +1,15 @@
 import { useCallback } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 
+/** The URL segment for a drawer's "new" form, e.g. /requests/new. Lower case, unlike any stored id. */
+const newSegment = 'new';
+
+/** What a list's drawer shows: one record's details, the form for a new one, or nothing (closed). */
+export type DrawerView = { kind: 'details'; id: string } | { kind: 'new' } | undefined;
+
+/** A key that changes when the drawer should show something else. */
+export const drawerViewKey = (view: NonNullable<DrawerView>) => (view.kind === 'details' ? view.id : view.kind);
+
 /** Set on the history entry when the list opens the drawer, so closing can just go back. */
 interface DrawerHistoryState {
   openedFromList?: boolean;
@@ -8,8 +17,8 @@ interface DrawerHistoryState {
 
 /**
  * A side drawer over a list, kept in the URL as one segment after the list's path
- * (/requests/WR-1042, /equipment/PRS-03) so it can be bookmarked and shared. The list's filters stay
- * in the query string, and Back closes the drawer.
+ * (/requests/WR-1042, /equipment/PRS-03, /equipment/new) so it can be bookmarked and shared. The
+ * list's filters stay in the query string, and Back closes the drawer.
  *
  * @param listPath The list's path, e.g. "/equipment".
  * @param param The route parameter holding the segment, e.g. "tag" for "equipment/:tag?".
@@ -19,9 +28,14 @@ export function useDrawerUrl(listPath: string, param: string) {
   const { search, state } = useLocation();
   const navigate = useNavigate();
   const openedFromList = (state as DrawerHistoryState | null)?.openedFromList === true;
-  const isOpen = segment !== undefined;
 
-  const open = useCallback(
+  let view: DrawerView;
+  // Case-sensitive: ids are stored in upper case, so "NEW" would still be a record's details.
+  if (segment === newSegment) view = { kind: 'new' };
+  else if (segment) view = { kind: 'details', id: segment };
+
+  const isOpen = view !== undefined;
+  const show = useCallback(
     (next: string) =>
       navigate(
         { pathname: `${listPath}/${encodeURIComponent(next)}`, search },
@@ -41,10 +55,11 @@ export function useDrawerUrl(listPath: string, param: string) {
   }, [navigate, listPath, openedFromList, search]);
 
   return {
-    /** The segment the drawer shows, e.g. "PRS-03", or undefined while it is closed. */
-    segment,
-    /** Opens the drawer on a segment, or switches an open drawer to it. */
-    open,
+    view,
+    /** Shows a record's details, e.g. "WR-1042" or "PRS-03". */
+    openDetails: show,
+    /** Shows the form for a new record. */
+    openNew: useCallback(() => show(newSegment), [show]),
     close,
   };
 }

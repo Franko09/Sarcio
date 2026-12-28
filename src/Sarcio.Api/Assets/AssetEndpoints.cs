@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Sarcio.Domain.Assets;
+using Sarcio.Domain.Common;
 
 namespace Sarcio.Api.Assets;
 
@@ -13,6 +14,7 @@ public static class AssetEndpoints
 
         group.MapGet("/", GetAllAsync);
         group.MapGet("/{tag}", GetByTagAsync).WithName(GetByTagRoute);
+        group.MapPost("/", RegisterAsync);
 
         return app;
     }
@@ -21,8 +23,8 @@ public static class AssetEndpoints
         IAssetRepository repository,
         CancellationToken cancellationToken)
     {
-        var asset = await repository.GetAllAsync(cancellationToken);
-        return TypedResults.Ok(asset.Select(AssetResponse.From));
+        var assets = await repository.GetAllAsync(cancellationToken);
+        return TypedResults.Ok(assets.Select(AssetResponse.From));
     }
 
     private static async Task<Results<Ok<AssetResponse>, ProblemHttpResult>> GetByTagAsync(
@@ -41,5 +43,36 @@ public static class AssetEndpoints
             statusCode: StatusCodes.Status404NotFound,
             title: "Equipment not found",
             detail: $"There is no equipment {tag}.");
+    }
+
+    /// <summary>
+    /// Adds a piece of equipment. Broken rules, including a tag already used, become 400 through
+    /// <see cref="ErrorHandling.ProblemDetailsExceptionHandler"/>.
+    /// </summary>
+    private static async Task<CreatedAtRoute<AssetResponse>> RegisterAsync(
+        RegisterAsset body,
+        IAssetRepository repository,
+        IUnitOfWork unitOfWork,
+        CancellationToken cancellationToken)
+    {
+        var asset = await Asset.RegisterAsync(
+            repository,
+            body.AssetTag,
+            body.Name,
+            body.Category,
+            body.Location,
+            body.Manufacturer,
+            body.Model,
+            body.SerialNumber,
+            body.Notes,
+            cancellationToken);
+
+        repository.Add(asset);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return TypedResults.CreatedAtRoute(
+            AssetResponse.From(asset),
+            GetByTagRoute,
+            new { tag = asset.AssetTag.Value });
     }
 }

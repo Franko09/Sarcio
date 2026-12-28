@@ -1,18 +1,13 @@
-import { useRef, useState } from 'react';
-import type { FormEvent } from 'react';
-import { useBlocker } from 'react-router';
-import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import MenuItem from '@mui/material/MenuItem';
 import OutlinedInput from '@mui/material/OutlinedInput';
 import Select from '@mui/material/Select';
 import Stack from '@mui/material/Stack';
-import DiscardChangesDialog from '../../components/DiscardChangesDialog';
+import FormActions from '../../components/FormActions';
 import FormField from '../../components/FormField';
-import { ApiError } from '../../lib/api';
-import type { FieldErrors } from '../../lib/api';
+import SaveErrorAlert from '../../components/SaveErrorAlert';
+import { useForm } from '../../lib/useForm';
 import { priorityAppearance } from './requestAppearance';
-import SaveErrorAlert from './SaveErrorAlert';
 import { requestLimits, validateDetails, validateNewRequest } from './rules';
 import { prioritiesByUrgency } from './types';
 import type { NewWorkRequest, Priority, WorkRequest } from './types';
@@ -31,12 +26,9 @@ interface RequestFormProps {
   onReload?: () => void;
 }
 
-type FieldName = keyof NewWorkRequest;
-
 /**
  * The form to report a request or correct one. Checks the rules before sending, shows the API's
- * errors under each field, and asks before leaving with unsaved changes, however the user leaves:
- * Cancel, the close button, Esc, a click outside, or the browser's Back button.
+ * errors under each field, and asks before leaving with unsaved changes (see useForm).
  */
 export default function RequestForm({
   initialValues,
@@ -47,59 +39,13 @@ export default function RequestForm({
   onCancel,
   onReload,
 }: RequestFormProps) {
-  const [values, setValues] = useState(initialValues);
-  const [errors, setErrors] = useState<FieldErrors>({});
-  const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState<unknown>();
-  const [confirmingCancel, setConfirmingCancel] = useState(false);
-
-  const isDirty = (Object.keys(values) as FieldName[]).some((field) => values[field] !== initialValues[field]);
-  // Set once the form may be left without asking: after saving, or once the user chose to discard.
-  const leaving = useRef(false);
-  const blocker = useBlocker(() => isDirty && !leaving.current);
-
-  const change = <K extends FieldName>(field: K, value: NewWorkRequest[K]) => {
-    setValues((current) => ({ ...current, [field]: value }));
-    // The field is being fixed, so stop showing its old error.
-    setErrors((current) => ({ ...current, [field]: undefined }));
-  };
-  const errorFor = (field: FieldName) => errors[field]?.[0];
-
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setSaveError(undefined);
-
-    const problems = showReporter ? validateNewRequest(values) : validateDetails(values);
-    if (Object.keys(problems).length > 0) {
-      setErrors(problems);
-      return;
-    }
-
-    setSaving(true);
-    let saved: WorkRequest;
-    try {
-      saved = await onSubmit(values);
-    } catch (error) {
-      if (error instanceof ApiError && Object.keys(error.fieldErrors).length > 0) setErrors(error.fieldErrors);
-      else setSaveError(error);
-      setSaving(false);
-      return;
-    }
-    leaving.current = true;
-    onSaved(saved);
-  };
-
-  const cancel = () => (isDirty ? setConfirmingCancel(true) : onCancel());
-  const keepEditing = () => {
-    setConfirmingCancel(false);
-    blocker.reset?.();
-  };
-  const discard = () => {
-    leaving.current = true;
-    setConfirmingCancel(false);
-    if (blocker.state === 'blocked') blocker.proceed();
-    else onCancel();
-  };
+  const { values, change, errorFor, submit, saving, saveError, cancel, discardDialog } = useForm({
+    initialValues,
+    validate: showReporter ? validateNewRequest : validateDetails,
+    onSubmit,
+    onSaved,
+    onCancel,
+  });
 
   return (
     <Stack component="form" noValidate onSubmit={submit} sx={{ gap: 2.5, flexGrow: 1 }}>
@@ -183,25 +129,12 @@ export default function RequestForm({
         <SaveErrorAlert
           error={saveError}
           failure="Couldn't save the request."
-          afterReload="then edit again"
+          conflictMessage="This request was changed by someone else. Reload to see their changes, then edit again."
           onReload={onReload}
         />
       )}
 
-      <Stack direction="row" sx={{ gap: 1, justifyContent: 'flex-end', mt: 'auto', pt: 1 }}>
-        <Button variant="outlined" color="secondary" onClick={cancel} disabled={saving}>
-          Cancel
-        </Button>
-        <Button type="submit" variant="contained" loading={saving}>
-          {submitLabel}
-        </Button>
-      </Stack>
-
-      <DiscardChangesDialog
-        open={confirmingCancel || blocker.state === 'blocked'}
-        onKeepEditing={keepEditing}
-        onDiscard={discard}
-      />
+      <FormActions submitLabel={submitLabel} saving={saving} onCancel={cancel} discardDialog={discardDialog} />
     </Stack>
   );
 }

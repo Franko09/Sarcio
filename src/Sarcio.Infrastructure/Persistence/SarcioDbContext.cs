@@ -1,3 +1,4 @@
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Sarcio.Domain.Assets;
 using Sarcio.Domain.Common;
@@ -11,11 +12,18 @@ public sealed class SarcioDbContext(DbContextOptions<SarcioDbContext> options) :
     /// <summary>The SQL Server sequence that hands out request numbers.</summary>
     internal const string WorkRequestNumberSequence = "WorkRequestNumbers";
 
+    // SQL Server errors for a row that breaks a unique index or constraint.
+    private const int DuplicateKeyRow = 2601;
+    private const int DuplicateKeyIndex = 2627;
+
     public DbSet<WorkRequest> WorkRequests => Set<WorkRequest>();
 
     public DbSet<Asset> Assets => Set<Asset>();
 
     /// <exception cref="ConcurrencyConflictException">Someone else saved a changed entity first.</exception>
+    /// <exception cref="ConflictException">
+    /// A unique value, such as an asset tag, was saved by someone else between the check and this save.
+    /// </exception>
     public override async Task<int> SaveChangesAsync(
         bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
@@ -26,6 +34,14 @@ public sealed class SarcioDbContext(DbContextOptions<SarcioDbContext> options) :
         catch (DbUpdateConcurrencyException exception)
         {
             throw new ConcurrencyConflictException(exception);
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is SqlException { Number: DuplicateKeyRow or DuplicateKeyIndex })
+        {
+            throw new ConflictException(
+                "Already saved",
+                "Someone else just saved the same thing. Reload to see it, then try again.",
+                code: "duplicate",
+                innerException: exception);
         }
     }
 
