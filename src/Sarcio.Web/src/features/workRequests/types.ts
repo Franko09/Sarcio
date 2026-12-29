@@ -56,6 +56,8 @@ export interface WorkRequest {
   isOverdue: boolean;
   /** Whether its details can still be changed: false once done, closed or cancelled. */
   isEditable: boolean;
+  /** Whether a technician can be given it, or another one: false once done, closed or cancelled. */
+  canAssign: boolean;
   /** Whether it can be cancelled: false once done, closed or already cancelled. */
   canCancel: boolean;
   /** ISO 8601 date and time it was cancelled, or null if it wasn't. */
@@ -67,7 +69,7 @@ export interface WorkRequest {
 }
 
 /** How a request was changed from its drawer, e.g. for a "WR-1042 saved" message. */
-export type RequestChange = 'saved' | 'cancelled';
+export type RequestChange = 'saved' | 'assigned' | 'cancelled';
 
 /** The details a supervisor can correct. Matches the API's UpdateWorkRequest, without the version. */
 export interface WorkRequestDetails {
@@ -78,8 +80,10 @@ export interface WorkRequestDetails {
   description: string;
 }
 
-/** What someone fills in to report broken equipment. Matches the API's CreateWorkRequest. */
+/** What the request form holds: the details, plus the person each mode picks. */
 export interface WorkRequestValues extends WorkRequestDetails {
   /** The reporter's user id, or '' until one is chosen. */
   reportedById: string;
+  /** Editing: the technician's user id, or '' while unassigned. */
+  technicianId: string;
 }

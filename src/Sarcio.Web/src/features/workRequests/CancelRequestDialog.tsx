@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import Button from '@mui/material/Button';
-import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogContentText from '@mui/material/DialogContentText';
 import DialogTitle from '@mui/material/DialogTitle';
 import OutlinedInput from '@mui/material/OutlinedInput';
+import FormDialog from '../../components/FormDialog';
+import type { FormDialogState } from '../../components/FormDialog';
 import FormField from '../../components/FormField';
 import SaveErrorAlert from '../../components/SaveErrorAlert';
 import { ApiError } from '../../lib/api';
@@ -27,25 +28,15 @@ interface CancelRequestDialogProps {
 
 /** Asks for the reason before cancelling a request, and says that it stays in the history. */
 export default function CancelRequestDialog({ open, request, onClose, onCancelled, onReload }: CancelRequestDialogProps) {
-  const [saving, setSaving] = useState(false);
   const titleId = `cancel-${request.number}-title`;
 
   return (
-    <Dialog
-      open={open}
-      onClose={saving ? undefined : onClose}
-      aria-labelledby={titleId}
-      fullWidth
-      maxWidth="xs"
-      slotProps={{ transition: { onExited: () => setSaving(false) } }}
-    >
-      {/* Mounted only while open, so each opening starts with an empty reason. */}
-      {open && (
+    <FormDialog open={open} titleId={titleId} onClose={onClose}>
+      {(state) => (
         <CancelRequestForm
+          {...state}
           request={request}
           titleId={titleId}
-          saving={saving}
-          setSaving={setSaving}
           onClose={onClose}
           onCancelled={onCancelled}
           onReload={() => {
@@ -54,14 +45,12 @@ export default function CancelRequestDialog({ open, request, onClose, onCancelle
           }}
         />
       )}
-    </Dialog>
+    </FormDialog>
   );
 }
 
-interface CancelRequestFormProps extends Omit<CancelRequestDialogProps, 'open'> {
+interface CancelRequestFormProps extends Omit<CancelRequestDialogProps, 'open'>, FormDialogState {
   titleId: string;
-  saving: boolean;
-  setSaving: (saving: boolean) => void;
 }
 
 function CancelRequestForm({ request, titleId, saving, setSaving, onClose, onCancelled, onReload }: CancelRequestFormProps) {

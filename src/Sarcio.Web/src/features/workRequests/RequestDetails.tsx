@@ -8,6 +8,7 @@ import Divider from '@mui/material/Divider';
 import Link from '@mui/material/Link';
 import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
+import AssignmentIndOutlined from '@mui/icons-material/AssignmentIndOutlined';
 import BlockRounded from '@mui/icons-material/BlockRounded';
 import EditRounded from '@mui/icons-material/EditRounded';
 import { Link as RouterLink } from 'react-router';
@@ -23,6 +24,7 @@ import { drawerPath } from '../../lib/useDrawerUrl';
 import { assetLabel } from '../assets/assetAppearance';
 import { updateRequest } from './api';
 import AssigneeText from './AssigneeText';
+import AssignRequestDialog from './AssignRequestDialog';
 import CancelRequestDialog from './CancelRequestDialog';
 import RequestForm from './RequestForm';
 import { overdueAppearance, priorityAppearance, statusAppearance } from './requestAppearance';
@@ -45,6 +47,7 @@ interface RequestDetailsProps {
 export default function RequestDetails({ number, titleId, onClose, onChanged }: RequestDetailsProps) {
   const { state, retry, reload, setData } = useRequest(number);
   const [editing, setEditing] = useState(false);
+  const [assigning, setAssigning] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const request = state.status === 'loaded' ? state.data : undefined;
 
@@ -62,14 +65,12 @@ export default function RequestDetails({ number, titleId, onClose, onChanged }: 
           // A reload brings a new version: start again from its values.
           key={request.version}
           initialValues={valuesOf(request)}
-          showReporter={false}
+          mode="edit"
           submitLabel="Save changes"
-          onSubmit={({ title, assetTag, priority, description }) =>
-            updateRequest(number, { title, assetTag, priority, description }, request.version)
-          }
+          onSubmit={(values) => updateRequest(number, values, request.version)}
           onSaved={(saved) => {
             setEditing(false);
-            changed(saved, 'saved');
+            changed(saved, saved.assignedTo?.id === request.assignedTo?.id ? 'saved' : 'assigned');
           }}
           onCancel={() => setEditing(false)}
           onReload={reload}
@@ -104,13 +105,39 @@ export default function RequestDetails({ number, titleId, onClose, onChanged }: 
           <LoadErrorAlert message="Couldn't load this request." error={state.error} onRetry={retry} />
         ))}
       {request && <RequestFields request={request} />}
-      {request?.canCancel && (
-        <>
-          <Stack direction="row" sx={{ justifyContent: 'flex-end', mt: 'auto', pt: 1 }}>
+      {request && (request.canAssign || request.canCancel) && (
+        <Stack direction="row" sx={{ justifyContent: 'flex-end', gap: 1, flexWrap: 'wrap', mt: 'auto', pt: 1 }}>
+          {request.canAssign && (
+            <Button
+              variant="outlined"
+              color="secondary"
+              startIcon={<AssignmentIndOutlined />}
+              onClick={() => setAssigning(true)}
+            >
+              {request.assignedTo ? 'Reassign' : 'Assign'}
+            </Button>
+          )}
+          {request.canCancel && (
             <Button variant="outlined" color="error" startIcon={<BlockRounded />} onClick={() => setCancelling(true)}>
               Cancel request
             </Button>
-          </Stack>
+          )}
+        </Stack>
+      )}
+      {request?.canAssign && (
+        <AssignRequestDialog
+          open={assigning}
+          request={request}
+          onClose={() => setAssigning(false)}
+          onAssigned={(assigned) => {
+            setAssigning(false);
+            changed(assigned, 'assigned');
+          }}
+          onReload={reload}
+        />
+      )}
+      {request?.canCancel && (
+        <>
           <CancelRequestDialog
             open={cancelling}
             request={request}

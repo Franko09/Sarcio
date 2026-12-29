@@ -10,14 +10,16 @@ import { useForm } from '../../lib/useForm';
 import AssetPicker from '../assets/AssetPicker';
 import UserPicker from '../users/UserPicker';
 import { priorityAppearance } from './requestAppearance';
-import { requestLimits, validateDetails, validateRequest } from './rules';
+import { requestLimits, validateRequest } from './rules';
 import { prioritiesByUrgency } from './types';
 import type { WorkRequestValues, Priority, WorkRequest } from './types';
 
+const technicianOnly = ['Technician'] as const;
+
 interface RequestFormProps {
   initialValues: WorkRequestValues;
-  /** Shows "Reported by": only when reporting a new request, since it can't be changed later. */
-  showReporter: boolean;
+  /** Editing adds "Assigned to", for giving the request to a technician. */
+  mode: 'create' | 'edit';
   submitLabel: string;
   /** Sends the values to the API and returns the saved request. Throws an ApiError when refused. */
   onSubmit: (values: WorkRequestValues) => Promise<WorkRequest>;
@@ -34,7 +36,7 @@ interface RequestFormProps {
  */
 export default function RequestForm({
   initialValues,
-  showReporter,
+  mode,
   submitLabel,
   onSubmit,
   onSaved,
@@ -43,7 +45,7 @@ export default function RequestForm({
 }: RequestFormProps) {
   const { values, change, errorFor, submit, saving, saveError, cancel, discardDialog } = useForm({
     initialValues,
-    validate: showReporter ? validateRequest : validateDetails,
+    validate: validateRequest,
     onSubmit,
     onSaved,
     onCancel,
@@ -111,14 +113,36 @@ export default function RequestForm({
         )}
       </FormField>
 
-      {showReporter && (
-        <FormField label="Reported by" required error={errorFor('reportedById')}>
+      <FormField label="Reported by" required error={errorFor('reportedById')}>
+        {(input) => (
+          <UserPicker
+            input={input}
+            value={values.reportedById}
+            onChange={(userId) => change('reportedById', userId)}
+            placeholder="Search by name"
+            // When editing, the reporter it has stays shown even if since deactivated; it can change, not go.
+            keepId={initialValues.reportedById || undefined}
+            disableClearable={mode === 'edit'}
+          />
+        )}
+      </FormField>
+
+      {mode === 'edit' && (
+        <FormField
+          label="Assigned to"
+          error={errorFor('technicianId')}
+          helperText={initialValues.technicianId ? undefined : 'Optional: leave empty to assign it later.'}
+        >
           {(input) => (
             <UserPicker
               input={input}
-              value={values.reportedById}
-              onChange={(userId) => change('reportedById', userId)}
-              placeholder="Search by name"
+              value={values.technicianId}
+              onChange={(userId) => change('technicianId', userId)}
+              placeholder={initialValues.technicianId ? 'Search technicians by name' : 'Unassigned: search technicians'}
+              roles={technicianOnly}
+              // The technician it has stays shown, even if no longer active; once assigned, it can only change.
+              keepId={initialValues.technicianId || undefined}
+              disableClearable={!!initialValues.technicianId}
             />
           )}
         </FormField>

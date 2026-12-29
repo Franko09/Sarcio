@@ -7,6 +7,7 @@ export const emptyRequestValues: WorkRequestValues = {
   priority: 'Normal',
   description: '',
   reportedById: '',
+  technicianId: '',
 };
 
 /** The request form when editing: the saved values, with blank text for a missing description. */
@@ -17,5 +18,6 @@ export function valuesOf(request: WorkRequest): WorkRequestValues {
     priority: request.priority,
     description: request.description ?? '',
     reportedById: request.reportedBy.id,
+    technicianId: request.assignedTo?.id ?? '',
   };
 }

@@ -14,6 +14,7 @@ public static class EndpointMapping
         Map<GetWorkRequest>(requests);
         Map<CreateWorkRequest>(requests);
         Map<UpdateWorkRequest>(requests);
+        Map<AssignWorkRequest>(requests);
         Map<CancelWorkRequest>(requests);
 
         var assets = app.MapGroup("/api/equipment");

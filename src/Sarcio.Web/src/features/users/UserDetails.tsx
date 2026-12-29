@@ -21,7 +21,7 @@ import type { AsyncState } from '../../lib/useAsync';
 import { userActions } from './actions';
 import type { UserAction, UserChange } from './actions';
 import { deactivateUser, deleteUser, reactivateUser, updateUser } from './api';
-import { requestsReportedByUrl } from '../workRequests/filterParams';
+import { requestsAssignedToUrl, requestsReportedByUrl } from '../workRequests/filterParams';
 import RequestCountsText from '../workRequests/RequestCountsText';
 import type { User } from './types';
 import { roleAppearance, userStatusAppearance } from './userAppearance';
@@ -176,6 +176,12 @@ function UserFields({ user }: { user: User }) {
         <DetailItem label="Reported">
           <RequestCountsText counts={user.reported} listUrl={requestsReportedByUrl(user.id)} />
         </DetailItem>
+        {/* Only for technicians, and anyone who still has requests from when they were one. */}
+        {(user.role === 'Technician' || user.assigned.total > 0) && (
+          <DetailItem label="Assigned">
+            <RequestCountsText counts={user.assigned} listUrl={requestsAssignedToUrl(user.id)} />
+          </DetailItem>
+        )}
         {deactivatedAt && <DetailItem label="Deactivated">{formatFullDateTime(deactivatedAt)}</DetailItem>}
       </DetailList>
     </>

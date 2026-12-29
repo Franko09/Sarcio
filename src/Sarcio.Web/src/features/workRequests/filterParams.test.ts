@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { requestFilterParams, requestsOfAssetUrl, requestsReportedByUrl } from './filterParams';
+import { requestFilterParams, requestsAssignedToUrl, requestsOfAssetUrl, requestsReportedByUrl } from './filterParams';
 import { defaultFilters } from './filters';
 import { statuses } from './types';
 
@@ -12,13 +12,14 @@ describe('requestFilterParams.read', () => {
   });
 
   it('should read every filter when all are in the query string', () => {
-    expect(read('q=press&status=Reported,Assigned&priority=High&overdue=1&asset=PRS-03&reportedBy=dana-id')).toEqual({
+    expect(read('q=press&status=Reported,Assigned&priority=High&overdue=1&asset=PRS-03&reportedBy=dana-id&assignedTo=kevin-id')).toEqual({
       search: 'press',
       statuses: ['Reported', 'Assigned'],
       priorities: ['High'],
       overdueOnly: true,
       assetTag: 'PRS-03',
       reportedById: 'dana-id',
+      assignedToId: 'kevin-id',
     });
   });
 
@@ -62,6 +63,7 @@ describe('requestFilterParams.write', () => {
       overdueOnly: true,
       assetTag: 'PRS-03',
       reportedById: 'dana-id',
+      assignedToId: 'kevin-id',
     });
     expect(Object.fromEntries(params)).toEqual({
       q: 'press',
@@ -70,6 +72,7 @@ describe('requestFilterParams.write', () => {
       overdue: '1',
       asset: 'PRS-03',
       reportedBy: 'dana-id',
+      assignedTo: 'kevin-id',
     });
   });
 
@@ -81,6 +84,7 @@ describe('requestFilterParams.write', () => {
       overdueOnly: true,
       assetTag: 'OVN-01',
       reportedById: 'dana-id',
+      assignedToId: 'kevin-id',
     };
     expect(requestFilterParams.read(write(filters))).toEqual(filters);
   });
@@ -99,5 +103,13 @@ describe('requestsReportedByUrl', () => {
     const url = new URL(requestsReportedByUrl('dana-id'), 'http://localhost');
     expect(url.pathname).toBe('/requests');
     expect(requestFilterParams.read(url.searchParams)).toEqual({ ...defaultFilters, statuses: [...statuses], reportedById: 'dana-id' });
+  });
+});
+
+describe('requestsAssignedToUrl', () => {
+  it('should link to every request assigned to the technician, whatever its status, when given an id', () => {
+    const url = new URL(requestsAssignedToUrl('kevin-id'), 'http://localhost');
+    expect(url.pathname).toBe('/requests');
+    expect(requestFilterParams.read(url.searchParams)).toEqual({ ...defaultFilters, statuses: [...statuses], assignedToId: 'kevin-id' });
   });
 });

@@ -30,7 +30,8 @@ the project facts both need.
   `rowversion` `Version` on each aggregate. All errors are Problem Details from `ErrorHandling/`.
 - Web: shared pieces in `components/` and `lib/` (free-text filters such as location or team: `lib/textFilters`,
   `TextListFilter`; a text field suggesting recorded values: `SuggestingInput`; a one-choice list filter: `ChoiceFilter`;
-  confirmed drawer actions such as retire or deactivate: `DrawerActions`). Pickers live with their aggregate:
+  confirmed drawer actions such as retire or deactivate: `DrawerActions`;
+  a small dialog holding a form, such as a cancel reason or a technician: `FormDialog`). Pickers live with their aggregate:
   `assets/AssetPicker`, `users/UserPicker`; feature code in `features/<aggregate>/`; pages in `pages/`.
 - Build settings in `Directory.Build.props` (warnings are errors); package versions in
   `Directory.Packages.props`; LF line endings (`.gitattributes`).
@@ -67,5 +68,3 @@ the project facts both need.
 
 ## Cleanups waiting for a story
 Do these in the story named, then delete the line.
-- #44: editing a user can change their role (#41); decide what happens to requests assigned to a technician who
-  is no longer one, alongside deactivated users (#43).
