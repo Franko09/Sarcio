@@ -1,3 +1,4 @@
+using Sarcio.Domain.Common;
 using Sarcio.Domain.Tests.Common;
 using Sarcio.Domain.Users;
 
@@ -5,6 +6,10 @@ namespace Sarcio.Domain.Tests.Users;
 
 public sealed class UserTests
 {
+    private static Task<User> CreateAsync(
+        FakeUserRepository users, string? name = "Dana Roy", UserRole? role = UserRole.Operator, string? email = "dana.roy@sarcio.example") =>
+        User.CreateAsync(users, name, role, email, " x220 ", "  ", TestContext.Current.CancellationToken);
+
     [Fact]
     public void Constructor_ShouldCreateActiveUserWithTrimmedValues_WhenValuesAreValid()
     {
@@ -72,5 +77,64 @@ public sealed class UserTests
             new string('p', User.PhoneMaxLength), new string('t', User.TeamMaxLength));
 
         Assert.Equal(User.EmailMaxLength, user.Email!.Length);
+    }
+
+    [Fact]
+    public async Task CreateAsync_ShouldCreateActiveUserWithTrimmedValues_WhenEmailIsFree()
+    {
+        var user = await CreateAsync(new FakeUserRepository("julie@sarcio.example"), name: " Dana Roy ", email: " dana.roy@sarcio.example ");
+
+        Assert.Equal("Dana Roy", user.Name);
+        Assert.Equal(UserRole.Operator, user.Role);
+        Assert.Equal("dana.roy@sarcio.example", user.Email);
+        Assert.Equal("x220", user.Phone);
+        Assert.Null(user.Team);
+        Assert.Equal(UserStatus.Active, user.Status);
+    }
+
+    [Fact]
+    public async Task CreateAsync_ShouldNotAddToRepository_WhenValuesAreValid()
+    {
+        var users = new FakeUserRepository();
+
+        await CreateAsync(users);
+
+        Assert.Empty(await users.GetAllAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Theory]
+    [InlineData("julie@sarcio.example")]
+    [InlineData(" JULIE@Sarcio.Example ")]
+    public Task CreateAsync_ShouldRefuseEmail_WhenAnotherUserHasIt(string email) =>
+        ValidationAssert.FailsAsync(
+            () => CreateAsync(new FakeUserRepository("julie@sarcio.example"), email: email),
+            ("email", $"{email.Trim()} is already used by another user."));
+
+    [Fact]
+    public Task CreateAsync_ShouldReportUsedEmailWithOtherErrors_WhenSeveralRulesAreBroken() =>
+        ValidationAssert.FailsAsync(
+            () => CreateAsync(new FakeUserRepository("julie@sarcio.example"), name: " ", role: null, email: "julie@sarcio.example"),
+            ("name", "Name is required."),
+            ("role", "Choose a role."),
+            ("email", "julie@sarcio.example is already used by another user."));
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(" ")]
+    [InlineData("not an email")]
+    public async Task CreateAsync_ShouldNotLookUpEmail_WhenEmailIsMissingOrMalformed(string? email)
+    {
+        var users = new FakeUserRepository();
+
+        try
+        {
+            await CreateAsync(users, email: email);
+        }
+        catch (DomainValidationException)
+        {
+            // A malformed email is refused; only the lookup matters here.
+        }
+
+        Assert.Equal(0, users.EmailLookups);
     }
 }

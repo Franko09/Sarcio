@@ -7,7 +7,7 @@ namespace Sarcio.Domain.Users;
 /// A person who uses the shop floor: an operator who reports breakdowns, a technician who repairs them,
 /// or a supervisor. Identified by an id, since names aren't unique.
 /// </summary>
-/// <remarks>Adding, editing and deactivating users come in later stories.</remarks>
+/// <remarks>Editing and deactivating users come in later stories.</remarks>
 public sealed partial class User
 {
     public const int NameMaxLength = 100;
@@ -65,6 +65,31 @@ public sealed partial class User
     /// </summary>
     public byte[] Version { get; private set; } = [];
 
+    /// <summary>Creates an active user, checking every rule, including that no other user has the email.</summary>
+    /// <remarks>Doesn't add the user to <paramref name="users"/>; the caller does, then saves.</remarks>
+    /// <exception cref="DomainValidationException">A value breaks a rule.</exception>
+    public static async Task<User> CreateAsync(
+        IUserRepository users,
+        string? name,
+        UserRole? role,
+        string? email,
+        string? phone,
+        string? team,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(users);
+
+        var errors = new ValidationErrors();
+        var details = Validate(errors, name, role, email, phone, team);
+        if (IsWellFormedEmail(details.Email) && await users.EmailExistsAsync(details.Email!, cancellationToken))
+        {
+            errors.Add(nameof(email), $"{details.Email} is already used by another user.");
+        }
+
+        errors.ThrowIfAny();
+        return new User(details);
+    }
+
     /// <exception cref="DomainValidationException">A value breaks a rule.</exception>
     private static ValidDetails ValidateOrThrow(string? name, UserRole? role, string? email, string? phone, string? team)
     {
@@ -85,13 +110,17 @@ public sealed partial class User
             errors.Optional(phone, PhoneMaxLength, "Phone"),
             errors.Optional(team, TeamMaxLength, "Team"));
         errors.Defined(role, "Choose a role.");
-        if (details.Email is { Length: <= EmailMaxLength } given && !EmailPattern().IsMatch(given))
+        if (details.Email is { Length: <= EmailMaxLength } && !IsWellFormedEmail(details.Email))
         {
             errors.Add(nameof(email), "Enter an email like name@example.com.");
         }
 
         return details;
     }
+
+    /// <summary>Whether the email is within the limit and looks like one.</summary>
+    private static bool IsWellFormedEmail(string? email) =>
+        email is { Length: <= EmailMaxLength } && EmailPattern().IsMatch(email);
 
     /// <summary>Something@something.something with no spaces: enough to catch typos, not a full RFC check.</summary>
     [GeneratedRegex(@"^[^@\s]+@[^@\s]+\.[^@\s]+$")]

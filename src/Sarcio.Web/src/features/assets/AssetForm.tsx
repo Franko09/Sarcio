@@ -1,5 +1,4 @@
 import type { ChangeEvent } from 'react';
-import Autocomplete from '@mui/material/Autocomplete';
 import Box from '@mui/material/Box';
 import MenuItem from '@mui/material/MenuItem';
 import OutlinedInput from '@mui/material/OutlinedInput';
@@ -8,6 +7,7 @@ import Stack from '@mui/material/Stack';
 import FormActions from '../../components/FormActions';
 import FormField from '../../components/FormField';
 import SaveErrorAlert from '../../components/SaveErrorAlert';
+import SuggestingInput from '../../components/SuggestingInput';
 import { useForm } from '../../lib/useForm';
 import CategoryLabel from './CategoryLabel';
 import { assetLimits, validateAsset } from './rules';
@@ -120,21 +120,14 @@ export default function AssetForm({
       </FormField>
 
       <FormField label="Location" error={errorFor('location')}>
-        {({ id, ...describedBy }) => (
-          <Autocomplete
-            id={id}
-            freeSolo
-            options={locations}
-            inputValue={values.location}
-            onInputChange={(_, location) => change('location', location)}
-            renderInput={({ slotProps }) => (
-              <OutlinedInput
-                {...slotProps.input}
-                fullWidth
-                placeholder="Where it stands, e.g. Press Shop"
-                inputProps={{ ...slotProps.htmlInput, ...describedBy, maxLength: assetLimits.detail }}
-              />
-            )}
+        {(input) => (
+          <SuggestingInput
+            {...input}
+            value={values.location}
+            onChange={(location) => change('location', location)}
+            suggestions={locations}
+            placeholder="Where it stands, e.g. Press Shop"
+            maxLength={assetLimits.detail}
           />
         )}
       </FormField>

@@ -28,6 +28,7 @@ public static class EndpointMapping
         var users = app.MapGroup("/api/users");
         Map<GetUsers>(users);
         Map<GetUser>(users);
+        Map<CreateUser>(users);
 
         return app;
     }
