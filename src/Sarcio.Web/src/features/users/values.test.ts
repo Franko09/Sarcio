@@ -12,6 +12,7 @@ const user: User = {
   status: 'Active',
   deactivatedAt: null,
   reported: { open: 0, total: 0 },
+  assigned: { open: 0, total: 0 },
   version: 'AAAAAAAAB9E=',
 };
 

@@ -27,7 +27,7 @@ public sealed class SarcioDbContext(DbContextOptions<SarcioDbContext> options) :
     /// <exception cref="ConcurrencyConflictException">Someone else saved a changed entity first.</exception>
     /// <exception cref="ConflictException">
     /// A unique value, such as an asset tag, was saved by someone else between the check and this save;
-    /// or a delete was refused because something now refers to the row (code <see cref="Asset.InUseCode"/>).
+    /// or a delete was refused because something now refers to the row (code <see cref="ConflictException.InUseCode"/>).
     /// </exception>
     public override async Task<int> SaveChangesAsync(
         bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
@@ -54,7 +54,7 @@ public sealed class SarcioDbContext(DbContextOptions<SarcioDbContext> options) :
             throw new ConflictException(
                 "Still in use",
                 "Something now refers to it, so it can't be deleted. Reload to see the latest, then try again.",
-                code: Asset.InUseCode,
+                code: ConflictException.InUseCode,
                 innerException: exception);
         }
     }

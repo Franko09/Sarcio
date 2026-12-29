@@ -31,4 +31,6 @@ internal sealed class FakeUserRepository(params string[] existingEmails) : IUser
     }
 
     public void Add(User user) => users.Add(user);
+
+    public void Remove(User user) => users.Remove(user);
 }

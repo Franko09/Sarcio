@@ -1,4 +1,4 @@
-import { getJson, postJson, putJson } from '../../lib/api';
+import { deleteJson, getJson, postJson, putJson } from '../../lib/api';
 import type { User, UserValues } from './types';
 
 /** Loads all the users from the API, sorted by name. */
@@ -27,6 +27,21 @@ export function createUser(user: UserValues, signal?: AbortSignal): Promise<User
  */
 export function updateUser(id: string, user: UserValues, version: string, signal?: AbortSignal): Promise<User> {
   return putJson<User>(userUrl(id), { ...toBody(user), version }, signal);
+}
+
+/** Takes someone out of the pickers and returns them. Fails with a 409 ApiError if already deactivated or `version` is out of date. */
+export function deactivateUser(id: string, version: string, signal?: AbortSignal): Promise<User> {
+  return postJson<User>(`${userUrl(id)}/deactivate`, { version }, signal);
+}
+
+/** Makes a deactivated user active again and returns them. Fails with a 409 ApiError if active or `version` is out of date. */
+export function reactivateUser(id: string, version: string, signal?: AbortSignal): Promise<User> {
+  return postJson<User>(`${userUrl(id)}/reactivate`, { version }, signal);
+}
+
+/** Deletes a user no request names. Fails with a 409 ApiError ("Deactivate them instead") when requests name them. */
+export function deleteUser(id: string, version: string, signal?: AbortSignal): Promise<void> {
+  return deleteJson(userUrl(id), { version }, signal);
 }
 
 /** The form's values as the API takes them: no role chosen is null. */

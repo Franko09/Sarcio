@@ -5,6 +5,7 @@ import LoadErrorAlert from '../components/LoadErrorAlert';
 import PageHeader from '../components/PageHeader';
 import SuccessSnackbar from '../components/SuccessSnackbar';
 import { createUserPredicate, teamsOf } from '../features/users/filters';
+import type { UserChange } from '../features/users/actions';
 import type { User } from '../features/users/types';
 import UserDrawer from '../features/users/UserDrawer';
 import UserFilterBar from '../features/users/UserFilterBar';
@@ -33,8 +34,14 @@ export default function UsersPage() {
     reload();
   };
 
-  const handleChanged = (user: User) => {
-    setMessage(`${user.name} saved`);
+  const handleChanged = (user: User, change: UserChange) => {
+    setMessage(`${user.name} ${change}`);
+    reload();
+  };
+
+  const handleDeleted = (user: User) => {
+    setMessage(`${user.name} deleted`);
+    drawer.close();
     reload();
   };
 
@@ -63,6 +70,7 @@ export default function UsersPage() {
         onClose={drawer.close}
         onCreated={handleCreated}
         onChanged={handleChanged}
+        onDeleted={handleDeleted}
       />
       <SuccessSnackbar message={message} onClose={() => setMessage(undefined)} />
     </>

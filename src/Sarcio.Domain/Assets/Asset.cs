@@ -21,7 +21,6 @@ public sealed class Asset
     public const int NotesMaxLength = 2000;
 
     /// <summary>The <see cref="ConflictException.Code"/> when equipment can't be deleted because requests use it.</summary>
-    public const string InUseCode = "in-use";
 
     /// <summary>Creates an active asset, e.g. for sample data. Use <see cref="CreateAsync"/> to add a new one.</summary>
     /// <exception cref="DomainValidationException">A value breaks a rule.</exception>
@@ -174,9 +173,10 @@ public sealed class Asset
     {
         if (requestCount > 0)
         {
-            var requests = requestCount == 1 ? "1 request" : $"{requestCount} requests";
             throw new ConflictException(
-                "Equipment can't be deleted", $"{AssetTag} has {requests}. Retire it instead.", code: InUseCode);
+                "Equipment can't be deleted",
+                $"{AssetTag} has {Plural.Of(requestCount, "request")}. Retire it instead.",
+                code: ConflictException.InUseCode);
         }
     }
 

@@ -32,6 +32,16 @@ public interface IWorkRequestRepository
     /// <summary>Counts the requests one user reported.</summary>
     Task<RequestCounts> CountForReporterAsync(Guid userId, CancellationToken cancellationToken = default);
 
+    /// <summary>Counts the requests every technician is assigned, for those assigned any.</summary>
+    /// <returns>Counts by <see cref="WorkRequest.AssignedToId"/>.</returns>
+    Task<IReadOnlyDictionary<Guid, RequestCounts>> CountByTechnicianAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Counts the requests one technician is assigned.</summary>
+    Task<RequestCounts> CountForTechnicianAsync(Guid userId, CancellationToken cancellationToken = default);
+
+    /// <summary>Counts the requests that name a user, as reporter or technician; each request once.</summary>
+    Task<int> CountNamingAsync(Guid userId, CancellationToken cancellationToken = default);
+
     /// <summary>Adds a new request. It is stored when the unit of work saves.</summary>
     void Add(WorkRequest request);
 }

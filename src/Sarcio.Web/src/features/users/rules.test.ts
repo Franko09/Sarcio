@@ -20,7 +20,31 @@ describe('validateUser', () => {
     expect(validateUser({ ...valid, email: ' dana.roy@sarcio.example ' })).toEqual({});
   });
 
-  it.each(['dana@example', '@example.com', 'dana roy@example.com', 'dana@@example.com'])(
+  it.each(['dana.roy+maint@sarcio.example', 'o\'brien@example.co', 'DANA@Sarcio.Example', 'dana_roy@sub-domain.example.ca'])(
+    'should accept the email when it is well formed: %s',
+    (email) => {
+      expect(validateUser({ ...valid, email })).toEqual({});
+    },
+  );
+
+  it.each([
+    'dana@example',
+    '@example.com',
+    'dana roy@example.com',
+    'dana@@example.com',
+    'sophie.roy@sarcio..example',
+    '.dana@example.com',
+    'dana.@example.com',
+    'dana..roy@example.com',
+    'dana@-example.com',
+    'dana@example-.com',
+    'dana@example.c',
+    'dana@example.123',
+    'dana@example.com.',
+    'dana@.example.com',
+    'dana@exa_mple.com',
+    'éric@example.com',
+  ])(
     'should refuse the email when it does not look like one: %s',
     (email) => {
       expect(validateUser({ ...valid, email })).toEqual({ email: ['Enter an email like name@example.com.'] });

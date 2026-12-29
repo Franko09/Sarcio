@@ -3,7 +3,7 @@ using Sarcio.Domain.WorkRequests;
 
 namespace Sarcio.Api.Users;
 
-/// <summary>A user as the front end receives it, with how many requests they reported.</summary>
+/// <summary>A user as the front end receives it, with how many requests they reported and are assigned.</summary>
 public sealed record UserResponse(
     Guid Id,
     string Name,
@@ -14,9 +14,10 @@ public sealed record UserResponse(
     UserStatus Status,
     DateTimeOffset? DeactivatedAt,
     RequestCounts Reported,
+    RequestCounts Assigned,
     byte[] Version)
 {
-    public static UserResponse From(User user, RequestCounts reported) => new(
+    public static UserResponse From(User user, RequestCounts reported, RequestCounts assigned) => new(
         user.Id,
         user.Name,
         user.Role,
@@ -26,10 +27,14 @@ public sealed record UserResponse(
         user.Status,
         user.DeactivatedAt,
         reported,
+        assigned,
         user.Version);
 
-    /// <summary>The response for one user, counting the requests they reported.</summary>
+    /// <summary>The response for one user, counting the requests they reported and are assigned.</summary>
     public static async Task<UserResponse> FromAsync(
         User user, IWorkRequestRepository requests, CancellationToken cancellationToken) =>
-        From(user, await requests.CountForReporterAsync(user.Id, cancellationToken));
+        From(
+            user,
+            await requests.CountForReporterAsync(user.Id, cancellationToken),
+            await requests.CountForTechnicianAsync(user.Id, cancellationToken));
 }

@@ -30,6 +30,9 @@ public static class EndpointMapping
         Map<GetUser>(users);
         Map<CreateUser>(users);
         Map<UpdateUser>(users);
+        Map<DeactivateUser>(users);
+        Map<ReactivateUser>(users);
+        Map<DeleteUser>(users);
 
         return app;
     }
