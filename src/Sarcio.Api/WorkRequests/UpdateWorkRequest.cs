@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Sarcio.Api.Endpoints;
 using Sarcio.Domain.Assets;
 using Sarcio.Domain.Common;
+using Sarcio.Domain.Users;
 using Sarcio.Domain.WorkRequests;
 
 namespace Sarcio.Api.WorkRequests;
@@ -19,6 +20,7 @@ public sealed class UpdateWorkRequest : IEndpoint
         Body body,
         IWorkRequestRepository repository,
         IAssetRepository assets,
+        IUserRepository users,
         IUnitOfWork unitOfWork,
         TimeProvider clock,
         CancellationToken cancellationToken)
@@ -37,7 +39,7 @@ public sealed class UpdateWorkRequest : IEndpoint
         await request.UpdateDetailsAsync(assets, body.Title, body.AssetTag, body.Description, priority, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return TypedResults.Ok(await WorkRequestResponse.FromAsync(request, assets, clock.GetUtcNow(), cancellationToken));
+        return TypedResults.Ok(await WorkRequestResponse.FromAsync(request, assets, users, clock.GetUtcNow(), cancellationToken));
     }
 
     /// <summary>The new details, and the version they were edited from.</summary>

@@ -25,6 +25,13 @@ public interface IWorkRequestRepository
     /// <summary>Counts the requests of one piece of equipment.</summary>
     Task<RequestCounts> CountForAssetAsync(Guid assetId, CancellationToken cancellationToken = default);
 
+    /// <summary>Counts the requests every user reported, for those who reported any.</summary>
+    /// <returns>Counts by <see cref="WorkRequest.ReportedById"/>.</returns>
+    Task<IReadOnlyDictionary<Guid, RequestCounts>> CountByReporterAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Counts the requests one user reported.</summary>
+    Task<RequestCounts> CountForReporterAsync(Guid userId, CancellationToken cancellationToken = default);
+
     /// <summary>Adds a new request. It is stored when the unit of work saves.</summary>
     void Add(WorkRequest request);
 }

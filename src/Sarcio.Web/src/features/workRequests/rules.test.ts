@@ -7,7 +7,7 @@ const valid: WorkRequestValues = {
   assetTag: 'PRS-03',
   priority: 'High',
   description: '',
-  reportedBy: 'Dana',
+  reportedById: 'dana-id',
 };
 
 describe('validateDetails', () => {
@@ -40,10 +40,14 @@ describe('validateDetails', () => {
 });
 
 describe('validateRequest', () => {
-  it('should require who reported it when reported by is blank', () => {
-    expect(validateRequest({ ...valid, title: '', reportedBy: ' ' })).toEqual({
+  it('should return no errors when a reporter is chosen', () => {
+    expect(validateRequest(valid)).toEqual({});
+  });
+
+  it('should ask who reported it when no one is chosen', () => {
+    expect(validateRequest({ ...valid, title: '', reportedById: '' })).toEqual({
       title: ['Title is required.'],
-      reportedBy: ['Reported by is required.'],
+      reportedById: ['Choose who reported it.'],
     });
   });
 });

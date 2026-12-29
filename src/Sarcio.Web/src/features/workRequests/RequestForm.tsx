@@ -8,6 +8,7 @@ import FormField from '../../components/FormField';
 import SaveErrorAlert from '../../components/SaveErrorAlert';
 import { useForm } from '../../lib/useForm';
 import AssetPicker from '../assets/AssetPicker';
+import UserPicker from '../users/UserPicker';
 import { priorityAppearance } from './requestAppearance';
 import { requestLimits, validateDetails, validateRequest } from './rules';
 import { prioritiesByUrgency } from './types';
@@ -111,15 +112,13 @@ export default function RequestForm({
       </FormField>
 
       {showReporter && (
-        <FormField label="Reported by" required error={errorFor('reportedBy')}>
+        <FormField label="Reported by" required error={errorFor('reportedById')}>
           {(input) => (
-            <OutlinedInput
-              {...input}
-              placeholder="Your name"
-              autoComplete="name"
-              value={values.reportedBy}
-              onChange={(event) => change('reportedBy', event.target.value)}
-              inputProps={{ maxLength: requestLimits.personName }}
+            <UserPicker
+              input={input}
+              value={values.reportedById}
+              onChange={(userId) => change('reportedById', userId)}
+              placeholder="Search by name"
             />
           )}
         </FormField>

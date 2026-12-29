@@ -13,6 +13,7 @@ function user(overrides: Partial<User> = {}): User {
     team: 'Maintenance',
     status: 'Active',
     deactivatedAt: null,
+    reported: { open: 0, total: 0 },
     version: 'AAAAAAAAB9E=',
     ...overrides,
   };

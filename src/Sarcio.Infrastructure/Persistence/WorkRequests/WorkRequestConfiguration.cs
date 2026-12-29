@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Sarcio.Domain.Assets;
+using Sarcio.Domain.Users;
 using Sarcio.Domain.WorkRequests;
 
 namespace Sarcio.Infrastructure.Persistence.WorkRequests;
@@ -21,14 +22,18 @@ internal sealed class WorkRequestConfiguration : IEntityTypeConfiguration<WorkRe
 
         builder.Property(request => request.Title).HasMaxLength(WorkRequest.TitleMaxLength);
         builder.Property(request => request.Description).HasMaxLength(WorkRequest.DescriptionMaxLength);
-        builder.Property(request => request.ReportedBy).HasMaxLength(WorkRequest.PersonNameMaxLength);
-        builder.Property(request => request.AssignedTo).HasMaxLength(WorkRequest.PersonNameMaxLength);
         builder.Property(request => request.CancellationReason).HasMaxLength(WorkRequest.CancellationReasonMaxLength);
 
         // Equipment with requests can't be deleted; it is retired instead.
         builder.HasOne<Asset>().WithMany().HasForeignKey(request => request.AssetId).OnDelete(DeleteBehavior.Restrict);
 
+        // Users who reported or are assigned requests can't be deleted either; they are deactivated.
+        builder.HasOne<User>().WithMany().HasForeignKey(request => request.ReportedById).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<User>().WithMany().HasForeignKey(request => request.AssignedToId).OnDelete(DeleteBehavior.Restrict);
+
         // Properties without a setter or other settings must be named, or EF leaves them out.
+        builder.Property(request => request.ReportedById);
+        builder.Property(request => request.AssignedToId);
         builder.Property(request => request.ReportedAt);
         builder.Property(request => request.DueAt);
 

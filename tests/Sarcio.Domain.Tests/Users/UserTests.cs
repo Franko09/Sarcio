@@ -192,4 +192,29 @@ public sealed class UserTests
         Assert.Equal("julie@sarcio.example", user.Email);
         Assert.Null(user.Team);
     }
+
+    [Fact]
+    public void Deactivate_ShouldSetDeactivatedAt_WhenUserIsActive()
+    {
+        var user = new User("Dana Roy", UserRole.Operator, null, null, null);
+        var now = new DateTimeOffset(2026, 12, 29, 9, 0, 0, TimeSpan.Zero);
+
+        user.Deactivate(now);
+
+        Assert.Equal(now, user.DeactivatedAt);
+        Assert.Equal(UserStatus.Deactivated, user.Status);
+    }
+
+    [Fact]
+    public void Deactivate_ShouldRefuseAndKeepDate_WhenUserIsAlreadyDeactivated()
+    {
+        var user = new User("Dana Roy", UserRole.Operator, null, null, null);
+        var first = new DateTimeOffset(2026, 12, 1, 9, 0, 0, TimeSpan.Zero);
+        user.Deactivate(first);
+
+        var conflict = Assert.Throws<ConflictException>(() => user.Deactivate(first.AddDays(1)));
+
+        Assert.Equal("Dana Roy is already deactivated.", conflict.Message);
+        Assert.Equal(first, user.DeactivatedAt);
+    }
 }

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Sarcio.Api.Endpoints;
 using Sarcio.Domain.Assets;
+using Sarcio.Domain.Users;
 using Sarcio.Domain.WorkRequests;
 
 namespace Sarcio.Api.WorkRequests;
@@ -17,13 +18,14 @@ public sealed class GetWorkRequest : IEndpoint
         string number,
         IWorkRequestRepository repository,
         IAssetRepository assets,
+        IUserRepository users,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
         if (WorkRequestNumber.TryParse(number, out var parsed)
             && await repository.FindByNumberAsync(parsed, cancellationToken) is { } request)
         {
-            return TypedResults.Ok(await WorkRequestResponse.FromAsync(request, assets, clock.GetUtcNow(), cancellationToken));
+            return TypedResults.Ok(await WorkRequestResponse.FromAsync(request, assets, users, clock.GetUtcNow(), cancellationToken));
         }
 
         return WorkRequestLookup.NotFound(number);

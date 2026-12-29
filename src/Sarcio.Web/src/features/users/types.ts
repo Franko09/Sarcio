@@ -1,3 +1,5 @@
+import type { RequestCounts } from '../workRequests/types';
+
 export const userRoles = ['Operator', 'Technician', 'Supervisor'] as const;
 export type UserRole = (typeof userRoles)[number];
 
@@ -18,6 +20,8 @@ export interface User {
   status: UserStatus;
   /** ISO 8601 date and time they were deactivated, or null while active. */
   deactivatedAt: string | null;
+  /** How many requests they reported. */
+  reported: RequestCounts;
   /** Opaque token sent back with changes, so the API can refuse a save over someone else's. */
   version: string;
 }

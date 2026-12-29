@@ -15,6 +15,11 @@ interface DrawerHistoryState {
   openedFromList?: boolean;
 }
 
+/** The page address of a record's drawer over its list, e.g. "/equipment/PRS-03": for links to it. */
+export function drawerPath(listPath: string, id: string): string {
+  return `${listPath}/${encodeURIComponent(id)}`;
+}
+
 /**
  * A side drawer over a list, kept in the URL as one segment after the list's path
  * (/requests/WR-1042, /equipment/PRS-03, /equipment/new) so it can be bookmarked and shared. The
@@ -38,7 +43,7 @@ export function useDrawerUrl(listPath: string, param: string) {
   const show = useCallback(
     (next: string) =>
       navigate(
-        { pathname: `${listPath}/${encodeURIComponent(next)}`, search },
+        { pathname: drawerPath(listPath, next), search },
         // Changing what an open drawer shows replaces the entry, so Back still closes it.
         isOpen
           ? { replace: true, state }

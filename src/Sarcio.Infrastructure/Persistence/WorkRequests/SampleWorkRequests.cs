@@ -1,4 +1,5 @@
 using Sarcio.Domain.Assets;
+using Sarcio.Domain.Users;
 using Sarcio.Domain.WorkRequests;
 using static Sarcio.Domain.WorkRequests.Priority;
 using static Sarcio.Domain.WorkRequests.WorkRequestStatus;
@@ -7,7 +8,7 @@ namespace Sarcio.Infrastructure.Persistence.WorkRequests;
 
 /// <summary>
 /// Sample requests for development, covering every status and priority, reported relative to now and
-/// linked to the <see cref="Assets.SampleAssets"/> by name.
+/// linked to the <see cref="Assets.SampleAssets"/> and <see cref="Users.SampleUsers"/> by name.
 /// </summary>
 internal static class SampleWorkRequests
 {
@@ -38,14 +39,27 @@ internal static class SampleWorkRequests
     ];
 
     /// <param name="assets">The equipment to link to; a sample whose equipment isn't there is left out.</param>
+    /// <param name="users">The people to link to; a sample whose reporter or technician isn't there is left out.</param>
     public static async Task<IReadOnlyList<WorkRequest>> CreateAsync(
-        IWorkRequestNumberGenerator numbers, IReadOnlyList<Asset> assets, DateTimeOffset now, CancellationToken cancellationToken)
+        IWorkRequestNumberGenerator numbers,
+        IReadOnlyList<Asset> assets,
+        IReadOnlyList<User> users,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
     {
         var assetsByName = assets.ToLookup(asset => asset.Name);
+        var usersByName = users.ToLookup(user => user.Name);
         var requests = new List<WorkRequest>(Samples.Length);
         foreach (var sample in Samples)
         {
-            if (assetsByName[sample.AssetName].FirstOrDefault() is not { } asset)
+            if (assetsByName[sample.AssetName].FirstOrDefault() is not { } asset
+                || usersByName[sample.ReportedBy].FirstOrDefault() is not { } reporter)
+            {
+                continue;
+            }
+
+            var technician = sample.AssignedTo is null ? null : usersByName[sample.AssignedTo].FirstOrDefault();
+            if (sample.AssignedTo is not null && technician is null)
             {
                 continue;
             }
@@ -56,7 +70,7 @@ internal static class SampleWorkRequests
                 await numbers.NextAsync(cancellationToken),
                 sample.Title, asset, sample.Description, sample.Priority,
                 sample.Status == Cancelled ? Reported : sample.Status,
-                sample.ReportedBy, sample.AssignedTo, reportedAt);
+                reporter, technician, reportedAt);
             if (sample.Status == Cancelled)
             {
                 request.Cancel(SampleCancellationReason, reportedAt.AddHours(3));

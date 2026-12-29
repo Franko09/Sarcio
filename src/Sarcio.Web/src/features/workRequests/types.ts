@@ -21,6 +21,18 @@ export interface RequestAsset {
   name: string;
 }
 
+/** A person on a request: their id, for a link, and name. Matches the API's RequestUser. */
+export interface RequestUser {
+  id: string;
+  name: string;
+}
+
+/** How many requests there are of something: still open, and in total. Matches the API's RequestCounts. */
+export interface RequestCounts {
+  open: number;
+  total: number;
+}
+
 /** A maintenance request: broken equipment reported on the shop floor. Matches the API's WorkRequestResponse. */
 export interface WorkRequest {
   /** GUID. */
@@ -33,9 +45,9 @@ export interface WorkRequest {
   description: string | null;
   priority: Priority;
   status: WorkRequestStatus;
-  reportedBy: string;
+  reportedBy: RequestUser;
   /** The technician working on it, or null while unassigned. */
-  assignedTo: string | null;
+  assignedTo: RequestUser | null;
   /** ISO 8601 date and time. */
   reportedAt: string;
   /** ISO 8601 date and time, set from the priority when reported. */
@@ -68,5 +80,6 @@ export interface WorkRequestDetails {
 
 /** What someone fills in to report broken equipment. Matches the API's CreateWorkRequest. */
 export interface WorkRequestValues extends WorkRequestDetails {
-  reportedBy: string;
+  /** The reporter's user id, or '' until one is chosen. */
+  reportedById: string;
 }

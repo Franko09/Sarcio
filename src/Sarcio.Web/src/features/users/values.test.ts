@@ -11,6 +11,7 @@ const user: User = {
   team: null,
   status: 'Active',
   deactivatedAt: null,
+  reported: { open: 0, total: 0 },
   version: 'AAAAAAAAB9E=',
 };
 

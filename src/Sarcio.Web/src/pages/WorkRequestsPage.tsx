@@ -4,7 +4,7 @@ import AddRounded from '@mui/icons-material/AddRounded';
 import LoadErrorAlert from '../components/LoadErrorAlert';
 import PageHeader from '../components/PageHeader';
 import SuccessSnackbar from '../components/SuccessSnackbar';
-import { assetsOf, createRequestPredicate } from '../features/workRequests/filters';
+import { assetsOf, createRequestPredicate, reportersOf } from '../features/workRequests/filters';
 import RequestDrawer from '../features/workRequests/RequestDrawer';
 import RequestFilterBar from '../features/workRequests/RequestFilterBar';
 import RequestList from '../features/workRequests/RequestList';
@@ -25,6 +25,7 @@ export default function WorkRequestsPage() {
   );
 
   const allAssets = useMemo(() => (state.status === 'loaded' ? assetsOf(state.data) : []), [state]);
+  const allReporters = useMemo(() => (state.status === 'loaded' ? reportersOf(state.data) : []), [state]);
 
   let emptyText: string | undefined;
   if (state.status === 'failed') emptyText = 'Requests could not be loaded';
@@ -58,6 +59,7 @@ export default function WorkRequestsPage() {
       <RequestFilterBar
         filters={filters}
         assets={allAssets}
+        reporters={allReporters}
         onChange={changeFilters}
         onClear={clearFilters}
         canClear={!isDefault}
