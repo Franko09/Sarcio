@@ -9,9 +9,9 @@ namespace Sarcio.Domain.WorkRequests;
 /// by a <see cref="User"/>.
 /// </summary>
 /// <remarks>
-/// A new request is created with <see cref="CreateAsync"/>; its details change with <see cref="UpdateDetailsAsync"/>
-/// and it is called off with <see cref="Cancel"/>. Other status changes (assign, start, finish, close)
-/// come in later stories.
+/// A new request is created with <see cref="CreateAsync"/>; its details change with <see cref="UpdateDetailsAsync"/>,
+/// a technician takes it with <see cref="AssignAsync"/>, and it is called off with <see cref="Cancel"/>. Other
+/// status changes (start, finish, close) come in later stories.
 /// </remarks>
 public sealed class WorkRequest
 {
@@ -82,10 +82,10 @@ public sealed class WorkRequest
     public WorkRequestStatus Status { get; private set; }
 
     /// <summary>Who reported it: a <see cref="User"/>, referenced by their id.</summary>
-    public Guid ReportedById { get; }
+    public Guid ReportedById { get; private set; }
 
     /// <summary>The technician working on it, a <see cref="User"/> referenced by their id, or null while unassigned.</summary>
-    public Guid? AssignedToId { get; }
+    public Guid? AssignedToId { get; private set; }
 
     public DateTimeOffset ReportedAt { get; }
 
@@ -106,6 +106,9 @@ public sealed class WorkRequest
 
     /// <summary>Whether its details can still be changed: only while the request is open.</summary>
     public bool IsEditable => Status.IsOpen();
+
+    /// <summary>Whether a technician can be given it, or another one: only while the repair is still to be done.</summary>
+    public bool CanAssign => Status.IsOpen();
 
     /// <summary>Whether it can be cancelled: only while the repair is still to be done.</summary>
     public bool CanCancel => Status.IsOpen();
@@ -144,21 +147,33 @@ public sealed class WorkRequest
     }
 
     /// <summary>
-    /// Corrects the title, equipment, description and priority. A new priority moves the due date, counted
-    /// from when the request was reported. The equipment can be changed to any in use; equipment retired
-    /// since it was linked may be kept.
+    /// Corrects the title, equipment, description, priority and who reported it, and can give the request
+    /// to a technician or another one. A new priority moves the due date, counted from when the request was
+    /// reported. The equipment can be changed to any in use; equipment retired since it was linked may be kept.
     /// </summary>
+    /// <param name="reportedById">
+    /// Who reported it: an active user, as when creating; null, or the one it already has (even if since
+    /// deactivated), keeps the reporter as it is.
+    /// </param>
+    /// <param name="technicianId">
+    /// The technician to give it to, with the same rules as <see cref="AssignAsync"/>; null, or the one it
+    /// already has, keeps the technician as it is.
+    /// </param>
     /// <exception cref="ConflictException">The request is done, closed or cancelled.</exception>
     /// <exception cref="DomainValidationException">A value breaks a rule; nothing is changed.</exception>
     public async Task UpdateDetailsAsync(
         IAssetRepository assets,
+        IUserRepository users,
         string? title,
         string? assetTag,
         string? description,
         Priority priority,
+        Guid? reportedById,
+        Guid? technicianId,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(assets);
+        ArgumentNullException.ThrowIfNull(users);
         if (!IsEditable)
         {
             throw NotOpen("Request can't be edited", "its details can no longer be changed");
@@ -167,6 +182,12 @@ public sealed class WorkRequest
         var errors = new ValidationErrors();
         var asset = await FindAssetAsync(errors, assets, assetTag, allowedRetired: AssetId, cancellationToken);
         var details = Validate(errors, title, asset, description, priority, Status);
+        var reporter = reportedById is { } reporterId && reporterId != ReportedById
+            ? await FindReporterAsync(errors, users, reportedById, cancellationToken)
+            : null;
+        var technician = technicianId is { } id && id != AssignedToId
+            ? await FindTechnicianAsync(errors, users, technicianId, cancellationToken)
+            : null;
         errors.ThrowIfAny();
 
         Title = details.Title;
@@ -174,6 +195,40 @@ public sealed class WorkRequest
         Description = details.Description;
         Priority = details.Priority;
         DueAt = ReportedAt + details.Priority.TimeToDue();
+        ReportedById = reporter?.Id ?? ReportedById;
+        if (technician is not null)
+        {
+            GiveTo(technician);
+        }
+    }
+
+    /// <summary>
+    /// Gives the request to a technician, or to another one. A just-reported request becomes Assigned; one
+    /// already further along keeps its status. The technician must be an active user with the Technician role.
+    /// </summary>
+    /// <remarks>
+    /// A technician who is later deactivated or given another role keeps the requests already assigned to
+    /// them until someone reassigns them.
+    /// </remarks>
+    /// <exception cref="ConflictException">The request is done, closed or cancelled.</exception>
+    /// <exception cref="DomainValidationException">The technician can't be given it; nothing is changed.</exception>
+    public async Task AssignAsync(IUserRepository users, Guid? technicianId, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(users);
+        if (!CanAssign)
+        {
+            throw NotOpen("Request can't be assigned", "it can no longer be assigned");
+        }
+
+        var errors = new ValidationErrors();
+        var technician = await FindTechnicianAsync(errors, users, technicianId, cancellationToken);
+        if (technician is not null && technician.Id == AssignedToId)
+        {
+            errors.Add(nameof(technicianId), $"{technician.Name} is already assigned to it.");
+        }
+
+        errors.ThrowIfAny();
+        GiveTo(technician!);
     }
 
     /// <summary>
@@ -256,27 +311,58 @@ public sealed class WorkRequest
         return asset;
     }
 
-    /// <summary>Finds who reported the request, recording why they can't: missing, unknown, or deactivated.</summary>
+    /// <summary>Finds a person for the request, recording why they can't be used: missing, unknown, or deactivated.</summary>
+    /// <param name="field">The field the errors go under, e.g. "reportedById".</param>
+    /// <param name="missing">The error when no one was chosen, e.g. "Choose who reported it."</param>
+    /// <param name="kind">Who is wanted, for "Choose an active {kind}.", e.g. "technician".</param>
     /// <returns>The user, or null if a rule was broken.</returns>
-    private static async Task<User?> FindReporterAsync(
-        ValidationErrors errors, IUserRepository users, Guid? reportedById, CancellationToken cancellationToken)
+    private static async Task<User?> FindActiveUserAsync(
+        ValidationErrors errors,
+        IUserRepository users,
+        Guid? userId,
+        string field,
+        string missing,
+        string kind,
+        CancellationToken cancellationToken)
     {
-        if (reportedById is not { } id || id == Guid.Empty)
+        if (userId is not { } id || id == Guid.Empty)
         {
-            errors.Add(nameof(reportedById), "Choose who reported it.");
+            errors.Add(field, missing);
             return null;
         }
 
         var user = await users.FindByIdAsync(id, cancellationToken);
         if (user is null)
         {
-            errors.Add(nameof(reportedById), "There is no such user. Choose someone in the list.");
+            errors.Add(field, "There is no such user. Choose someone in the list.");
             return null;
         }
 
         if (user.Status == UserStatus.Deactivated)
         {
-            errors.Add(nameof(reportedById), $"{user.Name} is deactivated. Choose an active user.");
+            errors.Add(field, $"{user.Name} is deactivated. Choose an active {kind}.");
+            return null;
+        }
+
+        return user;
+    }
+
+    /// <summary>Finds who reported the request: any active user.</summary>
+    /// <returns>The reporter, or null if a rule was broken.</returns>
+    private static Task<User?> FindReporterAsync(
+        ValidationErrors errors, IUserRepository users, Guid? reportedById, CancellationToken cancellationToken) =>
+        FindActiveUserAsync(errors, users, reportedById, nameof(reportedById), "Choose who reported it.", "user", cancellationToken);
+
+    /// <summary>Finds the technician to give the request to: an active user with the Technician role.</summary>
+    /// <returns>The technician, or null if a rule was broken.</returns>
+    private static async Task<User?> FindTechnicianAsync(
+        ValidationErrors errors, IUserRepository users, Guid? technicianId, CancellationToken cancellationToken)
+    {
+        var user = await FindActiveUserAsync(
+            errors, users, technicianId, nameof(technicianId), "Choose a technician.", "technician", cancellationToken);
+        if (user is { Role: not UserRole.Technician })
+        {
+            errors.Add(nameof(technicianId), $"{user.Name} isn't a technician. Choose a technician.");
             return null;
         }
 
@@ -307,6 +393,16 @@ public sealed class WorkRequest
         }
 
         return details;
+    }
+
+    /// <summary>Gives the request to a checked technician; a just-reported one becomes Assigned.</summary>
+    private void GiveTo(User technician)
+    {
+        AssignedToId = technician.Id;
+        if (Status == WorkRequestStatus.Reported)
+        {
+            Status = WorkRequestStatus.Assigned;
+        }
     }
 
     /// <summary>Refuses a change to a request that is done, closed or cancelled.</summary>

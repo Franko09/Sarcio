@@ -8,6 +8,7 @@ const valid: WorkRequestValues = {
   priority: 'High',
   description: '',
   reportedById: 'dana-id',
+  technicianId: '',
 };
 
 describe('validateDetails', () => {

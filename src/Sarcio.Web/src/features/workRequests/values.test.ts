@@ -19,6 +19,11 @@ describe('valuesOf', () => {
       priority: 'High',
       description: '',
       reportedById: 'dana-id',
+      technicianId: '',
     });
+  });
+
+  it('should fill in the technician when the request is assigned', () => {
+    expect(valuesOf({ ...request, assignedTo: { id: 'kevin-id', name: 'Kevin Bouchard' } }).technicianId).toBe('kevin-id');
   });
 });

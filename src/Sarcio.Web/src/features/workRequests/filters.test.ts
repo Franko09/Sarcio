@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assetsOf, createRequestPredicate, defaultFilters, reportersOf } from './filters';
+import { assetsOf, assigneesOf, createRequestPredicate, defaultFilters, reportersOf } from './filters';
 import type { RequestFilters } from './filters';
 import type { WorkRequest } from './types';
 
@@ -18,6 +18,7 @@ function request(overrides: Partial<WorkRequest> = {}): WorkRequest {
     dueAt: '2026-12-27T08:15:00Z',
     isOverdue: false,
     isEditable: true,
+    canAssign: true,
     canCancel: true,
     cancelledAt: null,
     cancellationReason: null,
@@ -98,6 +99,36 @@ describe('createRequestPredicate with a reporter', () => {
 
   it('should show everyone\'s requests when no reporter is chosen', () => {
     expect(shows({ reportedById: '' }, { reportedBy: { id: 'luc-id', name: 'Luc Pelletier' } })).toBe(true);
+  });
+});
+
+describe('createRequestPredicate with a technician', () => {
+  const kevin = { id: 'kevin-id', name: 'Kevin Bouchard' };
+
+  it('should show only that technician\'s requests when one is chosen', () => {
+    expect(shows({ assignedToId: 'kevin-id' }, { assignedTo: kevin })).toBe(true);
+    expect(shows({ assignedToId: 'kevin-id' }, { assignedTo: { id: 'julie-id', name: 'Julie Gagnon' } })).toBe(false);
+  });
+
+  it('should hide unassigned requests when a technician is chosen', () => {
+    expect(shows({ assignedToId: 'kevin-id' }, { assignedTo: null })).toBe(false);
+  });
+
+  it('should show every request when no technician is chosen', () => {
+    expect(shows({ assignedToId: '' }, { assignedTo: null })).toBe(true);
+  });
+});
+
+describe('assigneesOf', () => {
+  it('should list each technician once, by name, leaving out unassigned requests', () => {
+    const kevin = { id: 'kevin-id', name: 'Kevin Bouchard' };
+    const julie = { id: 'julie-id', name: 'Julie Gagnon' };
+    const requests = [request({ assignedTo: kevin }), request({ assignedTo: null }), request({ assignedTo: julie }), request({ assignedTo: { ...kevin } })];
+    expect(assigneesOf(requests)).toEqual([julie, kevin]);
+  });
+
+  it('should list nothing when no request is assigned', () => {
+    expect(assigneesOf([request()])).toEqual([]);
   });
 });
 

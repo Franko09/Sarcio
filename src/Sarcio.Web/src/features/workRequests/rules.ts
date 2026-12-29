@@ -18,7 +18,7 @@ export function validateDetails(details: WorkRequestDetails): FieldErrors {
   });
 }
 
-/** Checks a new request: its details, and who reported it. */
+/** Checks the request form, new or edited: its details, and who reported it. */
 export function validateRequest(request: WorkRequestValues): FieldErrors {
   return {
     ...validateDetails(request),

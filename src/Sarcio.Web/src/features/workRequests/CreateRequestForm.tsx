@@ -18,7 +18,7 @@ export default function CreateRequestForm({ titleId, onClose, onCreated }: Creat
       <DrawerHeader overline="New request" title="Report a broken machine" titleId={titleId} onClose={onClose} />
       <RequestForm
         initialValues={emptyRequestValues}
-        showReporter
+        mode="create"
         submitLabel="Report request"
         onSubmit={createRequest}
         onSaved={onCreated}

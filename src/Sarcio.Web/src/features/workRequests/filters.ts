@@ -16,6 +16,8 @@ export interface RequestFilters {
   assetTag: string;
   /** Only the requests this user reported, by user id; '' for all. */
   reportedById: string;
+  /** Only the requests assigned to this technician, by user id; '' for all. */
+  assignedToId: string;
 }
 
 /** The default view: every request except Closed and Cancelled ones. */
@@ -26,6 +28,7 @@ export const defaultFilters: RequestFilters = {
   overdueOnly: false,
   assetTag: '',
   reportedById: '',
+  assignedToId: '',
 };
 
 /** One test for the given filters: a request is shown when it passes every filter. */
@@ -36,6 +39,7 @@ export function createRequestPredicate(filters: RequestFilters): Predicate<WorkR
     (request) => !filters.overdueOnly || request.isOverdue,
     (request) => !filters.assetTag || request.asset.assetTag === filters.assetTag,
     (request) => !filters.reportedById || request.reportedBy.id === filters.reportedById,
+    (request) => !filters.assignedToId || request.assignedTo?.id === filters.assignedToId,
     matchesSearch(filters.search, (request) => [
       request.number,
       request.title,
@@ -55,6 +59,16 @@ export function assetsOf(requests: readonly WorkRequest[]): RequestAsset[] {
 
 /** The people who reported the requests, each once, by name: the choices for the "reported by" filter. */
 export function reportersOf(requests: readonly WorkRequest[]): RequestUser[] {
-  const byId = new Map(requests.map((request) => [request.reportedBy.id, request.reportedBy]));
+  return peopleOf(requests.map((request) => request.reportedBy));
+}
+
+/** The technicians the requests are assigned to, each once, by name: the choices for the "assigned to" filter. */
+export function assigneesOf(requests: readonly WorkRequest[]): RequestUser[] {
+  return peopleOf(requests.flatMap((request) => (request.assignedTo ? [request.assignedTo] : [])));
+}
+
+/** Each person once, by id, sorted by name. */
+function peopleOf(people: readonly RequestUser[]): RequestUser[] {
+  const byId = new Map(people.map((person) => [person.id, person]));
   return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
 }

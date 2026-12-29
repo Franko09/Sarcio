@@ -20,6 +20,8 @@ interface RequestFilterBarProps {
   assets: readonly RequestAsset[];
   /** The people to filter by: who reported the loaded requests. */
   reporters: readonly RequestUser[];
+  /** The technicians to filter by: who the loaded requests are assigned to. */
+  assignees: readonly RequestUser[];
   onChange: (change: Partial<RequestFilters>) => void;
   onClear: () => void;
   /** Whether the filters differ from the default view. */
@@ -27,7 +29,7 @@ interface RequestFilterBarProps {
 }
 
 /** Search box and filters above the request list. */
-export default function RequestFilterBar({ filters, assets, reporters, onChange, onClear, canClear }: RequestFilterBarProps) {
+export default function RequestFilterBar({ filters, assets, reporters, assignees, onChange, onClear, canClear }: RequestFilterBarProps) {
   return (
     <FilterBar onClear={onClear} canClear={canClear}>
       <SearchField
@@ -64,6 +66,16 @@ export default function RequestFilterBar({ filters, assets, reporters, onChange,
         options={reporters}
         value={filters.reportedById}
         onChange={(reportedById) => onChange({ reportedById })}
+        keyOf={(user) => user.id}
+        labelOf={(user) => user.name}
+        missing={(id) => ({ id, name: 'Someone without requests' })}
+        noOptionsText="No one matches."
+      />
+      <ChoiceFilter
+        label="Assigned to"
+        options={assignees}
+        value={filters.assignedToId}
+        onChange={(assignedToId) => onChange({ assignedToId })}
         keyOf={(user) => user.id}
         labelOf={(user) => user.name}
         missing={(id) => ({ id, name: 'Someone without requests' })}

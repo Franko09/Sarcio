@@ -36,17 +36,24 @@ public sealed class UpdateWorkRequest : IEndpoint
             return WorkRequestLookup.NotFound(number);
         }
 
-        await request.UpdateDetailsAsync(assets, body.Title, body.AssetTag, body.Description, priority, cancellationToken);
+        await request.UpdateDetailsAsync(
+            assets, users, body.Title, body.AssetTag, body.Description, priority, body.ReportedById, body.TechnicianId,
+            cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return TypedResults.Ok(await WorkRequestResponse.FromAsync(request, assets, users, clock.GetUtcNow(), cancellationToken));
     }
 
-    /// <summary>The new details, and the version they were edited from.</summary>
+    /// <summary>
+    /// The new details, and the version they were edited from. <c>ReportedById</c> corrects who reported it
+    /// and <c>TechnicianId</c> gives it to a technician; either left out stays as it is.
+    /// </summary>
     public sealed record Body(
         string? Title,
         string? AssetTag,
         string? Description,
         Priority? Priority,
+        Guid? ReportedById,
+        Guid? TechnicianId,
         byte[]? Version) : IVersionedBody;
 }
