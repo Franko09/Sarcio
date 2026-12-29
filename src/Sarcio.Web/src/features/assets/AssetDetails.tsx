@@ -4,14 +4,12 @@ import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import Divider from '@mui/material/Divider';
-import Link from '@mui/material/Link';
 import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
 import ArchiveOutlined from '@mui/icons-material/ArchiveOutlined';
 import DeleteOutlineRounded from '@mui/icons-material/DeleteOutlineRounded';
 import EditRounded from '@mui/icons-material/EditRounded';
 import UnarchiveOutlined from '@mui/icons-material/UnarchiveOutlined';
-import { Link as RouterLink } from 'react-router';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import { DetailItem, DetailList } from '../../components/DetailList';
 import DetailText from '../../components/DetailText';
@@ -22,13 +20,13 @@ import { isNotFound } from '../../lib/api';
 import { formatDate, formatFullDateTime } from '../../lib/dates';
 import type { AsyncState } from '../../lib/useAsync';
 import { requestsOfAssetUrl } from '../workRequests/filterParams';
+import RequestCountsText from '../workRequests/RequestCountsText';
 import { assetActions } from './actions';
 import type { AssetAction, AssetChange } from './actions';
 import { deleteAsset, reactivateAsset, retireAsset, updateAsset } from './api';
 import { assetStatusAppearance } from './assetAppearance';
 import AssetForm from './AssetForm';
 import CategoryLabel from './CategoryLabel';
-import { describeRequestCounts } from './requestCounts';
 import type { Asset } from './types';
 import { useAsset } from './useAssets';
 import { valuesOf } from './values';
@@ -209,15 +207,7 @@ function AssetFields({ asset }: { asset: Asset }) {
         <DetailItem label="Model">{asset.model}</DetailItem>
         <DetailItem label="Serial no.">{asset.serialNumber}</DetailItem>
         <DetailItem label="Requests">
-          {describeRequestCounts(asset.requests)}
-          {asset.requests.total > 0 && (
-            <>
-              {' · '}
-              <Link component={RouterLink} to={requestsOfAssetUrl(asset.assetTag)}>
-                View requests
-              </Link>
-            </>
-          )}
+          <RequestCountsText counts={asset.requests} listUrl={requestsOfAssetUrl(asset.assetTag)} />
         </DetailItem>
         {retiredAt && <DetailItem label="Retired">{formatFullDateTime(retiredAt)}</DetailItem>}
       </DetailList>

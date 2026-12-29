@@ -6,7 +6,7 @@ export const emptyRequestValues: WorkRequestValues = {
   assetTag: '',
   priority: 'Normal',
   description: '',
-  reportedBy: '',
+  reportedById: '',
 };
 
 /** The request form when editing: the saved values, with blank text for a missing description. */
@@ -16,6 +16,6 @@ export function valuesOf(request: WorkRequest): WorkRequestValues {
     assetTag: request.asset.assetTag,
     priority: request.priority,
     description: request.description ?? '',
-    reportedBy: request.reportedBy,
+    reportedById: request.reportedBy.id,
   };
 }

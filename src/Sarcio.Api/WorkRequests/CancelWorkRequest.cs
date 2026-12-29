@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Sarcio.Api.Endpoints;
 using Sarcio.Domain.Assets;
 using Sarcio.Domain.Common;
+using Sarcio.Domain.Users;
 using Sarcio.Domain.WorkRequests;
 
 namespace Sarcio.Api.WorkRequests;
@@ -20,6 +21,7 @@ public sealed class CancelWorkRequest : IEndpoint
         Body body,
         IWorkRequestRepository repository,
         IAssetRepository assets,
+        IUserRepository users,
         IUnitOfWork unitOfWork,
         TimeProvider clock,
         CancellationToken cancellationToken)
@@ -33,7 +35,7 @@ public sealed class CancelWorkRequest : IEndpoint
         request.Cancel(body.Reason, now);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return TypedResults.Ok(await WorkRequestResponse.FromAsync(request, assets, now, cancellationToken));
+        return TypedResults.Ok(await WorkRequestResponse.FromAsync(request, assets, users, now, cancellationToken));
     }
 
     /// <summary>Why no repair is needed (required), and the version the user saw when deciding to cancel.</summary>

@@ -7,7 +7,7 @@ namespace Sarcio.Domain.Users;
 /// A person who uses the shop floor: an operator who reports breakdowns, a technician who repairs them,
 /// or a supervisor. Identified by an id, since names aren't unique.
 /// </summary>
-/// <remarks>Deactivating users comes in a later story.</remarks>
+/// <remarks>Reactivating and deleting users come in a later story.</remarks>
 public sealed partial class User
 {
     public const int NameMaxLength = 100;
@@ -123,6 +123,21 @@ public sealed partial class User
         Email = details.Email;
         Phone = details.Phone;
         Team = details.Team;
+    }
+
+    /// <summary>
+    /// Marks the user as gone: they stay on the requests they reported or worked on, but can't be chosen
+    /// for new ones.
+    /// </summary>
+    /// <exception cref="ConflictException">The user is already deactivated.</exception>
+    public void Deactivate(DateTimeOffset now)
+    {
+        if (Status == UserStatus.Deactivated)
+        {
+            throw new ConflictException("User can't be deactivated", $"{Name} is already deactivated.");
+        }
+
+        DeactivatedAt = now;
     }
 
     /// <exception cref="DomainValidationException">A value breaks a rule.</exception>

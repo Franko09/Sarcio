@@ -4,8 +4,15 @@ import { defaultFilters } from './filters';
 import type { RequestFilters } from './filters';
 import { priorities, statuses } from './types';
 
-// Query string names, e.g. ?q=press&status=Reported,Assigned&priority=High&overdue=1&asset=PRS-03
-const keys = { search: 'q', statuses: 'status', priorities: 'priority', overdueOnly: 'overdue', assetTag: 'asset' } as const;
+// Query string names, e.g. ?q=press&status=Reported,Assigned&priority=High&overdue=1&asset=PRS-03&reportedBy=<user id>
+const keys = {
+  search: 'q',
+  statuses: 'status',
+  priorities: 'priority',
+  overdueOnly: 'overdue',
+  assetTag: 'asset',
+  reportedById: 'reportedBy',
+} as const;
 
 /** The request list filters in the query string. Anything missing takes its default. */
 export const requestFilterParams: FilterParams<RequestFilters> = {
@@ -16,6 +23,8 @@ export const requestFilterParams: FilterParams<RequestFilters> = {
     overdueOnly: params.get(keys.overdueOnly) === '1',
     // Tags are stored in upper case; a typed link may not be.
     assetTag: params.get(keys.assetTag)?.trim().toUpperCase() ?? defaultFilters.assetTag,
+    // Ids are compared as the API writes them, in lower case.
+    reportedById: params.get(keys.reportedById)?.trim().toLowerCase() ?? defaultFilters.reportedById,
   }),
   write: (filters) => {
     const params = new URLSearchParams();
@@ -24,11 +33,21 @@ export const requestFilterParams: FilterParams<RequestFilters> = {
     if (!sameMembers(filters.priorities, defaultFilters.priorities)) params.set(keys.priorities, filters.priorities.join(','));
     if (filters.overdueOnly) params.set(keys.overdueOnly, '1');
     if (filters.assetTag) params.set(keys.assetTag, filters.assetTag);
+    if (filters.reportedById) params.set(keys.reportedById, filters.reportedById);
     return params;
   },
 };
 
 /** The request list showing every request of one piece of equipment, whatever its status. */
 export function requestsOfAssetUrl(assetTag: string): string {
-  return `/requests?${requestFilterParams.write({ ...defaultFilters, statuses: [...statuses], assetTag })}`;
+  return allRequestsUrl({ assetTag });
+}
+
+/** The request list showing every request one user reported, whatever its status. */
+export function requestsReportedByUrl(userId: string): string {
+  return allRequestsUrl({ reportedById: userId });
+}
+
+function allRequestsUrl(filters: Partial<RequestFilters>): string {
+  return `/requests?${requestFilterParams.write({ ...defaultFilters, statuses: [...statuses], ...filters })}`;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { requestFilterParams, requestsOfAssetUrl } from './filterParams';
+import { requestFilterParams, requestsOfAssetUrl, requestsReportedByUrl } from './filterParams';
 import { defaultFilters } from './filters';
 import { statuses } from './types';
 
@@ -12,13 +12,18 @@ describe('requestFilterParams.read', () => {
   });
 
   it('should read every filter when all are in the query string', () => {
-    expect(read('q=press&status=Reported,Assigned&priority=High&overdue=1&asset=PRS-03')).toEqual({
+    expect(read('q=press&status=Reported,Assigned&priority=High&overdue=1&asset=PRS-03&reportedBy=dana-id')).toEqual({
       search: 'press',
       statuses: ['Reported', 'Assigned'],
       priorities: ['High'],
       overdueOnly: true,
       assetTag: 'PRS-03',
+      reportedById: 'dana-id',
     });
+  });
+
+  it('should read the reporter in lower case when a typed link uses upper case', () => {
+    expect(read('reportedBy=%20EBDA4800-4850%20').reportedById).toEqual('ebda4800-4850');
   });
 
   it('should ignore unknown values and keep the usual order when lists are messy', () => {
@@ -50,12 +55,33 @@ describe('requestFilterParams.write', () => {
   });
 
   it('should write each filter when it differs from the default', () => {
-    const params = write({ search: 'press', statuses: ['Closed'], priorities: [], overdueOnly: true, assetTag: 'PRS-03' });
-    expect(Object.fromEntries(params)).toEqual({ q: 'press', status: 'Closed', priority: '', overdue: '1', asset: 'PRS-03' });
+    const params = write({
+      search: 'press',
+      statuses: ['Closed'],
+      priorities: [],
+      overdueOnly: true,
+      assetTag: 'PRS-03',
+      reportedById: 'dana-id',
+    });
+    expect(Object.fromEntries(params)).toEqual({
+      q: 'press',
+      status: 'Closed',
+      priority: '',
+      overdue: '1',
+      asset: 'PRS-03',
+      reportedBy: 'dana-id',
+    });
   });
 
   it('should read back the same filters when given what it wrote', () => {
-    const filters = { search: 'oil, leak', statuses: ['Done' as const], priorities: ['Low' as const], overdueOnly: true, assetTag: 'OVN-01' };
+    const filters = {
+      search: 'oil, leak',
+      statuses: ['Done' as const],
+      priorities: ['Low' as const],
+      overdueOnly: true,
+      assetTag: 'OVN-01',
+      reportedById: 'dana-id',
+    };
     expect(requestFilterParams.read(write(filters))).toEqual(filters);
   });
 });
@@ -65,5 +91,13 @@ describe('requestsOfAssetUrl', () => {
     const url = new URL(requestsOfAssetUrl('PRS-03'), 'http://localhost');
     expect(url.pathname).toBe('/requests');
     expect(requestFilterParams.read(url.searchParams)).toEqual({ ...defaultFilters, statuses: [...statuses], assetTag: 'PRS-03' });
+  });
+});
+
+describe('requestsReportedByUrl', () => {
+  it('should link to every request the user reported, whatever its status, when given an id', () => {
+    const url = new URL(requestsReportedByUrl('dana-id'), 'http://localhost');
+    expect(url.pathname).toBe('/requests');
+    expect(requestFilterParams.read(url.searchParams)).toEqual({ ...defaultFilters, statuses: [...statuses], reportedById: 'dana-id' });
   });
 });

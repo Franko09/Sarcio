@@ -5,7 +5,6 @@ import type { WorkRequestValues, WorkRequestDetails } from './types';
 /** Length limits for a request's text. Keep in step with the constants in WorkRequest.cs. */
 export const requestLimits = {
   title: 120,
-  personName: 100,
   description: 2000,
   cancellationReason: 500,
 } as const;
@@ -23,7 +22,7 @@ export function validateDetails(details: WorkRequestDetails): FieldErrors {
 export function validateRequest(request: WorkRequestValues): FieldErrors {
   return {
     ...validateDetails(request),
-    ...withoutPasses({ reportedBy: required(request.reportedBy, requestLimits.personName, 'Reported by') }),
+    ...withoutPasses({ reportedById: request.reportedById ? undefined : 'Choose who reported it.' }),
   };
 }
 

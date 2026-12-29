@@ -12,14 +12,10 @@ export const assetCategories = [
 ] as const;
 export type AssetCategory = (typeof assetCategories)[number];
 
+import type { RequestCounts } from '../workRequests/types';
+
 export const assetStatuses = ['Active', 'Retired'] as const;
 export type AssetStatus = (typeof assetStatuses)[number];
-
-/** How many requests a piece of equipment has: still open, and in total. Matches the API's RequestCounts. */
-export interface RequestCounts {
-  open: number;
-  total: number;
-}
 
 /**
  * A machine or other piece of shop equipment. People call these "equipment"; in code they are

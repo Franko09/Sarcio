@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Sarcio.Api.Endpoints;
 using Sarcio.Domain.Common;
 using Sarcio.Domain.Users;
+using Sarcio.Domain.WorkRequests;
 
 namespace Sarcio.Api.Users;
 
@@ -26,7 +27,7 @@ public sealed class CreateUser : IEndpoint
         repository.Add(user);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return TypedResults.CreatedAtRoute(UserResponse.From(user), GetUser.RouteName, new { id = user.Id });
+        return TypedResults.CreatedAtRoute(UserResponse.From(user, RequestCounts.None), GetUser.RouteName, new { id = user.Id });
     }
 
     /// <summary>The new user. Values are nullable so a missing field is reported by the domain rules.</summary>

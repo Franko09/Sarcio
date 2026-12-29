@@ -8,7 +8,7 @@ const request = {
   asset: { assetTag: 'PRS-03', name: 'Press 3' },
   description: null,
   priority: 'High',
-  reportedBy: 'Dana',
+  reportedBy: { id: 'dana-id', name: 'Dana Roy' },
 } as WorkRequest;
 
 describe('valuesOf', () => {
@@ -18,7 +18,7 @@ describe('valuesOf', () => {
       assetTag: 'PRS-03',
       priority: 'High',
       description: '',
-      reportedBy: 'Dana',
+      reportedById: 'dana-id',
     });
   });
 });

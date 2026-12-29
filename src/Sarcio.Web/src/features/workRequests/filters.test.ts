@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assetsOf, createRequestPredicate, defaultFilters } from './filters';
+import { assetsOf, createRequestPredicate, defaultFilters, reportersOf } from './filters';
 import type { RequestFilters } from './filters';
 import type { WorkRequest } from './types';
 
@@ -12,7 +12,7 @@ function request(overrides: Partial<WorkRequest> = {}): WorkRequest {
     description: null,
     priority: 'Normal',
     status: 'Reported',
-    reportedBy: 'Dana',
+    reportedBy: { id: 'dana-id', name: 'Dana Roy' },
     assignedTo: null,
     reportedAt: '2026-12-24T08:15:00Z',
     dueAt: '2026-12-27T08:15:00Z',
@@ -53,6 +53,7 @@ describe('createRequestPredicate', () => {
     ['title', 'LEAK'],
     ['asset name', 'press 3'],
     ['asset tag', 'prs-03'],
+    ['reporter\'s name', 'dana'],
   ])('should match when the search is found in the %s, ignoring case', (_, search) => {
     expect(shows({ search })).toBe(true);
   });
@@ -65,8 +66,12 @@ describe('createRequestPredicate', () => {
     expect(shows({ search: '   ' })).toBe(true);
   });
 
+  it('should match when the search is found in the technician\'s name', () => {
+    expect(shows({ search: 'julie' }, { assignedTo: { id: 'julie-id', name: 'Julie Gagnon' } })).toBe(true);
+  });
+
   it('should not match when the search is only in other fields', () => {
-    expect(shows({ search: 'dana' })).toBe(false);
+    expect(shows({ search: 'oil pooling' }, { description: 'Oil pooling under the ram' })).toBe(false);
   });
 
   it('should hide the request when any filter fails', () => {
@@ -82,6 +87,34 @@ describe('createRequestPredicate with an asset', () => {
 
   it('should show every equipment\'s requests when no asset tag is chosen', () => {
     expect(shows({ assetTag: '' }, { asset: { assetTag: 'OVN-01', name: 'Oven 1' } })).toBe(true);
+  });
+});
+
+describe('createRequestPredicate with a reporter', () => {
+  it('should show only that user\'s requests when a reporter is chosen', () => {
+    expect(shows({ reportedById: 'dana-id' })).toBe(true);
+    expect(shows({ reportedById: 'luc-id' })).toBe(false);
+  });
+
+  it('should show everyone\'s requests when no reporter is chosen', () => {
+    expect(shows({ reportedById: '' }, { reportedBy: { id: 'luc-id', name: 'Luc Pelletier' } })).toBe(true);
+  });
+});
+
+describe('reportersOf', () => {
+  it('should list each reporter once, by name, when several requests share one', () => {
+    const dana = { id: 'dana-id', name: 'Dana Roy' };
+    const ana = { id: 'ana-id', name: 'Ana Côté' };
+    const requests = [request({ reportedBy: dana }), request({ reportedBy: ana }), request({ reportedBy: { ...dana } })];
+    expect(reportersOf(requests)).toEqual([ana, dana]);
+  });
+
+  it('should keep two people apart when they share a name', () => {
+    const requests = [
+      request({ reportedBy: { id: 'a', name: 'Marc Tremblay' } }),
+      request({ reportedBy: { id: 'b', name: 'Marc Tremblay' } }),
+    ];
+    expect(reportersOf(requests).map((user) => user.id)).toEqual(['a', 'b']);
   });
 });
 

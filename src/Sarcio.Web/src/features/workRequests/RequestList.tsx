@@ -7,7 +7,7 @@ import AssigneeText, { unassignedLabel } from './AssigneeText';
 import DateTimeCell from '../../components/DateTimeCell';
 import { priorityAppearance, statusAppearance } from './requestAppearance';
 import { priorities, statuses } from './types';
-import type { Priority, RequestAsset, WorkRequest, WorkRequestStatus } from './types';
+import type { Priority, RequestAsset, RequestUser, WorkRequest, WorkRequestStatus } from './types';
 
 function dateTimeColumn(
   field: 'reportedAt' | 'dueAt',
@@ -47,12 +47,20 @@ const columns: GridColDef<WorkRequest>[] = [
   },
   chipColumn<WorkRequest, Priority>('priority', 'Priority', 100, priorityAppearance, priorities),
   chipColumn<WorkRequest, WorkRequestStatus>('status', 'Status', 150, statusAppearance, statuses),
-  { field: 'reportedBy', headerName: 'Reported by', flex: 1, minWidth: 100 },
+  // Sorted and searched by name.
+  {
+    field: 'reportedBy',
+    headerName: 'Reported by',
+    flex: 1,
+    minWidth: 100,
+    valueGetter: (value: RequestUser) => value.name,
+  },
   {
     field: 'assignedTo',
     headerName: 'Assigned to',
     flex: 1,
     minWidth: 100,
+    valueGetter: (value: RequestUser | null) => value?.name ?? null,
     valueFormatter: (value: string | null) => value ?? unassignedLabel,
     renderCell: ({ value }: GridRenderCellParams<WorkRequest, string | null>) => (
       <AssigneeText name={value ?? null} />

@@ -2,6 +2,8 @@ using Sarcio.Domain.Assets;
 using Sarcio.Domain.Common;
 using Sarcio.Domain.Tests.Assets;
 using Sarcio.Domain.Tests.Common;
+using Sarcio.Domain.Tests.Users;
+using Sarcio.Domain.Users;
 using Sarcio.Domain.WorkRequests;
 
 namespace Sarcio.Domain.Tests.WorkRequests;
@@ -12,7 +14,23 @@ public sealed class WorkRequestTests
 
     private static WorkRequest Create(
         WorkRequestStatus status = WorkRequestStatus.Reported, Priority priority = Priority.Normal, Asset? asset = null) =>
-        new(new WorkRequestNumber(1042), "Press 3 leaking oil", asset ?? Assets().Get("PRS-03"), null, priority, status, "Dana", null, ReportedAt);
+        new(new WorkRequestNumber(1042), "Press 3 leaking oil", asset ?? Assets().Get("PRS-03"), null, priority, status, Dana, null, ReportedAt);
+
+    private static readonly User Dana = new("Dana Roy", UserRole.Operator, "dana@sarcio.example", null, null);
+
+    /// <summary>Dana Roy active; Old Timer deactivated.</summary>
+    private static FakeUserRepository Users()
+    {
+        var users = new FakeUserRepository();
+        users.Add(Dana);
+        var gone = new User("Old Timer", UserRole.Operator, null, null, null);
+        gone.Deactivate(ReportedAt.AddDays(-30));
+        users.Add(gone);
+        return users;
+    }
+
+    private static User OldTimer(FakeUserRepository users) =>
+        users.GetAllAsync().Result.Single(user => user.Name == "Old Timer");
 
     /// <summary>PRS-03 and PRS-04 in use, OVN-01 retired.</summary>
     private static FakeAssetRepository Assets()
@@ -24,7 +42,7 @@ public sealed class WorkRequestTests
 
     private static Task<WorkRequest> CreateAsync(
         FakeNumberGenerator numbers, string? assetTag = "PRS-03", string? title = "Title", Priority priority = Priority.Normal) =>
-        WorkRequest.CreateAsync(numbers, Assets(), title, assetTag, null, priority, "Dana", ReportedAt, TestContext.Current.CancellationToken);
+        WorkRequest.CreateAsync(numbers, Assets(), Users(), title, assetTag, null, priority, Dana.Id, ReportedAt, TestContext.Current.CancellationToken);
 
     [Fact]
     public async Task CreateAsync_ShouldCreateReportedRequestWithNextNumber_WhenValuesAreValid()
@@ -33,7 +51,7 @@ public sealed class WorkRequestTests
         var assets = Assets();
 
         var request = await WorkRequest.CreateAsync(
-            numbers, assets, "  Press 3 leaking oil ", " prs-03 ", "   ", Priority.High, " Dana ", ReportedAt,
+            numbers, assets, Users(), "  Press 3 leaking oil ", " prs-03 ", "   ", Priority.High, Dana.Id, ReportedAt,
             TestContext.Current.CancellationToken);
 
         Assert.Equal("WR-1001", request.Number.ToString());
@@ -41,8 +59,8 @@ public sealed class WorkRequestTests
         Assert.Equal("Press 3 leaking oil", request.Title);
         Assert.Equal(assets.Get("PRS-03").Id, request.AssetId);
         Assert.Null(request.Description);
-        Assert.Equal("Dana", request.ReportedBy);
-        Assert.Null(request.AssignedTo);
+        Assert.Equal(Dana.Id, request.ReportedById);
+        Assert.Null(request.AssignedToId);
         Assert.Equal(ReportedAt, request.ReportedAt);
         Assert.Equal(ReportedAt.AddDays(1), request.DueAt);
         Assert.True(request.IsEditable);
@@ -55,10 +73,10 @@ public sealed class WorkRequestTests
         var numbers = new FakeNumberGenerator();
 
         await ValidationAssert.FailsAsync(
-            () => WorkRequest.CreateAsync(numbers, Assets(), " ", null, null, Priority.Normal, "", ReportedAt),
+            () => WorkRequest.CreateAsync(numbers, Assets(), Users(), " ", null, null, Priority.Normal, null, ReportedAt),
             ("title", "Title is required."),
             ("assetTag", "Choose an asset."),
-            ("reportedBy", "Reported by is required."));
+            ("reportedById", "Choose who reported it."));
         Assert.Equal(0, numbers.Taken);
     }
 
@@ -71,15 +89,15 @@ public sealed class WorkRequestTests
             () => WorkRequest.CreateAsync(
                 numbers,
                 Assets(),
+                Users(),
                 new string('t', WorkRequest.TitleMaxLength + 1),
                 "PRS-03",
                 new string('d', WorkRequest.DescriptionMaxLength + 1),
                 Priority.Normal,
-                new string('r', WorkRequest.PersonNameMaxLength + 1),
+                Dana.Id,
                 ReportedAt),
             ("title", "Title can't be longer than 120 characters."),
-            ("description", "Description can't be longer than 2000 characters."),
-            ("reportedBy", "Reported by can't be longer than 100 characters."));
+            ("description", "Description can't be longer than 2000 characters."));
     }
 
     [Fact]
@@ -88,16 +106,44 @@ public sealed class WorkRequestTests
         var request = await WorkRequest.CreateAsync(
             new FakeNumberGenerator(),
             Assets(),
+            Users(),
             new string('t', WorkRequest.TitleMaxLength),
             "PRS-03",
             new string('d', WorkRequest.DescriptionMaxLength),
             Priority.Normal,
-            new string('r', WorkRequest.PersonNameMaxLength),
+            Dana.Id,
             ReportedAt,
             TestContext.Current.CancellationToken);
 
         Assert.Equal(WorkRequest.TitleMaxLength, request.Title.Length);
     }
+
+    [Fact]
+    public async Task CreateAsync_ShouldRefuseReporterWithoutTakingNumber_WhenUserIsUnknown()
+    {
+        var numbers = new FakeNumberGenerator();
+
+        await ValidationAssert.FailsAsync(
+            () => WorkRequest.CreateAsync(numbers, Assets(), Users(), "Title", "PRS-03", null, Priority.Normal, Guid.NewGuid(), ReportedAt),
+            ("reportedById", "There is no such user. Choose someone in the list."));
+        Assert.Equal(0, numbers.Taken);
+    }
+
+    [Fact]
+    public Task CreateAsync_ShouldRefuseReporter_WhenUserIsDeactivated()
+    {
+        var users = Users();
+
+        return ValidationAssert.FailsAsync(
+            () => WorkRequest.CreateAsync(new FakeNumberGenerator(), Assets(), users, "Title", "PRS-03", null, Priority.Normal, OldTimer(users).Id, ReportedAt),
+            ("reportedById", "Old Timer is deactivated. Choose an active user."));
+    }
+
+    [Fact]
+    public Task CreateAsync_ShouldRefuseReporter_WhenIdIsEmpty() =>
+        ValidationAssert.FailsAsync(
+            () => WorkRequest.CreateAsync(new FakeNumberGenerator(), Assets(), Users(), "Title", "PRS-03", null, Priority.Normal, Guid.Empty, ReportedAt),
+            ("reportedById", "Choose who reported it."));
 
     [Fact]
     public async Task CreateAsync_ShouldRefuse_WhenPriorityIsNotDefined()

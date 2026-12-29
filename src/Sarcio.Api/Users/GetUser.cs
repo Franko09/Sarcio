@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Sarcio.Api.Endpoints;
 using Sarcio.Domain.Users;
+using Sarcio.Domain.WorkRequests;
 
 namespace Sarcio.Api.Users;
 
@@ -15,12 +16,13 @@ public sealed class GetUser : IEndpoint
     private static async Task<Results<Ok<UserResponse>, ProblemHttpResult>> HandleAsync(
         string id,
         IUserRepository repository,
+        IWorkRequestRepository requests,
         CancellationToken cancellationToken)
     {
         // The id is read as text, not a typed route value, so a malformed one is a 404 like an unknown one.
         if (Guid.TryParse(id, out var parsed) && await repository.FindByIdAsync(parsed, cancellationToken) is { } user)
         {
-            return TypedResults.Ok(UserResponse.From(user));
+            return TypedResults.Ok(await UserResponse.FromAsync(user, requests, cancellationToken));
         }
 
         return UserLookup.NotFound(id);

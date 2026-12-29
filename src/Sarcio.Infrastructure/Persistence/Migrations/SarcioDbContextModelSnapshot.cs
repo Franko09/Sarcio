@@ -135,9 +135,8 @@ namespace Sarcio.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("AssetId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<string>("AssignedTo")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                    b.Property<Guid?>("AssignedToId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("CancellationReason")
                         .HasMaxLength(500)
@@ -164,10 +163,8 @@ namespace Sarcio.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("ReportedAt")
                         .HasColumnType("datetimeoffset");
 
-                    b.Property<string>("ReportedBy")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                    b.Property<Guid>("ReportedById")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -189,8 +186,12 @@ namespace Sarcio.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("AssetId");
 
+                    b.HasIndex("AssignedToId");
+
                     b.HasIndex("Number")
                         .IsUnique();
+
+                    b.HasIndex("ReportedById");
 
                     b.ToTable("WorkRequests");
                 });
@@ -200,6 +201,17 @@ namespace Sarcio.Infrastructure.Persistence.Migrations
                     b.HasOne("Sarcio.Domain.Assets.Asset", null)
                         .WithMany()
                         .HasForeignKey("AssetId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Sarcio.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("AssignedToId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Sarcio.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("ReportedById")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

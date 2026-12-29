@@ -1,7 +1,6 @@
-import Autocomplete from '@mui/material/Autocomplete';
-import TextField from '@mui/material/TextField';
 import ToggleButton from '@mui/material/ToggleButton';
 import WarningAmberRounded from '@mui/icons-material/WarningAmberRounded';
+import ChoiceFilter from '../../components/ChoiceFilter';
 import FilterBar from '../../components/FilterBar';
 import MultiSelectFilter from '../../components/MultiSelectFilter';
 import SearchField from '../../components/SearchField';
@@ -9,7 +8,7 @@ import { assetLabel } from '../assets/assetAppearance';
 import type { RequestFilters } from './filters';
 import { priorityAppearance, statusAppearance } from './requestAppearance';
 import { prioritiesByUrgency, statuses } from './types';
-import type { RequestAsset } from './types';
+import type { RequestAsset, RequestUser } from './types';
 
 const statusOptions = statuses.map((value) => ({ value, label: statusAppearance[value].label }));
 // Most urgent first, the way a supervisor reads it.
@@ -19,6 +18,8 @@ interface RequestFilterBarProps {
   filters: RequestFilters;
   /** The equipment to filter by: what the loaded requests are about. */
   assets: readonly RequestAsset[];
+  /** The people to filter by: who reported the loaded requests. */
+  reporters: readonly RequestUser[];
   onChange: (change: Partial<RequestFilters>) => void;
   onClear: () => void;
   /** Whether the filters differ from the default view. */
@@ -26,19 +27,13 @@ interface RequestFilterBarProps {
 }
 
 /** Search box and filters above the request list. */
-export default function RequestFilterBar({ filters, assets, onChange, onClear, canClear }: RequestFilterBarProps) {
-  // A link can name equipment without requests yet; keep it shown, by its tag.
-  const chosen = filters.assetTag
-    ? (assets.find((asset) => asset.assetTag === filters.assetTag) ?? { assetTag: filters.assetTag, name: '' })
-    : null;
-  const options = chosen && !assets.includes(chosen) ? [chosen, ...assets] : assets;
-
+export default function RequestFilterBar({ filters, assets, reporters, onChange, onClear, canClear }: RequestFilterBarProps) {
   return (
     <FilterBar onClear={onClear} canClear={canClear}>
       <SearchField
         value={filters.search}
         onChange={(search) => onChange({ search })}
-        placeholder="Search number, title or asset"
+        placeholder="Search number, title, asset or person"
         label="Search requests"
       />
       <MultiSelectFilter
@@ -53,32 +48,26 @@ export default function RequestFilterBar({ filters, assets, onChange, onClear, c
         selected={filters.priorities}
         onChange={(selected) => onChange({ priorities: selected })}
       />
-      <Autocomplete
-        size="small"
-        options={options}
-        value={chosen}
-        onChange={(_, asset) => onChange({ assetTag: asset?.assetTag ?? '' })}
-        getOptionLabel={assetLabel}
-        isOptionEqualToValue={(option, value) => option.assetTag === value.assetTag}
+      <ChoiceFilter
+        label="Asset"
+        options={assets}
+        value={filters.assetTag}
+        onChange={(assetTag) => onChange({ assetTag })}
+        keyOf={(asset) => asset.assetTag}
+        labelOf={assetLabel}
+        // A link can name equipment without requests yet; keep it shown, by its tag.
+        missing={(assetTag) => ({ assetTag, name: '' })}
         noOptionsText="No equipment matches."
-        sx={{
-          width: { sm: 220 },
-          // Match the other filters: plain buttons sized to the small field, and the label in normal text.
-          '& .MuiAutocomplete-popupIndicator, & .MuiAutocomplete-clearIndicator': {
-            width: 28,
-            height: 28,
-            border: 'none',
-            bgcolor: 'transparent',
-          },
-          '& input::placeholder': { color: 'text.primary', opacity: 1 },
-        }}
-        renderInput={(params) => (
-          <TextField
-            {...params}
-            placeholder="Asset: All"
-            slotProps={{ ...params.slotProps, htmlInput: { ...params.slotProps.htmlInput, 'aria-label': 'Asset' } }}
-          />
-        )}
+      />
+      <ChoiceFilter
+        label="Reported by"
+        options={reporters}
+        value={filters.reportedById}
+        onChange={(reportedById) => onChange({ reportedById })}
+        keyOf={(user) => user.id}
+        labelOf={(user) => user.name}
+        missing={(id) => ({ id, name: 'Someone without requests' })}
+        noOptionsText="No one matches."
       />
       <ToggleButton
         value="overdue"

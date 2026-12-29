@@ -26,30 +26,49 @@ internal sealed class WorkRequestRepository(SarcioDbContext db) : IWorkRequestRe
     }
 
     public async Task<IReadOnlyDictionary<Guid, RequestCounts>> CountByAssetAsync(CancellationToken cancellationToken = default) =>
-        await CountAsync(db.WorkRequests, cancellationToken);
+        await CountAsync(db.WorkRequests.Select(r => new StatusRow { Key = r.AssetId, Status = r.Status }), cancellationToken);
 
     public async Task<RequestCounts> CountForAssetAsync(Guid assetId, CancellationToken cancellationToken = default) =>
-        (await CountAsync(db.WorkRequests.Where(r => r.AssetId == assetId), cancellationToken))
-            .GetValueOrDefault(assetId, RequestCounts.None);
+        (await CountAsync(
+            db.WorkRequests.Where(r => r.AssetId == assetId).Select(r => new StatusRow { Key = r.AssetId, Status = r.Status }),
+            cancellationToken))
+        .GetValueOrDefault(assetId, RequestCounts.None);
+
+    public async Task<IReadOnlyDictionary<Guid, RequestCounts>> CountByReporterAsync(CancellationToken cancellationToken = default) =>
+        await CountAsync(db.WorkRequests.Select(r => new StatusRow { Key = r.ReportedById, Status = r.Status }), cancellationToken);
+
+    public async Task<RequestCounts> CountForReporterAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        (await CountAsync(
+            db.WorkRequests.Where(r => r.ReportedById == userId).Select(r => new StatusRow { Key = r.ReportedById, Status = r.Status }),
+            cancellationToken))
+        .GetValueOrDefault(userId, RequestCounts.None);
 
     public void Add(WorkRequest request) => db.WorkRequests.Add(request);
 
     /// <summary>
-    /// Counts by equipment and status in the database, then adds up the open ones here, so which
-    /// statuses are open stays defined once, in <see cref="WorkRequestStatusExtensions.IsOpen"/>.
+    /// Counts by key (equipment or reporter) and status in the database, then adds up the open ones here,
+    /// so which statuses are open stays defined once, in <see cref="WorkRequestStatusExtensions.IsOpen"/>.
     /// </summary>
     private static async Task<Dictionary<Guid, RequestCounts>> CountAsync(
-        IQueryable<WorkRequest> requests, CancellationToken cancellationToken)
+        IQueryable<StatusRow> requests, CancellationToken cancellationToken)
     {
         var rows = await requests
-            .GroupBy(r => new { r.AssetId, r.Status })
-            .Select(g => new { g.Key.AssetId, g.Key.Status, Count = g.Count() })
+            .GroupBy(r => new { r.Key, r.Status })
+            .Select(g => new { g.Key.Key, g.Key.Status, Count = g.Count() })
             .ToListAsync(cancellationToken);
 
         return rows
-            .GroupBy(row => row.AssetId)
+            .GroupBy(row => row.Key)
             .ToDictionary(
                 g => g.Key,
                 g => new RequestCounts(g.Where(row => row.Status.IsOpen()).Sum(row => row.Count), g.Sum(row => row.Count)));
+    }
+
+    /// <summary>A request reduced to what is counted: what it is grouped by, and its status.</summary>
+    private sealed class StatusRow
+    {
+        public Guid Key { get; init; }
+
+        public WorkRequestStatus Status { get; init; }
     }
 }

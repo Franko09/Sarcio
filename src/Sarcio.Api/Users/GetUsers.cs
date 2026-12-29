@@ -1,19 +1,22 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Sarcio.Api.Endpoints;
 using Sarcio.Domain.Users;
+using Sarcio.Domain.WorkRequests;
 
 namespace Sarcio.Api.Users;
 
-/// <summary>GET /api/users: every user, active and deactivated, by name.</summary>
+/// <summary>GET /api/users: every user, active and deactivated, by name, with how many requests they reported.</summary>
 public sealed class GetUsers : IEndpoint
 {
     public static void Map(IEndpointRouteBuilder group) => group.MapGet("/", HandleAsync);
 
     private static async Task<Ok<IEnumerable<UserResponse>>> HandleAsync(
         IUserRepository repository,
+        IWorkRequestRepository requests,
         CancellationToken cancellationToken)
     {
         var users = await repository.GetAllAsync(cancellationToken);
-        return TypedResults.Ok(users.Select(UserResponse.From));
+        var reported = await requests.CountByReporterAsync(cancellationToken);
+        return TypedResults.Ok(users.Select(user => UserResponse.From(user, reported.GetValueOrDefault(user.Id, RequestCounts.None))));
     }
 }

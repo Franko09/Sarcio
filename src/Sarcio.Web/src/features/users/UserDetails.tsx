@@ -14,6 +14,8 @@ import { isNotFound } from '../../lib/api';
 import { formatDate, formatFullDateTime } from '../../lib/dates';
 import type { AsyncState } from '../../lib/useAsync';
 import { updateUser } from './api';
+import { requestsReportedByUrl } from '../workRequests/filterParams';
+import RequestCountsText from '../workRequests/RequestCountsText';
 import type { User } from './types';
 import { roleAppearance, userStatusAppearance } from './userAppearance';
 import UserForm from './UserForm';
@@ -113,6 +115,9 @@ function UserFields({ user }: { user: User }) {
         <DetailItem label="Email">{user.email && <Link href={`mailto:${user.email}`}>{user.email}</Link>}</DetailItem>
         <DetailItem label="Phone">{user.phone}</DetailItem>
         <DetailItem label="Team">{user.team}</DetailItem>
+        <DetailItem label="Reported">
+          <RequestCountsText counts={user.reported} listUrl={requestsReportedByUrl(user.id)} />
+        </DetailItem>
         {deactivatedAt && <DetailItem label="Deactivated">{formatFullDateTime(deactivatedAt)}</DetailItem>}
       </DetailList>
     </>

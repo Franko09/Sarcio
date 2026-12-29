@@ -29,7 +29,8 @@ the project facts both need.
   errors); `ConflictException` → 409; `ConcurrencyConflictException` (code "concurrency"); a
   `rowversion` `Version` on each aggregate. All errors are Problem Details from `ErrorHandling/`.
 - Web: shared pieces in `components/` and `lib/` (free-text filters such as location or team: `lib/textFilters`,
-  `TextListFilter`; a text field suggesting recorded values: `SuggestingInput`); feature code in `features/<aggregate>/`; pages in `pages/`.
+  `TextListFilter`; a text field suggesting recorded values: `SuggestingInput`; a one-choice list filter: `ChoiceFilter`). Pickers live with their aggregate:
+  `assets/AssetPicker`, `users/UserPicker`; feature code in `features/<aggregate>/`; pages in `pages/`.
 - Build settings in `Directory.Build.props` (warnings are errors); package versions in
   `Directory.Packages.props`; LF line endings (`.gitattributes`).
 

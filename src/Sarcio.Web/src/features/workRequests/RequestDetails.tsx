@@ -19,13 +19,14 @@ import LoadErrorAlert from '../../components/LoadErrorAlert';
 import { isNotFound } from '../../lib/api';
 import { formatFullDateTime } from '../../lib/dates';
 import type { AsyncState } from '../../lib/useAsync';
+import { drawerPath } from '../../lib/useDrawerUrl';
 import { assetLabel } from '../assets/assetAppearance';
 import { updateRequest } from './api';
 import AssigneeText from './AssigneeText';
 import CancelRequestDialog from './CancelRequestDialog';
 import RequestForm from './RequestForm';
 import { overdueAppearance, priorityAppearance, statusAppearance } from './requestAppearance';
-import type { RequestChange, WorkRequest } from './types';
+import type { RequestChange, RequestUser, WorkRequest } from './types';
 import { useRequest } from './useRequests';
 import { valuesOf } from './values';
 
@@ -161,13 +162,15 @@ function RequestFields({ request }: { request: WorkRequest }) {
 
       <DetailList>
         <DetailItem label="Asset">
-          <Link component={RouterLink} to={`/equipment/${encodeURIComponent(request.asset.assetTag)}`}>
+          <Link component={RouterLink} to={drawerPath('/equipment', request.asset.assetTag)}>
             {assetLabel(request.asset)}
           </Link>
         </DetailItem>
-        <DetailItem label="Reported by">{request.reportedBy}</DetailItem>
+        <DetailItem label="Reported by">
+          <UserLink user={request.reportedBy} />
+        </DetailItem>
         <DetailItem label="Assigned to">
-          <AssigneeText name={request.assignedTo} />
+          {request.assignedTo ? <UserLink user={request.assignedTo} /> : <AssigneeText name={null} />}
         </DetailItem>
         <DetailItem label="Reported">{formatFullDateTime(new Date(request.reportedAt))}</DetailItem>
         <DetailItem label="Due">
@@ -180,5 +183,14 @@ function RequestFields({ request }: { request: WorkRequest }) {
         </DetailItem>
       </DetailList>
     </>
+  );
+}
+
+/** A person's name, linking to their user drawer. */
+function UserLink({ user }: { user: RequestUser }) {
+  return (
+    <Link component={RouterLink} to={drawerPath('/users', user.id)}>
+      {user.name}
+    </Link>
   );
 }

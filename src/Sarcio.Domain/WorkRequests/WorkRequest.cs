@@ -1,9 +1,13 @@
 using Sarcio.Domain.Assets;
 using Sarcio.Domain.Common;
+using Sarcio.Domain.Users;
 
 namespace Sarcio.Domain.WorkRequests;
 
-/// <summary>A maintenance request: a broken piece of equipment (an <see cref="Asset"/>) reported on the shop floor.</summary>
+/// <summary>
+/// A maintenance request: a broken piece of equipment (an <see cref="Asset"/>) reported on the shop floor
+/// by a <see cref="User"/>.
+/// </summary>
 /// <remarks>
 /// A new request is created with <see cref="CreateAsync"/>; its details change with <see cref="UpdateDetailsAsync"/>
 /// and it is called off with <see cref="Cancel"/>. Other status changes (assign, start, finish, close)
@@ -12,7 +16,6 @@ namespace Sarcio.Domain.WorkRequests;
 public sealed class WorkRequest
 {
     public const int TitleMaxLength = 120;
-    public const int PersonNameMaxLength = 100;
     public const int DescriptionMaxLength = 2000;
     public const int CancellationReasonMaxLength = 500;
 
@@ -28,16 +31,18 @@ public sealed class WorkRequest
         string? description,
         Priority priority,
         WorkRequestStatus status,
-        string reportedBy,
-        string? assignedTo,
+        User reportedBy,
+        User? assignedTo,
         DateTimeOffset reportedAt)
-        : this(number, ValidateOrThrow(title, asset, description, priority, status, reportedBy, assignedTo), reportedAt)
+        : this(number, ValidateOrThrow(title, asset, description, priority, status), reportedBy?.Id, assignedTo?.Id, reportedAt)
     {
     }
 
-    private WorkRequest(WorkRequestNumber number, ValidDetails details, DateTimeOffset reportedAt)
+    private WorkRequest(
+        WorkRequestNumber number, ValidDetails details, Guid? reportedById, Guid? assignedToId, DateTimeOffset reportedAt)
     {
         ArgumentNullException.ThrowIfNull(number);
+        ArgumentNullException.ThrowIfNull(reportedById);
 
         Id = Guid.NewGuid();
         Number = number;
@@ -46,8 +51,8 @@ public sealed class WorkRequest
         Description = details.Description;
         Priority = details.Priority;
         Status = details.Status;
-        ReportedBy = details.ReportedBy;
-        AssignedTo = details.AssignedTo;
+        ReportedById = reportedById.Value;
+        AssignedToId = assignedToId;
         ReportedAt = reportedAt;
         DueAt = reportedAt + details.Priority.TimeToDue();
     }
@@ -57,7 +62,6 @@ public sealed class WorkRequest
     {
         Number = null!;
         Title = null!;
-        ReportedBy = null!;
         Version = null!;
     }
 
@@ -77,10 +81,11 @@ public sealed class WorkRequest
 
     public WorkRequestStatus Status { get; private set; }
 
-    public string ReportedBy { get; }
+    /// <summary>Who reported it: a <see cref="User"/>, referenced by their id.</summary>
+    public Guid ReportedById { get; }
 
-    /// <summary>The technician working on it, or null while unassigned.</summary>
-    public string? AssignedTo { get; }
+    /// <summary>The technician working on it, a <see cref="User"/> referenced by their id, or null while unassigned.</summary>
+    public Guid? AssignedToId { get; }
 
     public DateTimeOffset ReportedAt { get; }
 
@@ -107,31 +112,35 @@ public sealed class WorkRequest
 
     /// <summary>
     /// Creates the request for broken equipment just reported: status Reported, no technician yet,
-    /// the next number, and a due date set from the priority. The equipment must exist and be in use.
+    /// the next number, and a due date set from the priority. The equipment must exist and be in use,
+    /// and the reporter must be an active user.
     /// </summary>
     /// <exception cref="DomainValidationException">A value breaks a rule; no number is used up.</exception>
     public static async Task<WorkRequest> CreateAsync(
         IWorkRequestNumberGenerator numbers,
         IAssetRepository assets,
+        IUserRepository users,
         string? title,
         string? assetTag,
         string? description,
         Priority priority,
-        string? reportedBy,
+        Guid? reportedById,
         DateTimeOffset reportedAt,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(numbers);
         ArgumentNullException.ThrowIfNull(assets);
+        ArgumentNullException.ThrowIfNull(users);
 
         // Check the values before taking a number, so a rejected request leaves no gap in the numbering.
         var errors = new ValidationErrors();
         var asset = await FindAssetAsync(errors, assets, assetTag, allowedRetired: null, cancellationToken);
-        var details = Validate(errors, title, asset, description, priority, WorkRequestStatus.Reported, reportedBy, assignedTo: null);
+        var details = Validate(errors, title, asset, description, priority, WorkRequestStatus.Reported);
+        var reporter = await FindReporterAsync(errors, users, reportedById, cancellationToken);
         errors.ThrowIfAny();
         var number = await numbers.NextAsync(cancellationToken);
 
-        return new WorkRequest(number, details, reportedAt);
+        return new WorkRequest(number, details, reporter!.Id, assignedToId: null, reportedAt);
     }
 
     /// <summary>
@@ -157,7 +166,7 @@ public sealed class WorkRequest
 
         var errors = new ValidationErrors();
         var asset = await FindAssetAsync(errors, assets, assetTag, allowedRetired: AssetId, cancellationToken);
-        var details = Validate(errors, title, asset, description, priority, Status, ReportedBy, AssignedTo);
+        var details = Validate(errors, title, asset, description, priority, Status);
         errors.ThrowIfAny();
 
         Title = details.Title;
@@ -201,14 +210,12 @@ public sealed class WorkRequest
         Asset asset,
         string? description,
         Priority priority,
-        WorkRequestStatus status,
-        string? reportedBy,
-        string? assignedTo)
+        WorkRequestStatus status)
     {
         ArgumentNullException.ThrowIfNull(asset);
 
         var errors = new ValidationErrors();
-        var details = Validate(errors, title, asset, description, priority, status, reportedBy, assignedTo);
+        var details = Validate(errors, title, asset, description, priority, status);
         errors.ThrowIfAny();
         return details;
     }
@@ -249,7 +256,34 @@ public sealed class WorkRequest
         return asset;
     }
 
-    /// <summary>Checks the values other than the equipment, which <see cref="FindAssetAsync"/> checked.</summary>
+    /// <summary>Finds who reported the request, recording why they can't: missing, unknown, or deactivated.</summary>
+    /// <returns>The user, or null if a rule was broken.</returns>
+    private static async Task<User?> FindReporterAsync(
+        ValidationErrors errors, IUserRepository users, Guid? reportedById, CancellationToken cancellationToken)
+    {
+        if (reportedById is not { } id || id == Guid.Empty)
+        {
+            errors.Add(nameof(reportedById), "Choose who reported it.");
+            return null;
+        }
+
+        var user = await users.FindByIdAsync(id, cancellationToken);
+        if (user is null)
+        {
+            errors.Add(nameof(reportedById), "There is no such user. Choose someone in the list.");
+            return null;
+        }
+
+        if (user.Status == UserStatus.Deactivated)
+        {
+            errors.Add(nameof(reportedById), $"{user.Name} is deactivated. Choose an active user.");
+            return null;
+        }
+
+        return user;
+    }
+
+    /// <summary>Checks the values other than the equipment and people, which are looked up separately.</summary>
     /// <param name="asset">The equipment, or null if it broke a rule already recorded.</param>
     private static ValidDetails Validate(
         ValidationErrors errors,
@@ -257,18 +291,14 @@ public sealed class WorkRequest
         Asset? asset,
         string? description,
         Priority priority,
-        WorkRequestStatus status,
-        string? reportedBy,
-        string? assignedTo)
+        WorkRequestStatus status)
     {
         var details = new ValidDetails(
             errors.Required(title, TitleMaxLength, "Title"),
             asset?.Id ?? Guid.Empty,
             errors.Optional(description, DescriptionMaxLength, "Description"),
             priority,
-            status,
-            errors.Required(reportedBy, PersonNameMaxLength, "Reported by"),
-            errors.Optional(assignedTo, PersonNameMaxLength, "Assigned to"));
+            status);
         errors.Defined(priority, "Choose a priority.");
         errors.Defined(status, "Choose a status.");
         if (status == WorkRequestStatus.Cancelled)
@@ -290,7 +320,5 @@ public sealed class WorkRequest
         Guid AssetId,
         string? Description,
         Priority Priority,
-        WorkRequestStatus Status,
-        string ReportedBy,
-        string? AssignedTo);
+        WorkRequestStatus Status);
 }

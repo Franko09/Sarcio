@@ -9,7 +9,7 @@ namespace Sarcio.Infrastructure.Persistence;
 
 /// <summary>
 /// Gets a development database ready: applies pending migrations, then adds sample assets, sample
-/// requests (linked to the assets) and sample users to whichever is empty. Not for production, where
+/// users and sample requests (linked to both) to whichever is empty. Not for production, where
 /// migrations are a deployment step.
 /// </summary>
 internal sealed class DatabaseInitializer(
@@ -31,15 +31,6 @@ internal sealed class DatabaseInitializer(
             logger.LogInformation("Added {Count} sample assets.", assets.Count);
         }
 
-        if (!await db.WorkRequests.AnyAsync(cancellationToken))
-        {
-            var assets = await db.Assets.AsNoTracking().ToListAsync(cancellationToken);
-            var requests = await SampleWorkRequests.CreateAsync(numbers, assets, clock.GetUtcNow(), cancellationToken);
-            db.WorkRequests.AddRange(requests);
-            await db.SaveChangesAsync(cancellationToken);
-            logger.LogInformation("Added {Count} sample work requests.", requests.Count);
-        }
-
         if (!await db.Users.AnyAsync(cancellationToken))
         {
             var users = SampleUsers.Create();
@@ -47,5 +38,16 @@ internal sealed class DatabaseInitializer(
             await db.SaveChangesAsync(cancellationToken);
             logger.LogInformation("Added {Count} sample users.", users.Count);
         }
+
+        if (!await db.WorkRequests.AnyAsync(cancellationToken))
+        {
+            var assets = await db.Assets.AsNoTracking().ToListAsync(cancellationToken);
+            var users = await db.Users.AsNoTracking().ToListAsync(cancellationToken);
+            var requests = await SampleWorkRequests.CreateAsync(numbers, assets, users, clock.GetUtcNow(), cancellationToken);
+            db.WorkRequests.AddRange(requests);
+            await db.SaveChangesAsync(cancellationToken);
+            logger.LogInformation("Added {Count} sample work requests.", requests.Count);
+        }
+
     }
 }
