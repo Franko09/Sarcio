@@ -5,15 +5,22 @@ import Chip from '@mui/material/Chip';
 import Link from '@mui/material/Link';
 import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
+import DeleteOutlineRounded from '@mui/icons-material/DeleteOutlineRounded';
 import EditRounded from '@mui/icons-material/EditRounded';
+import PersonOffOutlined from '@mui/icons-material/PersonOffOutlined';
+import PersonOutlineRounded from '@mui/icons-material/PersonOutlineRounded';
 import { DetailItem, DetailList } from '../../components/DetailList';
 import DetailsSkeleton from '../../components/DetailsSkeleton';
+import DrawerActions from '../../components/DrawerActions';
+import type { ActionCopy } from '../../components/DrawerActions';
 import DrawerHeader from '../../components/DrawerHeader';
 import LoadErrorAlert from '../../components/LoadErrorAlert';
 import { isNotFound } from '../../lib/api';
 import { formatDate, formatFullDateTime } from '../../lib/dates';
 import type { AsyncState } from '../../lib/useAsync';
-import { updateUser } from './api';
+import { userActions } from './actions';
+import type { UserAction, UserChange } from './actions';
+import { deactivateUser, deleteUser, reactivateUser, updateUser } from './api';
 import { requestsReportedByUrl } from '../workRequests/filterParams';
 import RequestCountsText from '../workRequests/RequestCountsText';
 import type { User } from './types';
@@ -22,18 +29,47 @@ import UserForm from './UserForm';
 import { useUser } from './useUsers';
 import { valuesOf } from './values';
 
+/** The buttons and confirmations of the drawer's actions. */
+const actionCopy: Record<UserAction, ActionCopy> = {
+  deactivate: {
+    label: 'Deactivate',
+    icon: <PersonOffOutlined />,
+    explanation:
+      "They stay in the list as Deactivated, and on the requests they're named on, but can't be chosen for new ones. You can reactivate them later.",
+    failure: "Couldn't deactivate the user.",
+  },
+  reactivate: {
+    label: 'Reactivate',
+    icon: <PersonOutlineRounded />,
+    explanation: 'They become active again, so new requests can choose them.',
+    failure: "Couldn't reactivate the user.",
+  },
+  delete: {
+    label: 'Delete',
+    icon: <DeleteOutlineRounded />,
+    explanation: "No request names them, so they can be deleted for good. This can't be undone.",
+    failure: "Couldn't delete the user.",
+    destructive: true,
+  },
+};
+
 interface UserDetailsProps {
   id: string;
   titleId: string;
   /** Teams already recorded, suggested when editing. */
   teams: readonly string[];
   onClose: () => void;
-  /** Called with the user after they were edited and saved. */
-  onChanged: (user: User) => void;
+  /** Called with the user after they were edited, deactivated or reactivated, and saved. */
+  onChanged: (user: User, change: UserChange) => void;
+  /** Called after the user was deleted. */
+  onDeleted: (user: User) => void;
 }
 
-/** Everything about one user: role, status and how to reach them. Their details can be corrected. */
-export default function UserDetails({ id, titleId, teams, onClose, onChanged }: UserDetailsProps) {
+/**
+ * Everything about one user: role, status and how to reach them. Their details can be corrected; they
+ * can be deactivated or reactivated, and deleted while no request names them.
+ */
+export default function UserDetails({ id, titleId, teams, onClose, onChanged, onDeleted }: UserDetailsProps) {
   const { state, retry, reload, setData } = useUser(id);
   const [editing, setEditing] = useState(false);
   const user = state.status === 'loaded' ? state.data : undefined;
@@ -52,7 +88,7 @@ export default function UserDetails({ id, titleId, teams, onClose, onChanged }: 
           onSaved={(saved) => {
             setEditing(false);
             setData(saved);
-            onChanged(saved);
+            onChanged(saved, 'saved');
           }}
           onCancel={() => setEditing(false)}
           onReload={reload}
@@ -84,7 +120,29 @@ export default function UserDetails({ id, titleId, teams, onClose, onChanged }: 
         ) : (
           <LoadErrorAlert message="Couldn't load this user." error={state.error} onRetry={retry} />
         ))}
-      {user && <UserFields user={user} />}
+      {user && (
+        <>
+          <UserFields user={user} />
+          <DrawerActions
+            actions={userActions(user)}
+            copy={actionCopy}
+            subject={user.name}
+            conflictMessage="This user was changed by someone else. Reload to see their changes, then decide again."
+            onReload={reload}
+            onConfirm={async (action) => {
+              if (action === 'delete') {
+                await deleteUser(user.id, user.version);
+                onDeleted(user);
+                return;
+              }
+              const change = action === 'deactivate' ? deactivateUser : reactivateUser;
+              const saved = await change(user.id, user.version);
+              setData(saved);
+              onChanged(saved, action === 'deactivate' ? 'deactivated' : 'reactivated');
+            }}
+          />
+        </>
+      )}
     </>
   );
 }

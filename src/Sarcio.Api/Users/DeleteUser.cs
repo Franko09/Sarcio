@@ -1,0 +1,37 @@
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
+using Sarcio.Api.Endpoints;
+using Sarcio.Domain.Common;
+using Sarcio.Domain.Users;
+using Sarcio.Domain.WorkRequests;
+
+namespace Sarcio.Api.Users;
+
+/// <summary>
+/// DELETE /api/users/{id}: deletes a user no request names. 409 "Deactivate them instead" when requests
+/// name them, or if the version is out of date. The version comes in the body, as for the other actions.
+/// </summary>
+public sealed class DeleteUser : IEndpoint
+{
+    public static void Map(IEndpointRouteBuilder group) => group.MapDelete("/{id}", HandleAsync).RequireVersion();
+
+    private static async Task<Results<NoContent, ProblemHttpResult>> HandleAsync(
+        string id,
+        [FromBody] VersionBody body,
+        IUserRepository repository,
+        IWorkRequestRepository requests,
+        IUnitOfWork unitOfWork,
+        CancellationToken cancellationToken)
+    {
+        if (await UserLookup.FindForUpdateAsync(repository, id, body.CheckedVersion(), cancellationToken) is not { } user)
+        {
+            return UserLookup.NotFound(id);
+        }
+
+        user.EnsureCanBeDeleted(await requests.CountNamingAsync(user.Id, cancellationToken));
+        repository.Remove(user);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return TypedResults.NoContent();
+    }
+}

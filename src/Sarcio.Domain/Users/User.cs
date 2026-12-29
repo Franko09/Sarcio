@@ -7,7 +7,10 @@ namespace Sarcio.Domain.Users;
 /// A person who uses the shop floor: an operator who reports breakdowns, a technician who repairs them,
 /// or a supervisor. Identified by an id, since names aren't unique.
 /// </summary>
-/// <remarks>Reactivating and deleting users come in a later story.</remarks>
+/// <remarks>
+/// Someone who leaves is taken out of the pickers with <see cref="Deactivate"/> and back with
+/// <see cref="Reactivate"/>; they are deleted only if no request names them (<see cref="EnsureCanBeDeleted"/>).
+/// </remarks>
 public sealed partial class User
 {
     public const int NameMaxLength = 100;
@@ -140,6 +143,35 @@ public sealed partial class User
         DeactivatedAt = now;
     }
 
+    /// <summary>Makes a deactivated user active again, so new requests can choose them.</summary>
+    /// <exception cref="ConflictException">The user is already active.</exception>
+    public void Reactivate()
+    {
+        if (Status == UserStatus.Active)
+        {
+            throw new ConflictException("User can't be reactivated", $"{Name} is already active.");
+        }
+
+        DeactivatedAt = null;
+    }
+
+    /// <summary>
+    /// Refuses to delete a user that requests name, as reporter or technician, so the history keeps
+    /// who did what. Someone no request names can go.
+    /// </summary>
+    /// <param name="requestCount">How many requests, open or finished, name them.</param>
+    /// <exception cref="ConflictException">Some request names them.</exception>
+    public void EnsureCanBeDeleted(int requestCount)
+    {
+        if (requestCount > 0)
+        {
+            throw new ConflictException(
+                "User can't be deleted",
+                $"{Name} is on {Plural.Of(requestCount, "request")}. Deactivate them instead.",
+                code: ConflictException.InUseCode);
+        }
+    }
+
     /// <exception cref="DomainValidationException">A value breaks a rule.</exception>
     private static ValidDetails ValidateOrThrow(string? name, UserRole? role, string? email, string? phone, string? team)
     {
@@ -172,8 +204,13 @@ public sealed partial class User
     private static bool IsWellFormedEmail(string? email) =>
         email is { Length: <= EmailMaxLength } && EmailPattern().IsMatch(email);
 
-    /// <summary>Something@something.something with no spaces: enough to catch typos, not a full RFC check.</summary>
-    [GeneratedRegex(@"^[^@\s]+@[^@\s]+\.[^@\s]+$")]
+    /// <summary>
+    /// A name of letters, digits and the usual symbols, with single dots between parts, then a domain of
+    /// letters, digits and inner hyphens, ending in a top-level domain of two letters or more. Keep in step
+    /// with <c>emailPattern</c> in the web's users/rules.ts.
+    /// </summary>
+    [GeneratedRegex(
+        @"^[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*@([A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$")]
     private static partial Regex EmailPattern();
 
     /// <summary>Values that passed <see cref="Validate"/>, trimmed and ready to store.</summary>

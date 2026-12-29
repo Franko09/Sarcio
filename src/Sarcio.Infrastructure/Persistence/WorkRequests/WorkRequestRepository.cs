@@ -17,9 +17,7 @@ internal sealed class WorkRequestRepository(SarcioDbContext db) : IWorkRequestRe
         var request = await db.WorkRequests.SingleOrDefaultAsync(r => r.Number == number, cancellationToken);
         if (request is not null)
         {
-            // EF updates "WHERE Version = <original>", so using the caller's version refuses a save over
-            // changes they never saw, whether those came before they loaded the form or just now.
-            db.Entry(request).Property(r => r.Version).OriginalValue = expectedVersion;
+            ExpectedVersion.Hold(db, request, r => r.Version, expectedVersion);
         }
 
         return request;
@@ -42,6 +40,20 @@ internal sealed class WorkRequestRepository(SarcioDbContext db) : IWorkRequestRe
             db.WorkRequests.Where(r => r.ReportedById == userId).Select(r => new StatusRow { Key = r.ReportedById, Status = r.Status }),
             cancellationToken))
         .GetValueOrDefault(userId, RequestCounts.None);
+
+    public async Task<IReadOnlyDictionary<Guid, RequestCounts>> CountByTechnicianAsync(CancellationToken cancellationToken = default) =>
+        await CountAsync(
+            db.WorkRequests.Where(r => r.AssignedToId != null).Select(r => new StatusRow { Key = r.AssignedToId!.Value, Status = r.Status }),
+            cancellationToken);
+
+    public async Task<RequestCounts> CountForTechnicianAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        (await CountAsync(
+            db.WorkRequests.Where(r => r.AssignedToId == userId).Select(r => new StatusRow { Key = userId, Status = r.Status }),
+            cancellationToken))
+        .GetValueOrDefault(userId, RequestCounts.None);
+
+    public Task<int> CountNamingAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        db.WorkRequests.CountAsync(r => r.ReportedById == userId || r.AssignedToId == userId, cancellationToken);
 
     public void Add(WorkRequest request) => db.WorkRequests.Add(request);
 

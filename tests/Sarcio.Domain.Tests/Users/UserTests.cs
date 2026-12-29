@@ -48,10 +48,34 @@ public sealed class UserTests
     [InlineData("@example.com")]
     [InlineData("dana roy@example.com")]
     [InlineData("dana@@example.com")]
+    [InlineData("sophie.roy@sarcio..example")]
+    [InlineData(".dana@example.com")]
+    [InlineData("dana.@example.com")]
+    [InlineData("dana..roy@example.com")]
+    [InlineData("dana@-example.com")]
+    [InlineData("dana@example-.com")]
+    [InlineData("dana@example.c")]
+    [InlineData("dana@example.123")]
+    [InlineData("dana@example.com.")]
+    [InlineData("dana@.example.com")]
+    [InlineData("dana@exa_mple.com")]
+    [InlineData("éric@example.com")]
     public void Constructor_ShouldRefuseEmail_WhenItDoesNotLookLikeAnEmail(string email) =>
         ValidationAssert.Fails(
             () => new User("Dana Roy", UserRole.Operator, email, null, null),
             ("email", "Enter an email like name@example.com."));
+
+    [Theory]
+    [InlineData("dana.roy+maint@sarcio.example")]
+    [InlineData("o'brien@example.co")]
+    [InlineData("DANA@Sarcio.Example")]
+    [InlineData("dana_roy@sub-domain.example.ca")]
+    public void Constructor_ShouldAcceptEmail_WhenItIsWellFormed(string email)
+    {
+        var user = new User("Dana Roy", UserRole.Operator, email, null, null);
+
+        Assert.Equal(email, user.Email);
+    }
 
     [Fact]
     public void Constructor_ShouldRefuse_WhenValuesAreTooLong() =>
@@ -216,5 +240,48 @@ public sealed class UserTests
 
         Assert.Equal("Dana Roy is already deactivated.", conflict.Message);
         Assert.Equal(first, user.DeactivatedAt);
+    }
+
+    [Fact]
+    public void Reactivate_ShouldClearDeactivatedAt_WhenUserIsDeactivated()
+    {
+        var user = new User("Dana Roy", UserRole.Operator, null, null, null);
+        user.Deactivate(new DateTimeOffset(2026, 12, 1, 9, 0, 0, TimeSpan.Zero));
+
+        user.Reactivate();
+
+        Assert.Null(user.DeactivatedAt);
+        Assert.Equal(UserStatus.Active, user.Status);
+    }
+
+    [Fact]
+    public void Reactivate_ShouldRefuse_WhenUserIsActive()
+    {
+        var user = new User("Dana Roy", UserRole.Operator, null, null, null);
+
+        var conflict = Assert.Throws<ConflictException>(user.Reactivate);
+
+        Assert.Equal("Dana Roy is already active.", conflict.Message);
+    }
+
+    [Fact]
+    public void EnsureCanBeDeleted_ShouldAllow_WhenNoRequestNamesUser()
+    {
+        var user = new User("Dana Roy", UserRole.Operator, null, null, null);
+
+        user.EnsureCanBeDeleted(0);
+    }
+
+    [Theory]
+    [InlineData(1, "Dana Roy is on 1 request. Deactivate them instead.")]
+    [InlineData(3, "Dana Roy is on 3 requests. Deactivate them instead.")]
+    public void EnsureCanBeDeleted_ShouldRefuseWithInUseCode_WhenRequestsNameUser(int requestCount, string message)
+    {
+        var user = new User("Dana Roy", UserRole.Operator, null, null, null);
+
+        var conflict = Assert.Throws<ConflictException>(() => user.EnsureCanBeDeleted(requestCount));
+
+        Assert.Equal(message, conflict.Message);
+        Assert.Equal(ConflictException.InUseCode, conflict.Code);
     }
 }

@@ -16,9 +16,7 @@ internal sealed class UserRepository(SarcioDbContext db) : IUserRepository
         var user = await db.Users.SingleOrDefaultAsync(u => u.Id == id, cancellationToken);
         if (user is not null)
         {
-            // EF updates "WHERE Version = <original>", so using the caller's version refuses a save over
-            // changes they never saw.
-            db.Entry(user).Property(u => u.Version).OriginalValue = expectedVersion;
+            ExpectedVersion.Hold(db, user, u => u.Version, expectedVersion);
         }
 
         return user;
@@ -29,4 +27,6 @@ internal sealed class UserRepository(SarcioDbContext db) : IUserRepository
         db.Users.AnyAsync(u => u.Email == email && u.Id != excludingId, cancellationToken);
 
     public void Add(User user) => db.Users.Add(user);
+
+    public void Remove(User user) => db.Users.Remove(user);
 }

@@ -5,7 +5,7 @@ using Sarcio.Domain.WorkRequests;
 
 namespace Sarcio.Api.Users;
 
-/// <summary>GET /api/users: every user, active and deactivated, by name, with how many requests they reported.</summary>
+/// <summary>GET /api/users: every user, active and deactivated, by name, with how many requests they reported and are assigned.</summary>
 public sealed class GetUsers : IEndpoint
 {
     public static void Map(IEndpointRouteBuilder group) => group.MapGet("/", HandleAsync);
@@ -17,6 +17,10 @@ public sealed class GetUsers : IEndpoint
     {
         var users = await repository.GetAllAsync(cancellationToken);
         var reported = await requests.CountByReporterAsync(cancellationToken);
-        return TypedResults.Ok(users.Select(user => UserResponse.From(user, reported.GetValueOrDefault(user.Id, RequestCounts.None))));
+        var assigned = await requests.CountByTechnicianAsync(cancellationToken);
+        return TypedResults.Ok(users.Select(user => UserResponse.From(
+            user,
+            reported.GetValueOrDefault(user.Id, RequestCounts.None),
+            assigned.GetValueOrDefault(user.Id, RequestCounts.None))));
     }
 }

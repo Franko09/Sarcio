@@ -22,6 +22,8 @@ export interface User {
   deactivatedAt: string | null;
   /** How many requests they reported. */
   reported: RequestCounts;
+  /** How many requests they are assigned, as a technician. */
+  assigned: RequestCounts;
   /** Opaque token sent back with changes, so the API can refuse a save over someone else's. */
   version: string;
 }

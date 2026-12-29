@@ -16,4 +16,7 @@ public interface IUserRepository
 
     /// <summary>Adds a new user; it is saved with the unit of work.</summary>
     void Add(User user);
+
+    /// <summary>Deletes a user loaded with <see cref="FindForUpdateAsync"/>. They go when the unit of work saves.</summary>
+    void Remove(User user);
 }

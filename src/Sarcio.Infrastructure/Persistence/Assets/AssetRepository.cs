@@ -20,9 +20,7 @@ internal sealed class AssetRepository(SarcioDbContext db) : IAssetRepository
         var asset = await db.Assets.SingleOrDefaultAsync(a => a.AssetTag == tag, cancellationToken);
         if (asset is not null)
         {
-            // EF updates "WHERE Version = <original>", so using the caller's version refuses a save over
-            // changes they never saw.
-            db.Entry(asset).Property(a => a.Version).OriginalValue = expectedVersion;
+            ExpectedVersion.Hold(db, asset, a => a.Version, expectedVersion);
         }
 
         return asset;

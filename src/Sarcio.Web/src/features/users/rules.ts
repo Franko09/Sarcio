@@ -5,8 +5,9 @@ import type { UserValues } from './types';
 /** Length limits for user text. Keep in step with the constants in User.cs. */
 export const userLimits = { name: 100, email: 254, phone: 30, team: 50 } as const;
 
-/** Something@something.something with no spaces, as in User.cs: catches typos, not a full check. */
-const emailPattern = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+/** A well-formed email: single dots between parts, a real-looking domain. Keep in step with EmailPattern in User.cs. */
+const emailPattern =
+  /^[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*@([A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/;
 
 /** Checks the user form with the same messages as the API. Whether the email is free is the API's to say. */
 export function validateUser(user: UserValues): FieldErrors {

@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import type { ReactElement } from 'react';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
@@ -10,10 +9,11 @@ import ArchiveOutlined from '@mui/icons-material/ArchiveOutlined';
 import DeleteOutlineRounded from '@mui/icons-material/DeleteOutlineRounded';
 import EditRounded from '@mui/icons-material/EditRounded';
 import UnarchiveOutlined from '@mui/icons-material/UnarchiveOutlined';
-import ConfirmDialog from '../../components/ConfirmDialog';
 import { DetailItem, DetailList } from '../../components/DetailList';
 import DetailText from '../../components/DetailText';
 import DetailsSkeleton from '../../components/DetailsSkeleton';
+import DrawerActions from '../../components/DrawerActions';
+import type { ActionCopy } from '../../components/DrawerActions';
 import DrawerHeader from '../../components/DrawerHeader';
 import LoadErrorAlert from '../../components/LoadErrorAlert';
 import { isNotFound } from '../../lib/api';
@@ -44,10 +44,7 @@ interface AssetDetailsProps {
 }
 
 /** The buttons and confirmations of the drawer's actions. */
-const actionCopy: Record<
-  AssetAction,
-  { label: string; icon: ReactElement; explanation: string; failure: string; destructive?: boolean }
-> = {
+const actionCopy: Record<AssetAction, ActionCopy> = {
   retire: {
     label: 'Retire',
     icon: <ArchiveOutlined />,
@@ -77,7 +74,6 @@ const actionCopy: Record<
 export default function AssetDetails({ tag, titleId, locations, onClose, onChanged, onDeleted }: AssetDetailsProps) {
   const { state, retry, reload, setData } = useAsset(tag);
   const [editing, setEditing] = useState(false);
-  const [confirming, setConfirming] = useState<AssetAction>();
   const asset = state.status === 'loaded' ? state.data : undefined;
   // The link may spell the tag in lower case; once loaded, show it as it is stored.
   const shownTag = asset?.assetTag ?? tag;
@@ -132,45 +128,24 @@ export default function AssetDetails({ tag, titleId, locations, onClose, onChang
       {asset && (
         <>
           <AssetFields asset={asset} />
-          <Stack direction="row" sx={{ gap: 1, mt: 3, flexWrap: 'wrap' }}>
-            {assetActions(asset).map((action) => (
-              <Button
-                key={action}
-                variant="outlined"
-                color={actionCopy[action].destructive ? 'error' : 'secondary'}
-                startIcon={actionCopy[action].icon}
-                onClick={() => setConfirming(action)}
-              >
-                {actionCopy[action].label}
-              </Button>
-            ))}
-          </Stack>
-          {confirming && (
-            <ConfirmDialog
-              open
-              title={`${actionCopy[confirming].label} ${asset.assetTag}?`}
-              confirmLabel={actionCopy[confirming].label}
-              destructive={actionCopy[confirming].destructive}
-              failure={actionCopy[confirming].failure}
-              conflictMessage="This equipment was changed by someone else. Reload to see their changes, then decide again."
-              onReload={reload}
-              onClose={() => setConfirming(undefined)}
-              onConfirm={async () => {
-                if (confirming === 'delete') {
-                  await deleteAsset(asset.assetTag, asset.version);
-                  onDeleted(asset);
-                  return;
-                }
-                const change = confirming === 'retire' ? retireAsset : reactivateAsset;
-                const saved = await change(asset.assetTag, asset.version);
-                setConfirming(undefined);
-                setData(saved);
-                onChanged(saved, confirming === 'retire' ? 'retired' : 'reactivated');
-              }}
-            >
-              {actionCopy[confirming].explanation}
-            </ConfirmDialog>
-          )}
+          <DrawerActions
+            actions={assetActions(asset)}
+            copy={actionCopy}
+            subject={asset.assetTag}
+            conflictMessage="This equipment was changed by someone else. Reload to see their changes, then decide again."
+            onReload={reload}
+            onConfirm={async (action) => {
+              if (action === 'delete') {
+                await deleteAsset(asset.assetTag, asset.version);
+                onDeleted(asset);
+                return;
+              }
+              const change = action === 'retire' ? retireAsset : reactivateAsset;
+              const saved = await change(asset.assetTag, asset.version);
+              setData(saved);
+              onChanged(saved, action === 'retire' ? 'retired' : 'reactivated');
+            }}
+          />
         </>
       )}
     </>

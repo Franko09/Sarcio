@@ -235,6 +235,6 @@ public sealed class AssetTests
 
         Assert.Equal("Equipment can't be deleted", exception.Title);
         Assert.Equal(message, exception.Message);
-        Assert.Equal(Asset.InUseCode, exception.Code);
+        Assert.Equal(ConflictException.InUseCode, exception.Code);
     }
 }
