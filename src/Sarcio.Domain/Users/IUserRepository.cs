@@ -8,8 +8,11 @@ public interface IUserRepository
     /// <returns>The user with this id, or <see langword="null"/> if there is none.</returns>
     Task<User?> FindByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
-    /// <summary>Whether a user already has this email, ignoring letter case.</summary>
-    Task<bool> EmailExistsAsync(string email, CancellationToken cancellationToken = default);
+    /// <returns>The user to change, tracked, with <paramref name="expectedVersion"/> as the version to save over; or null if there is none.</returns>
+    Task<User?> FindForUpdateAsync(Guid id, byte[] expectedVersion, CancellationToken cancellationToken = default);
+
+    /// <summary>Whether a user, other than <paramref name="excludingId"/>, already has this email, ignoring letter case.</summary>
+    Task<bool> EmailExistsAsync(string email, Guid? excludingId = null, CancellationToken cancellationToken = default);
 
     /// <summary>Adds a new user; it is saved with the unit of work.</summary>
     void Add(User user);

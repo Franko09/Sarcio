@@ -137,4 +137,59 @@ public sealed class UserTests
 
         Assert.Equal(0, users.EmailLookups);
     }
+
+    [Fact]
+    public async Task UpdateDetailsAsync_ShouldReplaceDetailsWithTrimmedValues_WhenValuesAreValid()
+    {
+        var users = new FakeUserRepository("julie@sarcio.example");
+        var user = users.Get("julie@sarcio.example");
+
+        await user.UpdateDetailsAsync(users, " Julie Gagnon-Roy ", UserRole.Supervisor, " julie.roy@sarcio.example ", " ", " Day shift ", TestContext.Current.CancellationToken);
+
+        Assert.Equal("Julie Gagnon-Roy", user.Name);
+        Assert.Equal(UserRole.Supervisor, user.Role);
+        Assert.Equal("julie.roy@sarcio.example", user.Email);
+        Assert.Null(user.Phone);
+        Assert.Equal("Day shift", user.Team);
+    }
+
+    [Theory]
+    [InlineData("julie@sarcio.example")]
+    [InlineData("JULIE@sarcio.example")]
+    public async Task UpdateDetailsAsync_ShouldKeepTheirOwnEmailWithoutLookup_WhenEmailIsUnchanged(string email)
+    {
+        var users = new FakeUserRepository("julie@sarcio.example");
+        var user = users.Get("julie@sarcio.example");
+
+        await user.UpdateDetailsAsync(users, "Julie", UserRole.Technician, email, null, null, TestContext.Current.CancellationToken);
+
+        Assert.Equal(email, user.Email);
+        Assert.Equal(0, users.EmailLookups);
+    }
+
+    [Fact]
+    public Task UpdateDetailsAsync_ShouldRefuseEmail_WhenAnotherUserHasIt()
+    {
+        var users = new FakeUserRepository("julie@sarcio.example", "kevin@sarcio.example");
+
+        return ValidationAssert.FailsAsync(
+            () => users.Get("julie@sarcio.example").UpdateDetailsAsync(
+                users, "Julie", UserRole.Technician, "Kevin@sarcio.example", null, null, TestContext.Current.CancellationToken),
+            ("email", "Kevin@sarcio.example is already used by another user."));
+    }
+
+    [Fact]
+    public async Task UpdateDetailsAsync_ShouldChangeNothing_WhenAValueIsInvalid()
+    {
+        var users = new FakeUserRepository("julie@sarcio.example");
+        var user = users.Get("julie@sarcio.example");
+
+        await Assert.ThrowsAsync<DomainValidationException>(() => user.UpdateDetailsAsync(
+            users, "Julie Roy", (UserRole)99, "julie.roy@sarcio.example", null, "Day shift", TestContext.Current.CancellationToken));
+
+        Assert.Equal("Existing", user.Name);
+        Assert.Equal(UserRole.Operator, user.Role);
+        Assert.Equal("julie@sarcio.example", user.Email);
+        Assert.Null(user.Team);
+    }
 }

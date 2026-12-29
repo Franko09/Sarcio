@@ -1,8 +1,11 @@
+import { useState } from 'react';
 import Alert from '@mui/material/Alert';
+import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import Link from '@mui/material/Link';
 import Skeleton from '@mui/material/Skeleton';
 import Stack from '@mui/material/Stack';
+import EditRounded from '@mui/icons-material/EditRounded';
 import { DetailItem, DetailList } from '../../components/DetailList';
 import DetailsSkeleton from '../../components/DetailsSkeleton';
 import DrawerHeader from '../../components/DrawerHeader';
@@ -10,24 +13,67 @@ import LoadErrorAlert from '../../components/LoadErrorAlert';
 import { isNotFound } from '../../lib/api';
 import { formatDate, formatFullDateTime } from '../../lib/dates';
 import type { AsyncState } from '../../lib/useAsync';
+import { updateUser } from './api';
 import type { User } from './types';
 import { roleAppearance, userStatusAppearance } from './userAppearance';
+import UserForm from './UserForm';
 import { useUser } from './useUsers';
+import { valuesOf } from './values';
 
 interface UserDetailsProps {
   id: string;
   titleId: string;
+  /** Teams already recorded, suggested when editing. */
+  teams: readonly string[];
   onClose: () => void;
+  /** Called with the user after they were edited and saved. */
+  onChanged: (user: User) => void;
 }
 
-/** Everything about one user: role, status and how to reach them. */
-export default function UserDetails({ id, titleId, onClose }: UserDetailsProps) {
-  const { state, retry } = useUser(id);
+/** Everything about one user: role, status and how to reach them. Their details can be corrected. */
+export default function UserDetails({ id, titleId, teams, onClose, onChanged }: UserDetailsProps) {
+  const { state, retry, reload, setData } = useUser(id);
+  const [editing, setEditing] = useState(false);
   const user = state.status === 'loaded' ? state.data : undefined;
+
+  if (user && editing) {
+    return (
+      <>
+        <DrawerHeader overline={user.name} title="Edit user" titleId={titleId} onClose={onClose} />
+        <UserForm
+          // A reload brings a new version: start again from its values.
+          key={user.version}
+          initialValues={valuesOf(user)}
+          submitLabel="Save changes"
+          teams={teams}
+          onSubmit={(values) => updateUser(user.id, values, user.version)}
+          onSaved={(saved) => {
+            setEditing(false);
+            setData(saved);
+            onChanged(saved);
+          }}
+          onCancel={() => setEditing(false)}
+          onReload={reload}
+        />
+      </>
+    );
+  }
 
   return (
     <>
-      <DrawerHeader overline="User" title={<Heading state={state} />} titleId={titleId} onClose={onClose} />
+      <DrawerHeader
+        overline="User"
+        title={<Heading state={state} />}
+        titleId={titleId}
+        onClose={onClose}
+        actions={
+          user && (
+            <Button variant="outlined" color="secondary" startIcon={<EditRounded />} onClick={() => setEditing(true)}>
+              Edit
+            </Button>
+          )
+        }
+      />
 
       {state.status === 'loading' && <DetailsSkeleton label="Loading user" />}
       {state.status === 'failed' &&

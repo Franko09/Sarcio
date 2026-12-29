@@ -7,7 +7,7 @@ namespace Sarcio.Domain.Users;
 /// A person who uses the shop floor: an operator who reports breakdowns, a technician who repairs them,
 /// or a supervisor. Identified by an id, since names aren't unique.
 /// </summary>
-/// <remarks>Editing and deactivating users come in later stories.</remarks>
+/// <remarks>Deactivating users comes in a later story.</remarks>
 public sealed partial class User
 {
     public const int NameMaxLength = 100;
@@ -81,13 +81,48 @@ public sealed partial class User
 
         var errors = new ValidationErrors();
         var details = Validate(errors, name, role, email, phone, team);
-        if (IsWellFormedEmail(details.Email) && await users.EmailExistsAsync(details.Email!, cancellationToken))
+        if (IsWellFormedEmail(details.Email) && await users.EmailExistsAsync(details.Email!, excludingId: null, cancellationToken))
         {
             errors.Add(nameof(email), $"{details.Email} is already used by another user.");
         }
 
         errors.ThrowIfAny();
         return new User(details);
+    }
+
+    /// <summary>
+    /// Corrects the user's details with the same rules as <see cref="CreateAsync"/>; the email may stay
+    /// theirs but can't be another user's. Nothing changes if a value is refused.
+    /// </summary>
+    /// <exception cref="DomainValidationException">A value breaks a rule.</exception>
+    public async Task UpdateDetailsAsync(
+        IUserRepository users,
+        string? name,
+        UserRole? role,
+        string? email,
+        string? phone,
+        string? team,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(users);
+
+        var errors = new ValidationErrors();
+        var details = Validate(errors, name, role, email, phone, team);
+        // Their own email, even in other letters, needs no lookup.
+        var emailChanged = !string.Equals(details.Email, Email, StringComparison.OrdinalIgnoreCase);
+        if (emailChanged && IsWellFormedEmail(details.Email)
+            && await users.EmailExistsAsync(details.Email!, excludingId: Id, cancellationToken))
+        {
+            errors.Add(nameof(email), $"{details.Email} is already used by another user.");
+        }
+
+        errors.ThrowIfAny();
+
+        Name = details.Name;
+        Role = details.Role;
+        Email = details.Email;
+        Phone = details.Phone;
+        Team = details.Team;
     }
 
     /// <exception cref="DomainValidationException">A value breaks a rule.</exception>
