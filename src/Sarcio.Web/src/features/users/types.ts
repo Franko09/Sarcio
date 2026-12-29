@@ -21,3 +21,12 @@ export interface User {
   /** Opaque token sent back with changes, so the API can refuse a save over someone else's. */
   version: string;
 }
+
+/** What the user form holds: text as typed, and no role until one is chosen. */
+export interface UserValues {
+  name: string;
+  role: UserRole | '';
+  email: string;
+  phone: string;
+  team: string;
+}
