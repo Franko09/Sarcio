@@ -65,4 +65,5 @@ the project facts both need.
 
 ## Cleanups waiting for a story
 Do these in the story named, then delete the line.
-- (none)
+- #44: editing a user can change their role (#41); decide what happens to requests assigned to a technician who
+  is no longer one, alongside deactivated users (#43).

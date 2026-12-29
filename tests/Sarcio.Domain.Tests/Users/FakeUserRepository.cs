@@ -15,11 +15,19 @@ internal sealed class FakeUserRepository(params string[] existingEmails) : IUser
     public Task<User?> FindByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
         Task.FromResult(users.SingleOrDefault(user => user.Id == id));
 
+    /// <summary>The user with this email, for a test to arrange or check.</summary>
+    public User Get(string email) => users.Single(user => user.Email == email);
+
+    /// <summary>Versions aren't checked here; the database does that.</summary>
+    public Task<User?> FindForUpdateAsync(Guid id, byte[] expectedVersion, CancellationToken cancellationToken = default) =>
+        FindByIdAsync(id, cancellationToken);
+
     /// <summary>Ignores case, like the database's collation.</summary>
-    public Task<bool> EmailExistsAsync(string email, CancellationToken cancellationToken = default)
+    public Task<bool> EmailExistsAsync(string email, Guid? excludingId = null, CancellationToken cancellationToken = default)
     {
         EmailLookups++;
-        return Task.FromResult(users.Any(user => string.Equals(user.Email, email, StringComparison.OrdinalIgnoreCase)));
+        return Task.FromResult(users.Any(user =>
+            user.Id != excludingId && string.Equals(user.Email, email, StringComparison.OrdinalIgnoreCase)));
     }
 
     public void Add(User user) => users.Add(user);

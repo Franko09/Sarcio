@@ -11,15 +11,17 @@ interface UserDrawerProps {
   teams: readonly string[];
   onClose: () => void;
   onCreated: (user: User) => void;
+  /** Called after an existing user was edited. */
+  onChanged: (user: User) => void;
 }
 
 /** The drawer over the user list: one user, or the form to add one. */
-export default function UserDrawer({ view, teams, onClose, onCreated }: UserDrawerProps) {
+export default function UserDrawer({ view, teams, onClose, onCreated, onChanged }: UserDrawerProps) {
   return (
     <SideDrawer view={view} onClose={onClose}>
       {(shown, titleId) =>
         shown.kind === 'details' ? (
-          <UserDetails id={shown.id} titleId={titleId} onClose={onClose} />
+          <UserDetails id={shown.id} titleId={titleId} teams={teams} onClose={onClose} onChanged={onChanged} />
         ) : (
           <CreateUserForm titleId={titleId} teams={teams} onClose={onClose} onCreated={onCreated} />
         )

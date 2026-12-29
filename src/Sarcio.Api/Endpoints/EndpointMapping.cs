@@ -29,6 +29,7 @@ public static class EndpointMapping
         Map<GetUsers>(users);
         Map<GetUser>(users);
         Map<CreateUser>(users);
+        Map<UpdateUser>(users);
 
         return app;
     }

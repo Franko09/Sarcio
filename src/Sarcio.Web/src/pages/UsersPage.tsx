@@ -33,6 +33,11 @@ export default function UsersPage() {
     reload();
   };
 
+  const handleChanged = (user: User) => {
+    setMessage(`${user.name} saved`);
+    reload();
+  };
+
   return (
     <>
       <PageHeader
@@ -52,7 +57,13 @@ export default function UsersPage() {
         emptyText={emptyText}
         onOpenUser={(user) => drawer.openDetails(user.id)}
       />
-      <UserDrawer view={drawer.view} teams={teams} onClose={drawer.close} onCreated={handleCreated} />
+      <UserDrawer
+        view={drawer.view}
+        teams={teams}
+        onClose={drawer.close}
+        onCreated={handleCreated}
+        onChanged={handleChanged}
+      />
       <SuccessSnackbar message={message} onClose={() => setMessage(undefined)} />
     </>
   );
