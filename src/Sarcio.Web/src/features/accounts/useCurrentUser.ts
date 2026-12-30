@@ -35,6 +35,11 @@ export function loadCurrentUser(): Promise<CurrentUser | undefined> {
   return loading;
 }
 
+/** Asks the API again who is signed in, e.g. after turning on MFA their role required. */
+export async function refreshCurrentUser(): Promise<void> {
+  current.value = await fetchCurrentUser();
+}
+
 /** Records who just signed in. */
 export function setCurrentUser(user: CurrentUser) {
   current.value = user;

@@ -18,7 +18,7 @@ public sealed class CheckSetupLink : IEndpoint
         Body body, IUserRepository users, IRoleRepository roles, IAccountService accounts, CancellationToken cancellationToken)
     {
         var user = await SetupLinkLookup.FindWaitingUserAsync(users, accounts, body.User, body.Token, cancellationToken);
-        return TypedResults.Ok(await CurrentUserResponse.FromAsync(user, roles, cancellationToken));
+        return TypedResults.Ok(await CurrentUserResponse.FromAsync(user, roles, accounts, cancellationToken));
     }
 
     /// <summary>The link's values: the user's id and their token.</summary>

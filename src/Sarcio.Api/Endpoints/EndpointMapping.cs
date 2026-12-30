@@ -1,6 +1,7 @@
 using Sarcio.Api.Accounts;
 using Sarcio.Api.Assets;
 using Sarcio.Api.Roles;
+using Sarcio.Api.Settings;
 using Sarcio.Api.Users;
 using Sarcio.Api.WorkRequests;
 
@@ -15,9 +16,15 @@ public static class EndpointMapping
         var account = app.MapGroup("/api/account");
         Map<GetCurrentUser>(account);
         Map<SignIn>(account);
+        Map<SignInWithCode>(account);
         Map<SignOut>(account);
         Map<CheckSetupLink>(account);
         Map<SetUpAccount>(account);
+        Map<GetMfa>(account);
+        Map<StartMfaSetup>(account);
+        Map<ConfirmMfaSetup>(account);
+        Map<CreateRecoveryCodes>(account);
+        Map<TurnOffMfa>(account);
 
         var requests = app.MapGroup("/api/requests");
         Map<GetWorkRequests>(requests);
@@ -46,6 +53,7 @@ public static class EndpointMapping
         Map<DeleteUser>(users);
         Map<GiveUserAccess>(users);
         Map<RemoveUserAccess>(users);
+        Map<ResetUserMfa>(users);
 
         var roles = app.MapGroup("/api/roles");
         Map<GetRoles>(roles);
@@ -54,6 +62,10 @@ public static class EndpointMapping
         Map<CreateRole>(roles);
         Map<UpdateRole>(roles);
         Map<DeleteRole>(roles);
+
+        var settings = app.MapGroup("/api/settings");
+        Map<GetSignInSettings>(settings);
+        Map<UpdateSignInSettings>(settings);
 
         return app;
     }

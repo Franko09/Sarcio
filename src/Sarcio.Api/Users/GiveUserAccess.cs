@@ -47,6 +47,6 @@ public sealed class GiveUserAccess : IEndpoint
         var token = await accounts.CreateSetupTokenAsync(user.Id);
 
         return TypedResults.Ok(new AccessGivenResponse(
-            await UserResponse.FromAsync(user, roles, requests, cancellationToken), SetupLinks.PathFor(user.Id, token)));
+            await UserResponse.FromAsync(user, roles, requests, accounts, cancellationToken), SetupLinks.PathFor(user.Id, token)));
     }
 }

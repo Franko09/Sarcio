@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Sarcio.Api.Endpoints;
 using Sarcio.Domain.Common;
 using Sarcio.Domain.Roles;
+using Sarcio.Domain.Settings;
 using Sarcio.Domain.Users;
 
 namespace Sarcio.Api.Roles;
@@ -23,6 +24,7 @@ public sealed class DeleteRole : IEndpoint
         [FromBody] VersionBody body,
         IRoleRepository repository,
         IUserRepository users,
+        ISignInSettingsRepository signInSettings,
         IUnitOfWork unitOfWork,
         CancellationToken cancellationToken)
     {
@@ -38,6 +40,8 @@ public sealed class DeleteRole : IEndpoint
 
         role.EnsureCanBeDeleted(await users.CountWithRoleAsync(role.Id, cancellationToken));
         repository.Remove(role);
+        // MFA required for that role is no longer required for anyone through it.
+        (await signInSettings.GetForUpdateAsync(expectedVersion: null, cancellationToken)).ForgetRole(role.Id);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return TypedResults.NoContent();

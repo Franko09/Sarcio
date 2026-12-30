@@ -39,7 +39,7 @@ public sealed class CreateUser : IEndpoint
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         var response = UserResponse.From(
-            user, await RoleLookup.GetForAsync(roles, user, cancellationToken), RequestCounts.None, RequestCounts.None);
+            user, await RoleLookup.GetForAsync(roles, user, cancellationToken), RequestCounts.None, RequestCounts.None, hasMfa: false);
         return TypedResults.CreatedAtRoute(response, GetUser.RouteName, new { id = user.Id });
     }
 

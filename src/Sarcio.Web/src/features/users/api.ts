@@ -54,6 +54,11 @@ export function removeUserAccess(id: string, version: string, signal?: AbortSign
   return postJson<User>(`${userUrl(id)}/remove-access`, { version }, signal);
 }
 
+/** Turns off the user's MFA, e.g. after they lost their phone (needs the ManageAccess permission). */
+export function resetUserMfa(id: string, signal?: AbortSignal): Promise<User> {
+  return postJson<User>(`${userUrl(id)}/reset-mfa`, {}, signal);
+}
+
 /** Deletes a user no request names. Fails with a 409 ApiError ("Deactivate them instead") when requests name them. */
 export function deleteUser(id: string, version: string, signal?: AbortSignal): Promise<void> {
   return deleteJson(userUrl(id), { version }, signal);

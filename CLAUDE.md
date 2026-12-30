@@ -15,11 +15,16 @@ the project facts both need.
   `/api/roles`: a name and a set of `Permission`s; the catalogue with areas and labels is `PermissionCatalogue`,
   and a new permission is added there, in the web's `features/roles/types.ts`, and to roles by migration; a
   user has one role, `User.RoleId`; the starting four come from the `AddRoles` migration, their ids in
-  `Persistence/Roles/SeededRoles`). Sign-in is `Accounts`: the user's
+  `Persistence/Roles/SeededRoles`), `Settings` (app-wide settings; `SignInSettings`, one record with a fixed id from
+  its migration: who must use MFA, the MFA section of `/settings`, `/api/settings/sign-in`). Sign-in is `Accounts`: the user's
   access rules are on `User` (`GiveAccess`, `CompleteAccessSetup`, `RemoveAccess`, `CanSignIn`); passwords,
   setup links and the session cookie are ASP.NET Core Identity, in `Infrastructure/Accounts` behind
   `IAccountService`, with the `Account` entity in `Persistence/Accounts`; the endpoints are in `Api/Accounts`
-  (`/api/account`); the web's are in `features/accounts`. The users' words appear only in URLs
+  (`/api/account`); the web's are in `features/accounts`. MFA is Identity's authenticator (TOTP), recovery codes and
+  remember-device cookie, behind `IAccountService` (`MfaRules` holds its numbers and messages, mirrored by the web's
+  `accounts/mfaRules.ts`); sign-in is two steps when it's on (`SignIn`, then `SignInWithCode`). While a role requires
+  MFA that the user hasn't turned on, the session gets no permissions (`SessionClaims`, `MustSetUpMfa`) and the web
+  shows `pages/MfaRequiredPage` in place of every page. The users' words appear only in URLs
   and UI text: "Requests" (`/requests`), "Equipment" (`/equipment`, `/api/equipment`), "Users" (`/users`).
 - No technology prefixes (`Ef…`, `SqlServer…`), no technical-role folders (`Configurations/`).
 - The same operation has the same name for every aggregate, in every layer: **Create** (`WorkRequest.CreateAsync`,
@@ -68,7 +73,8 @@ the project facts both need.
   signed-in user (`features/accounts/signInGuard`). Who is signed in: `useCurrentUser()` (`can('ManageAccess')`,
   `permissions`); buttons and actions show only with `can(...)`, mirroring the endpoint's permission; a page's
   permissions are on its `layout/navigation` item (`canOpen`; a refused page renders `pages/NoAccessPage` at its
-  own URL); `isWithin` in `features/roles/rules` mirrors `Grants` to hide what the API would refuse. Technician pickers are `UserPicker takes-repairs`.
+  own URL), and so is its menu section: Maintenance (daily work), then the collapsible Management (Users, Roles) and
+  Configuration (its Settings page, `/settings`, holds app-wide settings as one card per section, MFA first); a page outside the menu names itself with `meta: { title }` in `router.ts`; `isWithin` in `features/roles/rules` mirrors `Grants` to hide what the API would refuse. Technician pickers are `UserPicker takes-repairs`.
 - Build settings in `Directory.Build.props` (warnings are errors); package versions in
   `Directory.Packages.props`; LF line endings (`.gitattributes`).
 
@@ -113,4 +119,5 @@ the project facts both need.
 
 ## Cleanups waiting for a story
 Do these in the story named, then delete the line.
-- None waiting.
+- #68: the sign-in methods are a new section of Configuration › Settings (`pages/SettingsPage`, `features/settings`,
+  `SignInSettings`); people who sign in through a provider skip Sarcio's MFA (`MustSetUpMfaAsync`, the code step).

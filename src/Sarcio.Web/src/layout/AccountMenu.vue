@@ -29,11 +29,14 @@ const items = computed<DropdownMenuItem[][]>(() => [
       description: currentUser.value?.roleName,
     },
   ],
-  [{ label: 'Sign out', icon: 'i-lucide-log-out', onSelect: () => void signOutAndLeave() }],
+  [
+    { label: 'Security', icon: 'i-lucide-shield-check', to: '/security' },
+    { label: 'Sign out', icon: 'i-lucide-log-out', onSelect: () => void signOutAndLeave() },
+  ],
 ]);
 </script>
 
-<!-- Who is signed in, and Sign out. On a phone only their initials show. -->
+<!-- Who is signed in, their Security page, and Sign out. On a phone only their initials show. -->
 <template>
   <UDropdownMenu v-if="currentUser" :items="items" :content="{ align: 'end' }">
     <UButton color="neutral" variant="ghost" :aria-label="`Signed in as ${currentUser.name}`">

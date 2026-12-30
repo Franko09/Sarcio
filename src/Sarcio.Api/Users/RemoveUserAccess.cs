@@ -6,6 +6,7 @@ using Sarcio.Domain.Common;
 using Sarcio.Domain.Roles;
 using Sarcio.Domain.Users;
 using Sarcio.Domain.WorkRequests;
+using Sarcio.Infrastructure.Accounts;
 
 namespace Sarcio.Api.Users;
 
@@ -25,6 +26,7 @@ public sealed class RemoveUserAccess : IEndpoint
         IUserRepository repository,
         IRoleRepository roles,
         IWorkRequestRepository requests,
+        IAccountService accounts,
         IUnitOfWork unitOfWork,
         CancellationToken cancellationToken)
     {
@@ -42,6 +44,6 @@ public sealed class RemoveUserAccess : IEndpoint
         user.RemoveAccess();
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return TypedResults.Ok(await UserResponse.FromAsync(user, roles, requests, cancellationToken));
+        return TypedResults.Ok(await UserResponse.FromAsync(user, roles, requests, accounts, cancellationToken));
     }
 }

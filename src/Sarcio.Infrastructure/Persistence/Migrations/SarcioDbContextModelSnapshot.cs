@@ -186,6 +186,40 @@ namespace Sarcio.Infrastructure.Persistence.Migrations
                     b.ToTable("Roles");
                 });
 
+            modelBuilder.Entity("Sarcio.Domain.Settings.SignInSettings", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("MfaRequirement")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<byte[]>("Version")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.PrimitiveCollection<string>("mfaRoleIds")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("MfaRoleIds");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("SignInSettings");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("5e771265-0000-4000-8000-000000000001"),
+                            MfaRequirement = "Nobody",
+                            mfaRoleIds = "[]"
+                        });
+                });
+
             modelBuilder.Entity("Sarcio.Domain.Users.User", b =>
                 {
                     b.Property<Guid>("Id")

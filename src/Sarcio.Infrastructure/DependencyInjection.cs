@@ -1,22 +1,24 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Sarcio.Domain.Assets;
 using Sarcio.Domain.Common;
 using Sarcio.Domain.Roles;
+using Sarcio.Domain.Settings;
 using Sarcio.Domain.Users;
 using Sarcio.Domain.WorkRequests;
 using Sarcio.Infrastructure.Accounts;
-using Sarcio.Infrastructure.Persistence;
 using Sarcio.Infrastructure.Persistence.Accounts;
 using Sarcio.Infrastructure.Persistence.Assets;
 using Sarcio.Infrastructure.Persistence.Roles;
+using Sarcio.Infrastructure.Persistence.Settings;
 using Sarcio.Infrastructure.Persistence.Users;
 using Sarcio.Infrastructure.Persistence.WorkRequests;
+using Sarcio.Infrastructure.Persistence;
 
 namespace Sarcio.Infrastructure;
 
@@ -43,6 +45,7 @@ public static class DependencyInjection
         services.AddScoped<IAssetRepository, AssetRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IRoleRepository, RoleRepository>();
+        services.AddScoped<ISignInSettingsRepository, SignInSettingsRepository>();
         services.AddScoped<DatabaseInitializer>();
 
         return services.AddAccounts(configuration);
@@ -104,6 +107,22 @@ public static class DependencyInjection
                 OnRedirectToLogin = context => Answer(context.Response, StatusCodes.Status401Unauthorized),
                 OnRedirectToAccessDenied = context => Answer(context.Response, StatusCodes.Status403Forbidden),
             };
+        });
+
+        // After the password, the code step waits a few minutes; "remember this device" skips it for 30 days.
+        services.Configure<CookieAuthenticationOptions>(IdentityConstants.TwoFactorUserIdScheme, options =>
+        {
+            options.Cookie.Name = "Sarcio.CodeStep";
+            options.Cookie.HttpOnly = true;
+            options.Cookie.SameSite = SameSiteMode.Strict;
+            options.ExpireTimeSpan = MfaRules.CodeStepDuration;
+        });
+        services.Configure<CookieAuthenticationOptions>(IdentityConstants.TwoFactorRememberMeScheme, options =>
+        {
+            options.Cookie.Name = "Sarcio.Device";
+            options.Cookie.HttpOnly = true;
+            options.Cookie.SameSite = SameSiteMode.Strict;
+            options.ExpireTimeSpan = MfaRules.RememberDeviceDuration;
         });
 
         services.AddScoped<IAccountService, AccountService>();

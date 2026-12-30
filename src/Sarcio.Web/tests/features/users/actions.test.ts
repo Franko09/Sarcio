@@ -5,12 +5,13 @@ import type { User } from '../../../src/features/users/types';
 const none = { open: 0, total: 0 };
 const some = { open: 1, total: 3 };
 
-type ActionUser = Pick<User, 'status' | 'access' | 'email' | 'reported' | 'assigned'>;
+type ActionUser = Pick<User, 'status' | 'access' | 'hasMfa' | 'email' | 'reported' | 'assigned'>;
 
 function user(overrides: Partial<ActionUser> = {}): ActionUser {
   return {
     status: 'Active',
     access: 'None',
+    hasMfa: false,
     email: 'dana@sarcio.example',
     reported: none,
     assigned: none,
@@ -79,5 +80,14 @@ describe('userActions', () => {
 
   it('should offer nothing when they may manage neither users nor access', () => {
     expect(userActions(user(), { canManageUsers: false, canManageAccess: false })).toEqual([]);
+  });
+
+  it('should offer reset MFA when they turned it on and the viewer may manage access', () => {
+    expect(userActions(user({ access: 'Active', hasMfa: true }), forAccessDesk)).toEqual([
+      'reset-password',
+      'remove-access',
+      'reset-mfa',
+    ]);
+    expect(userActions(user({ access: 'Active', hasMfa: true }), forUserManagers)).toEqual(['deactivate', 'delete']);
   });
 });

@@ -34,7 +34,7 @@ public sealed class SetUpAccount : IEndpoint
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         await accounts.SignInAfterSetupAsync(user);
-        return TypedResults.Ok(await CurrentUserResponse.FromAsync(user, roles, cancellationToken));
+        return TypedResults.Ok(await CurrentUserResponse.FromAsync(user, roles, accounts, cancellationToken));
     }
 
     /// <summary>The link's values, and the password they chose.</summary>
