@@ -8,7 +8,11 @@ export class ApiError extends Error {
   readonly code: string | undefined;
   readonly fieldErrors: FieldErrors;
 
-  constructor(status: number, message: string, { code, fieldErrors = {} }: { code?: string; fieldErrors?: FieldErrors } = {}) {
+  constructor(
+    status: number,
+    message: string,
+    { code, fieldErrors = {} }: { code?: string; fieldErrors?: FieldErrors } = {},
+  ) {
     super(message);
     this.name = 'ApiError';
     this.status = status;

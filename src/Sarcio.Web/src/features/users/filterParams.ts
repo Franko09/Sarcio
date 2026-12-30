@@ -1,6 +1,6 @@
 import { readTexts, writeTexts } from '../../lib/textFilters';
-import { readList, sameMembers } from '../../lib/useUrlFilters';
-import type { FilterParams } from '../../lib/useUrlFilters';
+import { readList, sameMembers } from '../../lib/composables/useUrlFilters';
+import type { FilterParams } from '../../lib/composables/useUrlFilters';
 import { defaultFilters } from './filters';
 import type { UserFilters } from './filters';
 import { userRoles, userStatuses } from './types';

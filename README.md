@@ -7,7 +7,7 @@ Maintenance requests for a small factory.
 | `src/Sarcio.Api` | ASP.NET Core Web API: endpoints and wiring |
 | `src/Sarcio.Domain` | Business rules, no framework code |
 | `src/Sarcio.Infrastructure` | EF Core and SQL Server: database, repositories, migrations |
-| `src/Sarcio.Web` | React + MUI front end (Vite, TypeScript) |
+| `src/Sarcio.Web` | Vue 3 front end with Nuxt UI and Tailwind CSS (Vite, TypeScript) |
 | `tests/Sarcio.Domain.Tests` | xUnit tests for the business rules |
 
 ## Run
@@ -27,8 +27,9 @@ dotnet test
 cd src/Sarcio.Web && npm test
 ```
 
-The domain tests need no database, and the web tests (Vitest) cover the filters and form rules
-without a browser. Tests are named `Method_ShouldResult_WhenCondition`, or "should … when …" in Vitest.
+The domain tests need no database, and the web tests (Vitest) cover the filters, form rules and
+composables without a browser. They live in `src/Sarcio.Web/tests/`, in the same folders as the code they test
+(`tests/lib/useForm.test.ts` tests `src/lib/useForm.ts`). Tests are named `Method_ShouldResult_WhenCondition`, or "should … when …" in Vitest.
 
 ## Database
 

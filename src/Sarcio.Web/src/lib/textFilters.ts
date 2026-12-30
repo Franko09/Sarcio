@@ -1,4 +1,4 @@
-import { sameMembers } from './useUrlFilters';
+import { sameMembers } from './composables/useUrlFilters';
 
 /*
  * Filters on free text people typed, such as an equipment location or a user's team: the choices come

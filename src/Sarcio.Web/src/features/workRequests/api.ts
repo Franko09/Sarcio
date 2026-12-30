@@ -1,5 +1,5 @@
 import { getJson, postJson, putJson } from '../../lib/api';
-import type { WorkRequestValues, WorkRequest } from './types';
+import type { WorkRequest, WorkRequestValues } from './types';
 
 /** Loads every work request from the API. */
 export function fetchRequests(signal?: AbortSignal): Promise<WorkRequest[]> {
@@ -8,7 +8,7 @@ export function fetchRequests(signal?: AbortSignal): Promise<WorkRequest[]> {
 
 /** Loads one work request by its number, e.g. "WR-1042". Fails with a 404 ApiError if there is none. */
 export function fetchRequest(number: string, signal?: AbortSignal): Promise<WorkRequest> {
-  return getJson<WorkRequest>(`/api/requests/${encodeURIComponent(number)}`, signal);
+  return getJson<WorkRequest>(requestUrl(number), signal);
 }
 
 /** Creates a request for broken equipment and returns it. Fails with a 400 ApiError holding per-field errors. */
@@ -30,7 +30,7 @@ export function updateRequest(
 ): Promise<WorkRequest> {
   const { title, assetTag, priority, description, reportedById, technicianId } = request;
   return putJson<WorkRequest>(
-    `/api/requests/${encodeURIComponent(number)}`,
+    requestUrl(number),
     { title, assetTag, priority, description, reportedById, technicianId: technicianId || null, version },
     signal,
   );
@@ -40,8 +40,13 @@ export function updateRequest(
  * Gives a request to a technician and returns it. Fails with a 400 ApiError holding a `technicianId` error
  * when they can't take it, or a 409 if it is no longer open or someone else saved since `version`.
  */
-export function assignRequest(number: string, technicianId: string, version: string, signal?: AbortSignal): Promise<WorkRequest> {
-  return postJson<WorkRequest>(`/api/requests/${encodeURIComponent(number)}/assign`, { technicianId, version }, signal);
+export function assignRequest(
+  number: string,
+  technicianId: string,
+  version: string,
+  signal?: AbortSignal,
+): Promise<WorkRequest> {
+  return postJson<WorkRequest>(`${requestUrl(number)}/assign`, { technicianId, version }, signal);
 }
 
 /**
@@ -54,5 +59,8 @@ export function cancelRequest(
   version: string,
   signal?: AbortSignal,
 ): Promise<WorkRequest> {
-  return postJson<WorkRequest>(`/api/requests/${encodeURIComponent(number)}/cancel`, { reason, version }, signal);
+  return postJson<WorkRequest>(`${requestUrl(number)}/cancel`, { reason, version }, signal);
 }
+
+/** The API address of one request, by its number. */
+const requestUrl = (number: string) => `/api/requests/${encodeURIComponent(number)}`;
