@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import CopyLinkDialog from '../../components/dialogs/CopyLinkDialog.vue';
 import AppChip from '../../components/controls/AppChip.vue';
 import DetailItem from '../../components/drawers/DetailItem.vue';
 import DetailList from '../../components/drawers/DetailList.vue';
@@ -11,12 +12,13 @@ import LoadErrorAlert from '../../components/alerts/LoadErrorAlert.vue';
 import { isNotFound } from '../../lib/api';
 import { formatDate, formatFullDateTime } from '../../lib/dates';
 import { requestsAssignedToUrl, requestsReportedByUrl } from '../workRequests/filterParams';
+import { useCurrentUser } from '../accounts/useCurrentUser';
 import RequestCountsText from '../workRequests/RequestCountsText.vue';
-import { userActions } from './actions';
+import { setupLinkActions, userActions } from './actions';
 import type { UserAction, UserChange } from './actions';
-import { deactivateUser, deleteUser, reactivateUser, updateUser } from './api';
+import { deactivateUser, deleteUser, giveUserAccess, reactivateUser, removeUserAccess, updateUser } from './api';
 import type { User, UserValues } from './types';
-import { roleAppearance, userStatusAppearance } from './userAppearance';
+import { roleAppearance, userAccessAppearance, userStatusAppearance } from './userAppearance';
 import UserForm from './UserForm.vue';
 import { useUser } from './useUsers';
 import { valuesOf } from './values';
@@ -36,11 +38,39 @@ const emit = defineEmits<{
 
 /** The buttons and confirmations of the drawer's actions. */
 const actionCopy: Record<UserAction, ActionCopy> = {
+  'give-access': {
+    label: 'Give access',
+    icon: 'i-lucide-key-round',
+    explanation:
+      'Sarcio makes a setup link, valid for 48 hours, for them to choose a password and sign in with their email. You send them the link.',
+    failure: "Couldn't give access.",
+  },
+  'new-setup-link': {
+    label: 'New setup link',
+    icon: 'i-lucide-link',
+    explanation:
+      'The link sent before stops working, and Sarcio makes a new one, valid for 48 hours, for you to send them.',
+    failure: "Couldn't make a new link.",
+  },
+  'reset-password': {
+    label: 'Reset password',
+    icon: 'i-lucide-rotate-ccw-key',
+    explanation:
+      "They're signed out and their password stops working. Sarcio makes a setup link, valid for 48 hours, for them to choose a new one. You send them the link.",
+    failure: "Couldn't reset the password.",
+  },
+  'remove-access': {
+    label: 'Remove access',
+    icon: 'i-lucide-lock',
+    explanation:
+      "They're signed out and can't sign in any more. They stay a user, on their requests. You can give access again later.",
+    failure: "Couldn't remove access.",
+  },
   deactivate: {
     label: 'Deactivate',
     icon: 'i-lucide-user-x',
     explanation:
-      "They stay in the list as Deactivated, and on the requests they're named on, but can't be chosen for new ones. You can reactivate them later.",
+      "They stay in the list as Deactivated, and on the requests they're named on, but can't be chosen for new ones, and can't sign in. You can reactivate them later.",
     failure: "Couldn't deactivate the user.",
   },
   reactivate: {
@@ -59,6 +89,9 @@ const actionCopy: Record<UserAction, ActionCopy> = {
 };
 
 const { state, retry, reload, setData } = useUser(() => props.id);
+const { isAdministrator } = useCurrentUser();
+// The setup link just made, to copy and send.
+const setupLink = ref<string>();
 const editing = ref(false);
 const user = computed(() => (state.value.status === 'loaded' ? state.value.data : undefined));
 const notFound = computed(() => state.value.status === 'failed' && isNotFound(state.value.error));
@@ -77,6 +110,13 @@ function saved(updated: User) {
   emit('changed', updated, 'saved');
 }
 
+/** The other actions: what each calls, and how the change reads in the message. */
+const statusChanges = {
+  'remove-access': [removeUserAccess, 'removed from sign-in'],
+  deactivate: [deactivateUser, 'deactivated'],
+  reactivate: [reactivateUser, 'reactivated'],
+} satisfies Partial<Record<UserAction, [typeof deactivateUser, UserChange]>>;
+
 async function runAction(action: UserAction) {
   const current = user.value!;
   if (action === 'delete') {
@@ -84,10 +124,17 @@ async function runAction(action: UserAction) {
     emit('deleted', current);
     return;
   }
-  const change = action === 'deactivate' ? deactivateUser : reactivateUser;
+  if (setupLinkActions.includes(action)) {
+    const given = await giveUserAccess(current.id, current.version);
+    setData(given.user);
+    setupLink.value = new URL(given.setupPath, window.location.origin).href;
+    emit('changed', given.user, 'given access');
+    return;
+  }
+  const [change, done] = statusChanges[action as keyof typeof statusChanges];
   const updated = await change(current.id, current.version);
   setData(updated);
-  emit('changed', updated, action === 'deactivate' ? 'deactivated' : 'reactivated');
+  emit('changed', updated, done);
 }
 </script>
 
@@ -134,6 +181,7 @@ async function runAction(action: UserAction) {
       <div class="flex flex-wrap gap-2">
         <AppChip :appearance="roleAppearance[user.role]" />
         <AppChip :appearance="statusChip" />
+        <AppChip :appearance="userAccessAppearance[user.access]" />
       </div>
 
       <DetailList>
@@ -153,15 +201,28 @@ async function runAction(action: UserAction) {
           <RequestCountsText :counts="user.assigned" :list-url="requestsAssignedToUrl(user.id)" />
         </DetailItem>
         <DetailItem v-if="deactivatedAt" label="Deactivated" :value="formatFullDateTime(deactivatedAt)" />
+        <DetailItem
+          v-if="isAdministrator && user.status === 'Active' && user.access === 'None' && !user.email"
+          label="Sign-in"
+        >
+          <span class="text-muted">Add an email to give them access: it's what they sign in with.</span>
+        </DetailItem>
       </DetailList>
 
       <DrawerActions
-        :actions="userActions(user)"
+        :actions="userActions(user, { canManageAccess: isAdministrator })"
         :copy="actionCopy"
         :subject="user.name"
         conflict-message="This user was changed by someone else. Reload to see their changes, then decide again."
         :on-confirm="runAction"
         @reload="reload"
+      />
+      <CopyLinkDialog
+        :open="setupLink !== undefined"
+        title="Send this setup link"
+        :explanation="`Anyone with this link can choose ${user.name}'s password, so send it only to them. It works once, for 48 hours.`"
+        :link="setupLink ?? ''"
+        @close="setupLink = undefined"
       />
     </template>
   </template>

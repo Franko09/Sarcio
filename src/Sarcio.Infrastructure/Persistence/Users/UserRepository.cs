@@ -11,6 +11,10 @@ internal sealed class UserRepository(SarcioDbContext db) : IUserRepository
     public Task<User?> FindByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
         db.Users.AsNoTracking().SingleOrDefaultAsync(u => u.Id == id, cancellationToken);
 
+    /// <remarks>Compared in SQL, whose default collation ignores case, like the unique index.</remarks>
+    public Task<User?> FindByEmailAsync(string email, CancellationToken cancellationToken = default) =>
+        db.Users.AsNoTracking().SingleOrDefaultAsync(u => u.Email == email, cancellationToken);
+
     public async Task<User?> FindForUpdateAsync(Guid id, byte[] expectedVersion, CancellationToken cancellationToken = default)
     {
         var user = await db.Users.SingleOrDefaultAsync(u => u.Id == id, cancellationToken);

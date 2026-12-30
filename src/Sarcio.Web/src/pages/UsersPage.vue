@@ -45,7 +45,10 @@ function deleted(user: User) {
 </script>
 
 <template>
-  <PageHeader title="Users" description="The people on the shop floor: operators, technicians and supervisors.">
+  <PageHeader
+    title="Users"
+    description="The people on the shop floor: operators, technicians, supervisors and administrators."
+  >
     <template #actions>
       <UButton icon="i-lucide-user-plus" @click="drawer.openCreate">Add user</UButton>
     </template>

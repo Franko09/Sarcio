@@ -10,6 +10,8 @@ namespace Sarcio.Domain.Users;
 /// <remarks>
 /// Someone who leaves is taken out of the pickers with <see cref="Deactivate"/> and back with
 /// <see cref="Reactivate"/>; they are deleted only if no request names them (<see cref="EnsureCanBeDeleted"/>).
+/// Who can sign in is decided here too (<see cref="GiveAccess"/>, <see cref="CompleteAccessSetup"/>,
+/// <see cref="RemoveAccess"/>); their password itself is kept apart, by the infrastructure.
 /// </remarks>
 public sealed partial class User
 {
@@ -61,6 +63,19 @@ public sealed partial class User
     public DateTimeOffset? DeactivatedAt { get; private set; }
 
     public UserStatus Status => DeactivatedAt is null ? UserStatus.Active : UserStatus.Deactivated;
+
+    /// <summary>When they were last given access (a new setup link), or null while they have none.</summary>
+    public DateTimeOffset? AccessGivenAt { get; private set; }
+
+    /// <summary>When they chose their password with their setup link, or null until they do.</summary>
+    public DateTimeOffset? AccessSetUpAt { get; private set; }
+
+    public UserAccess Access => AccessGivenAt is null ? UserAccess.None
+        : AccessSetUpAt is null ? UserAccess.Pending
+        : UserAccess.Active;
+
+    /// <summary>Whether they may sign in now: active, with access set up.</summary>
+    public bool CanSignIn => Status == UserStatus.Active && Access == UserAccess.Active;
 
     /// <summary>
     /// Changes every time the user is saved. A client sends back the version it read, so an edit made
@@ -119,6 +134,11 @@ public sealed partial class User
             errors.Add(nameof(email), $"{details.Email} is already used by another user.");
         }
 
+        if (details.Email is null && Access != UserAccess.None)
+        {
+            errors.Add(nameof(email), "Email is required while they have access: it's what they sign in with.");
+        }
+
         errors.ThrowIfAny();
 
         Name = details.Name;
@@ -141,6 +161,9 @@ public sealed partial class User
         }
 
         DeactivatedAt = now;
+        // Someone who leaves can't sign in any more; access is given again only on purpose.
+        AccessGivenAt = null;
+        AccessSetUpAt = null;
     }
 
     /// <summary>Makes a deactivated user active again, so new requests can choose them.</summary>
@@ -153,6 +176,53 @@ public sealed partial class User
         }
 
         DeactivatedAt = null;
+    }
+
+    /// <summary>
+    /// Lets the user sign in once they choose a password with the setup link the caller makes now. Giving
+    /// access again, e.g. when someone forgot their password, starts over: they need the new link.
+    /// </summary>
+    /// <exception cref="ConflictException">The user is deactivated, or has no email to sign in with.</exception>
+    public void GiveAccess(DateTimeOffset now)
+    {
+        if (Status == UserStatus.Deactivated)
+        {
+            throw new ConflictException("Access can't be given", $"{Name} is deactivated. Reactivate them first.");
+        }
+
+        if (Email is null)
+        {
+            throw new ConflictException(
+                "Access can't be given", $"{Name} has no email. Add one first: it's what they sign in with.");
+        }
+
+        AccessGivenAt = now;
+        AccessSetUpAt = null;
+    }
+
+    /// <summary>Records that they chose their password with their setup link, so they can sign in.</summary>
+    /// <exception cref="ConflictException">They have no access, e.g. it was removed after the link was made.</exception>
+    public void CompleteAccessSetup(DateTimeOffset now)
+    {
+        if (Access == UserAccess.None || Status == UserStatus.Deactivated)
+        {
+            throw new ConflictException("Access can't be set up", $"{Name} doesn't have access to Sarcio.");
+        }
+
+        AccessSetUpAt = now;
+    }
+
+    /// <summary>Stops the user from signing in; they stay a user, on their requests.</summary>
+    /// <exception cref="ConflictException">They have no access.</exception>
+    public void RemoveAccess()
+    {
+        if (Access == UserAccess.None)
+        {
+            throw new ConflictException("Access can't be removed", $"{Name} doesn't have access to Sarcio.");
+        }
+
+        AccessGivenAt = null;
+        AccessSetUpAt = null;
     }
 
     /// <summary>

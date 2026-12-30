@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApp, effectScope } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { ApiError } from '../../../src/lib/api';
@@ -8,8 +8,15 @@ interface Values {
   title: string;
 }
 
+// Each test's form is stopped afterwards, so its guards don't reach into the next test.
+const scopes: ReturnType<typeof effectScope>[] = [];
+afterEach(() => scopes.splice(0).forEach((scope) => scope.stop()));
+
 /** A form inside a running app with a router, starting at /requests/new. */
-async function setUp(onSubmit: (values: Values) => Promise<string> = async (values) => values.title) {
+async function setUp(
+  onSubmit: (values: Values) => Promise<string> = async (values) => values.title,
+  { askBeforeLeaving }: { askBeforeLeaving?: boolean } = {},
+) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [{ path: '/:any(.*)*', component: { render: () => null } }],
@@ -19,6 +26,7 @@ async function setUp(onSubmit: (values: Values) => Promise<string> = async (valu
   const onSaved = vi.fn();
   const onCancel = vi.fn();
   const scope = effectScope();
+  scopes.push(scope);
   const form = app.runWithContext(() =>
     scope.run(() =>
       useForm<Values, string>({
@@ -27,6 +35,7 @@ async function setUp(onSubmit: (values: Values) => Promise<string> = async (valu
         onSubmit,
         onSaved,
         onCancel,
+        askBeforeLeaving,
       }),
     ),
   )!;
@@ -129,6 +138,18 @@ describe('useForm', () => {
     await discarded;
     expect(router.currentRoute.value.path).toBe('/requests');
     expect(onCancel).not.toHaveBeenCalled();
+  });
+
+  it('should leave without asking when it was told not to ask, even with changes', async () => {
+    const { form, router, onCancel } = await setUp(undefined, { askBeforeLeaving: false });
+    form.change('title', 'Leak');
+
+    await router.push('/requests');
+    form.cancel();
+
+    expect(router.currentRoute.value.path).toBe('/requests');
+    expect(form.discardDialog.open.value).toBe(false);
+    expect(onCancel).toHaveBeenCalledOnce();
   });
 
   it('should stop guarding moves when the form is gone', async () => {

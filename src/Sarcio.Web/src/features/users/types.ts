@@ -1,12 +1,16 @@
 import type { RequestCounts } from '../workRequests/types';
 
-export const userRoles = ['Operator', 'Technician', 'Supervisor'] as const;
+export const userRoles = ['Operator', 'Technician', 'Supervisor', 'Administrator'] as const;
 export type UserRole = (typeof userRoles)[number];
 
 export const userStatuses = ['Active', 'Deactivated'] as const;
 export type UserStatus = (typeof userStatuses)[number];
 
-/** A person who uses the shop floor: operator, technician or supervisor. Matches the API's UserResponse. */
+/** Whether they can sign in: no access, a setup link sent and not used yet, or a password chosen. */
+export const userAccesses = ['None', 'Pending', 'Active'] as const;
+export type UserAccess = (typeof userAccesses)[number];
+
+/** A person who uses the shop floor: operator, technician, supervisor or administrator. Matches the API's UserResponse. */
 export interface User {
   /** GUID; identifies the user in URLs, since names aren't unique. */
   id: string;
@@ -20,6 +24,7 @@ export interface User {
   status: UserStatus;
   /** ISO 8601 date and time they were deactivated, or null while active. */
   deactivatedAt: string | null;
+  access: UserAccess;
   /** How many requests they reported. */
   reported: RequestCounts;
   /** How many requests they are assigned, as a technician. */

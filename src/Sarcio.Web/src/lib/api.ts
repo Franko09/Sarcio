@@ -29,6 +29,16 @@ interface ProblemDetails {
   errors?: FieldErrors;
 }
 
+let unauthorizedHandler: (() => void) | undefined;
+
+/**
+ * Sets what happens when the API answers 401 Unauthorized, meaning nobody is signed in any more, e.g.
+ * their session expired or their access was removed. The call still fails with an ApiError.
+ */
+export function onUnauthorized(handler: () => void) {
+  unauthorizedHandler = handler;
+}
+
 /** Fetches JSON from the API. Throws an ApiError with the server's explanation when it fails. */
 export function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
   return send<T>(url, { signal });
@@ -63,6 +73,7 @@ async function send<T>(url: string, init: RequestInit): Promise<T> {
     ...init,
     headers: { Accept: 'application/json', ...init.headers },
   });
+  if (response.status === 401) unauthorizedHandler?.();
   if (!response.ok) throw await toApiError(response);
   // 204 No Content, e.g. after a delete, has no body to read.
   if (response.status === 204) return undefined as T;
@@ -80,6 +91,11 @@ async function toApiError(response: Response): Promise<ApiError> {
     code: problem.code,
     fieldErrors: problem.errors,
   });
+}
+
+/** True when the error is an API answer of 401 Unauthorized: nobody is signed in. */
+export function isUnauthorized(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 401;
 }
 
 /** True when the error is an API answer of 404 Not Found. */

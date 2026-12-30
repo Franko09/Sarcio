@@ -1,9 +1,14 @@
 import { createRouter, createWebHistory } from 'vue-router';
+import { installSignInGuard } from './features/accounts/signInGuard';
 import AppLayout from './layout/AppLayout.vue';
 
 export const router = createRouter({
   history: createWebHistory(),
   routes: [
+    // Open without signing in, outside the app's frame.
+    { path: '/sign-in', component: () => import('./pages/SignInPage.vue'), meta: { public: true } },
+    // The page of the one-time link an administrator sends, where someone chooses their password.
+    { path: '/setup', component: () => import('./pages/SetUpAccountPage.vue'), meta: { public: true } },
     {
       path: '/',
       component: AppLayout,
@@ -21,3 +26,5 @@ export const router = createRouter({
     },
   ],
 });
+
+installSignInGuard(router);

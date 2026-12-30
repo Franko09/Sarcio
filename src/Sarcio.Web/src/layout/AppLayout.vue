@@ -2,6 +2,7 @@
 import type { BreadcrumbItem, NavigationMenuItem } from '@nuxt/ui';
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
+import AccountMenu from './AccountMenu.vue';
 import AppLogo from './AppLogo.vue';
 import ColorModeMenu from './ColorModeMenu.vue';
 import { findNavItem, navItems } from './navigation';
@@ -43,6 +44,7 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => [
           </template>
           <template #right>
             <ColorModeMenu />
+            <AccountMenu />
           </template>
         </UDashboardNavbar>
       </template>

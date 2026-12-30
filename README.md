@@ -20,6 +20,34 @@ cd src/Sarcio.Web && npm install && npm run dev
 In Development the API creates the database, applies migrations, and adds 18 pieces of sample
 equipment and 20 sample requests to whichever table is empty.
 
+## First sign-in
+
+Everyone signs in with their email and a password. Nobody types a password into a file. When no
+administrator can sign in, the API creates the first one at startup from configuration, gives them access,
+and writes their one-time setup link to its log (valid for 48 hours):
+
+```
+warn: Sarcio.Infrastructure.Accounts.FirstAdministrator[0]
+      No administrator can sign in yet. Sarcio Administrator can choose their password with this link, valid for 48 hours: http://localhost:5173/setup?user=…&token=…
+```
+
+Open the link, choose a password, and you're signed in. Development uses `admin@sarcio.example`
+(`Accounts` in `src/Sarcio.Api/appsettings.Development.json`). Elsewhere, set:
+
+| Setting | What it is |
+|---|---|
+| `Accounts:FirstAdministrator:Name`, `Accounts:FirstAdministrator:Email` | Who becomes the first administrator. An existing user with that email is made one. |
+| `Accounts:AppUrl` | Where people open Sarcio, e.g. `https://sarcio.example.com`, so the logged link opens as is. |
+
+Administrators then give everyone else access from their user drawer (**Give access**), which makes a
+setup link to copy and send them. The same drawer resets a forgotten password and removes access. A
+restart also sends a new link to the configured administrator whenever no administrator can sign in, for
+example after the last one was deactivated.
+
+Sign-in uses ASP.NET Core Identity. Passwords need at least 12 characters, with no rules about mixing
+character types. Five wrong passwords in a row pause sign-in for 15 minutes. The session is a secure,
+HTTP-only, same-site cookie.
+
 ## Test
 
 ```
@@ -29,7 +57,7 @@ cd src/Sarcio.Web && npm test
 
 The domain tests need no database, and the web tests (Vitest) cover the filters, form rules and
 composables without a browser. They live in `src/Sarcio.Web/tests/`, in the same folders as the code they test
-(`tests/lib/useForm.test.ts` tests `src/lib/useForm.ts`). Tests are named `Method_ShouldResult_WhenCondition`, or "should … when …" in Vitest.
+(`tests/lib/composables/useForm.test.ts` tests `src/lib/composables/useForm.ts`). Tests are named `Method_ShouldResult_WhenCondition`, or "should … when …" in Vitest.
 
 ## Database
 

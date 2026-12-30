@@ -4,3 +4,8 @@
 @theme {
   --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
 }
+
+/* Password fields have their own Show password button (PasswordInput); hide Edge's built-in one so there aren't two. */
+input::-ms-reveal {
+  display: none;
+}

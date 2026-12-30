@@ -8,6 +8,9 @@ public interface IUserRepository
     /// <returns>The user with this id, or <see langword="null"/> if there is none.</returns>
     Task<User?> FindByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
+    /// <returns>The user with this email, ignoring letter case, or <see langword="null"/> if there is none.</returns>
+    Task<User?> FindByEmailAsync(string email, CancellationToken cancellationToken = default);
+
     /// <returns>The user to change, tracked, with <paramref name="expectedVersion"/> as the version to save over; or null if there is none.</returns>
     Task<User?> FindForUpdateAsync(Guid id, byte[] expectedVersion, CancellationToken cancellationToken = default);
 

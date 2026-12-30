@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Sarcio.Api.Endpoints;
 using Sarcio.Domain.Common;
@@ -15,12 +16,18 @@ public sealed class CreateUser : IEndpoint
 {
     public static void Map(IEndpointRouteBuilder group) => group.MapPost("/", HandleAsync);
 
-    private static async Task<CreatedAtRoute<UserResponse>> HandleAsync(
+    private static async Task<Results<CreatedAtRoute<UserResponse>, ProblemHttpResult>> HandleAsync(
         Body body,
+        ClaimsPrincipal principal,
         IUserRepository repository,
         IUnitOfWork unitOfWork,
         CancellationToken cancellationToken)
     {
+        if (!Administrators.MayChange(principal, body.Role))
+        {
+            return Administrators.Forbidden();
+        }
+
         var user = await User.CreateAsync(
             repository, body.Name, body.Role, body.Email, body.Phone, body.Team, cancellationToken);
 

@@ -34,6 +34,26 @@ export function reactivateUser(id: string, version: string, signal?: AbortSignal
   return postJson<User>(`${userUrl(id)}/reactivate`, { version }, signal);
 }
 
+/** A user just given access, and the path of the setup link to send them, e.g. "/setup?user=…&token=…". */
+export interface AccessGiven {
+  user: User;
+  setupPath: string;
+}
+
+/**
+ * Gives access (administrators only): makes a one-time setup link, valid 48 hours, replacing any older one
+ * and ending their sessions. Fails with a 409 ApiError for a deactivated user, one without an email, or an
+ * out-of-date `version`.
+ */
+export function giveUserAccess(id: string, version: string, signal?: AbortSignal): Promise<AccessGiven> {
+  return postJson<AccessGiven>(`${userUrl(id)}/give-access`, { version }, signal);
+}
+
+/** Stops the user from signing in (administrators only). Fails with a 409 ApiError if they have no access or `version` is out of date. */
+export function removeUserAccess(id: string, version: string, signal?: AbortSignal): Promise<User> {
+  return postJson<User>(`${userUrl(id)}/remove-access`, { version }, signal);
+}
+
 /** Deletes a user no request names. Fails with a 409 ApiError ("Deactivate them instead") when requests name them. */
 export function deleteUser(id: string, version: string, signal?: AbortSignal): Promise<void> {
   return deleteJson(userUrl(id), { version }, signal);

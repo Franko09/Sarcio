@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Sarcio.Api.Endpoints;
 using Sarcio.Domain.Common;
@@ -16,6 +17,7 @@ public sealed class UpdateUser : IEndpoint
 
     private static async Task<Results<Ok<UserResponse>, ProblemHttpResult>> HandleAsync(
         string id,
+        ClaimsPrincipal principal,
         Body body,
         IUserRepository repository,
         IWorkRequestRepository requests,
@@ -25,6 +27,11 @@ public sealed class UpdateUser : IEndpoint
         if (await UserLookup.FindForUpdateAsync(repository, id, body.CheckedVersion(), cancellationToken) is not { } user)
         {
             return UserLookup.NotFound(id);
+        }
+
+        if (!Administrators.MayChange(principal, user.Role, body.Role))
+        {
+            return Administrators.Forbidden();
         }
 
         await user.UpdateDetailsAsync(
