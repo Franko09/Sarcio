@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Sarcio.Api.Endpoints;
 using Sarcio.Domain.Assets;
 using Sarcio.Domain.Common;
+using Sarcio.Domain.Roles;
 using Sarcio.Domain.Users;
 using Sarcio.Domain.WorkRequests;
 
@@ -13,7 +14,8 @@ namespace Sarcio.Api.WorkRequests;
 /// </summary>
 public sealed class CreateWorkRequest : IEndpoint
 {
-    public static void Map(IEndpointRouteBuilder group) => group.MapPost("/", HandleAsync);
+    public static void Map(IEndpointRouteBuilder group) =>
+        group.MapPost("/", HandleAsync).RequirePermission(Permission.ReportRequests);
 
     private static async Task<CreatedAtRoute<WorkRequestResponse>> HandleAsync(
         Body body,

@@ -8,7 +8,8 @@ namespace Sarcio.Api.Roles;
 /// <summary>GET /api/roles: every role, by name, with how many users have it.</summary>
 public sealed class GetRoles : IEndpoint
 {
-    public static void Map(IEndpointRouteBuilder group) => group.MapGet("/", HandleAsync);
+    public static void Map(IEndpointRouteBuilder group) =>
+        group.MapGet("/", HandleAsync).RequirePermission(Permission.ViewUsers, Permission.ManageRoles);
 
     private static async Task<Ok<IEnumerable<RoleResponse>>> HandleAsync(
         IRoleRepository repository, IUserRepository users, CancellationToken cancellationToken)

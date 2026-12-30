@@ -66,6 +66,13 @@ they have: you can only tick permissions you hold yourself, give a role whose pe
 change someone whose role has none you lack. Requests can be assigned to anyone whose role has
 **Be assigned repairs**.
 
+The API checks the permission on every call (403 otherwise), and the app hides what the role doesn't allow:
+pages leave the navigation and open as "You don't have access", and buttons such as **New request**,
+**Edit** or **Assign** disappear. Changing who a request is assigned to needs **Assign requests**, also
+through an edit; the request forms' people and equipment lists open to anyone who reports or edits
+requests. Someone must always be able to sign in as an administrator: the last one can't be deactivated,
+deleted, given another role or removed from sign-in.
+
 ## Test
 
 ```
@@ -73,7 +80,10 @@ dotnet test
 cd src/Sarcio.Web && npm test
 ```
 
-The domain tests need no database, and the web tests (Vitest) cover the filters, form rules and
+The domain tests need no database. The API tests (`tests/Sarcio.Api.Tests`) host the real API on a
+throwaway database `Sarcio_ApiTests_<guid>`, created and dropped by the run, on the SQL Server named by the
+`SARCIO_TEST_SQL` connection string (without a database; default the local `Jarvis`, trusted); they check
+every endpoint against its permission. The web tests (Vitest) cover the filters, form rules and
 composables without a browser. They live in `src/Sarcio.Web/tests/`, in the same folders as the code they test
 (`tests/lib/composables/useForm.test.ts` tests `src/lib/composables/useForm.ts`). Tests are named `Method_ShouldResult_WhenCondition`, or "should … when …" in Vitest.
 

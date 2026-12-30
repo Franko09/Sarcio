@@ -11,7 +11,8 @@ public sealed class GetRole : IEndpoint
     /// <summary>The route's name, for links to a role, e.g. after adding one.</summary>
     public const string RouteName = "GetRole";
 
-    public static void Map(IEndpointRouteBuilder group) => group.MapGet("/{id}", HandleAsync).WithName(RouteName);
+    public static void Map(IEndpointRouteBuilder group) =>
+        group.MapGet("/{id}", HandleAsync).WithName(RouteName).RequirePermission(Permission.ViewUsers, Permission.ManageRoles);
 
     private static async Task<Results<Ok<RoleResponse>, ProblemHttpResult>> HandleAsync(
         string id, IRoleRepository repository, IUserRepository users, CancellationToken cancellationToken)

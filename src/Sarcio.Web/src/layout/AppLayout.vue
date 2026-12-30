@@ -5,13 +5,24 @@ import { useRoute } from 'vue-router';
 import AccountMenu from './AccountMenu.vue';
 import AppLogo from './AppLogo.vue';
 import ColorModeMenu from './ColorModeMenu.vue';
-import { findNavItem, navItems } from './navigation';
+import { useCurrentUser } from '../features/accounts/useCurrentUser';
+import NoAccessPage from '../pages/NoAccessPage.vue';
+import { canOpen, findNavItem, visibleNavItems } from './navigation';
 
 const route = useRoute();
 const current = computed(() => findNavItem(route.path));
+const { currentUser } = useCurrentUser();
+const held = computed(() => currentUser.value?.permissions);
+// A page the role doesn't allow shows "You don't have access" at its own address.
+const allowed = computed(() => canOpen(current.value, held.value));
 
 const menu = computed<NavigationMenuItem[]>(() =>
-  navItems.map((item) => ({ label: item.label, icon: item.icon, to: item.path, active: item === current.value })),
+  visibleNavItems(held.value).map((item) => ({
+    label: item.label,
+    icon: item.icon,
+    to: item.path,
+    active: item === current.value,
+  })),
 );
 
 const breadcrumbs = computed<BreadcrumbItem[]>(() => [
@@ -52,7 +63,8 @@ const breadcrumbs = computed<BreadcrumbItem[]>(() => [
       <template #body>
         <!-- Grows to fill the panel, so a page can let its table take the remaining height. -->
         <main class="mx-auto flex min-h-0 w-full max-w-[1700px] flex-1 flex-col">
-          <RouterView />
+          <RouterView v-if="allowed" />
+          <NoAccessPage v-else />
         </main>
       </template>
     </UDashboardPanel>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useCurrentUser } from '../accounts/useCurrentUser';
 import { computed, ref } from 'vue';
 import AppChip from '../../components/controls/AppChip.vue';
 import DetailItem from '../../components/drawers/DetailItem.vue';
@@ -61,6 +62,7 @@ const actionCopy: Record<AssetAction, ActionCopy> = {
 };
 
 const { state, retry, reload, setData } = useAsset(() => props.tag);
+const { can } = useCurrentUser();
 const editing = ref(false);
 const asset = computed(() => (state.value.status === 'loaded' ? state.value.data : undefined));
 // The link may spell the tag in lower case; once loaded, show it as it is stored.
@@ -118,7 +120,7 @@ async function runAction(action: AssetAction) {
 
   <template v-else>
     <DrawerHeader :overline="shownTag" :title="heading" :loading="state.status === 'loading'" @close="$emit('close')">
-      <template v-if="asset" #actions>
+      <template v-if="asset && can('ManageEquipment')" #actions>
         <UButton color="neutral" variant="outline" icon="i-lucide-pencil" @click="editing = true">Edit</UButton>
       </template>
     </DrawerHeader>
@@ -157,6 +159,7 @@ async function runAction(action: AssetAction) {
       <DetailText heading="Notes" :text="asset.notes" empty-text="No notes." />
 
       <DrawerActions
+        v-if="can('ManageEquipment')"
         :actions="assetActions(asset)"
         :copy="actionCopy"
         :subject="asset.assetTag"

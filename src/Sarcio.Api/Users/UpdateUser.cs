@@ -15,7 +15,8 @@ namespace Sarcio.Api.Users;
 /// </summary>
 public sealed class UpdateUser : IEndpoint
 {
-    public static void Map(IEndpointRouteBuilder group) => group.MapPut("/{id}", HandleAsync).RequireVersion();
+    public static void Map(IEndpointRouteBuilder group) =>
+        group.MapPut("/{id}", HandleAsync).RequireVersion().RequirePermission(Permission.ManageUsers);
 
     private static async Task<Results<Ok<UserResponse>, ProblemHttpResult>> HandleAsync(
         string id,
@@ -35,6 +36,11 @@ public sealed class UpdateUser : IEndpoint
         if (!await Grants.MayGiveAsync(principal, roles, [user.RoleId, body.RoleId], cancellationToken))
         {
             return Grants.Forbidden();
+        }
+
+        if (body.RoleId is { } roleId && roleId != user.RoleId)
+        {
+            await LastAdministrator.EnsureOthersRemainAsync(user, repository, roles, "given another role", cancellationToken);
         }
 
         await user.UpdateDetailsAsync(

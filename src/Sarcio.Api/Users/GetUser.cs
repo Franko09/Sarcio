@@ -12,7 +12,8 @@ public sealed class GetUser : IEndpoint
     /// <summary>The route's name, for links to a user, e.g. after adding one.</summary>
     public const string RouteName = "GetUser";
 
-    public static void Map(IEndpointRouteBuilder group) => group.MapGet("/{id}", HandleAsync).WithName(RouteName);
+    public static void Map(IEndpointRouteBuilder group) =>
+        group.MapGet("/{id}", HandleAsync).WithName(RouteName).RequirePermission(Permission.ViewUsers);
 
     private static async Task<Results<Ok<UserResponse>, ProblemHttpResult>> HandleAsync(
         string id,

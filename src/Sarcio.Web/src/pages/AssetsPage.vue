@@ -12,11 +12,13 @@ import { useAssetFilters } from '../features/assets/useAssetFilters';
 import { useAssets } from '../features/assets/useAssets';
 import { useDrawerUrl } from '../lib/composables/useDrawerUrl';
 import { useNotify } from '../lib/composables/useNotify';
+import { useCurrentUser } from '../features/accounts/useCurrentUser';
 
 const { state, retry, reload } = useAssets();
 const { filters, changeFilters, clearFilters, isDefault } = useAssetFilters();
 const drawer = useDrawerUrl('/equipment', 'tag');
 const notify = useNotify();
+const { can } = useCurrentUser();
 
 const assets = computed(() => (state.value.status === 'loaded' ? state.value.data : []));
 const locations = computed(() => locationsOf(assets.value));
@@ -47,7 +49,7 @@ function deleted(asset: Asset) {
 <template>
   <PageHeader title="Equipment" description="The shop's machines and facilities that requests can be raised against.">
     <template #actions>
-      <UButton icon="i-lucide-plus" @click="drawer.openCreate">Add equipment</UButton>
+      <UButton v-if="can('ManageEquipment')" icon="i-lucide-plus" @click="drawer.openCreate">Add equipment</UButton>
     </template>
   </PageHeader>
   <LoadErrorAlert

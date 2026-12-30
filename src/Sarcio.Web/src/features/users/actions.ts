@@ -11,14 +11,14 @@ export const setupLinkActions: readonly UserAction[] = ['give-access', 'new-setu
 export type UserChange = 'saved' | 'deactivated' | 'reactivated' | 'given access' | 'removed from sign-in';
 
 /**
- * The actions offered for a user: first, for administrators, who can sign in (Give access to an active
- * user with an email; a new link, or a password reset, and Remove access once given); then Deactivate
- * while active, Reactivate once deactivated, and Delete only when no request names them, as reporter or
- * technician (otherwise the history would lose them).
+ * The actions offered for a user: first, for those who may manage access, who can sign in (Give access to an
+ * active user with an email; a new link, or a password reset, and Remove access once given); then, for those
+ * who may manage users, Deactivate while active, Reactivate once deactivated, and Delete only when no request
+ * names them, as reporter or technician (otherwise the history would lose them).
  */
 export function userActions(
   user: Pick<User, 'status' | 'access' | 'email' | 'reported' | 'assigned'>,
-  { canManageAccess }: { canManageAccess: boolean },
+  { canManageUsers, canManageAccess }: { canManageUsers: boolean; canManageAccess: boolean },
 ): UserAction[] {
   const actions: UserAction[] = [];
   if (canManageAccess && user.status === 'Active') {
@@ -26,6 +26,7 @@ export function userActions(
     if (user.access === 'Pending') actions.push('new-setup-link', 'remove-access');
     if (user.access === 'Active') actions.push('reset-password', 'remove-access');
   }
+  if (!canManageUsers) return actions;
   actions.push(user.status === 'Active' ? 'deactivate' : 'reactivate');
   if (user.reported.total === 0 && user.assigned.total === 0) actions.push('delete');
   return actions;

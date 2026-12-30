@@ -8,7 +8,8 @@ the project facts both need.
 - `src/Sarcio.Domain` (business rules), `src/Sarcio.Infrastructure` (EF Core, SQL Server),
   `src/Sarcio.Api` (minimal API), `src/Sarcio.Web` (Vue 3, Nuxt UI 4 through its Vite plugin, Tailwind CSS 4, Vite,
   TypeScript 6),
-  `tests/Sarcio.Domain.Tests` (xUnit v3).
+  `tests/Sarcio.Domain.Tests` (xUnit v3), `tests/Sarcio.Api.Tests` (the real API in memory on a throwaway SQL
+  Server database, `SARCIO_TEST_SQL`, default Jarvis; CI runs a SQL Server container).
 - Organize by aggregate in every project, with the same names in each layer: `WorkRequests`
   (class `WorkRequest`), `Assets` (class `Asset`), `Users` (class `User`), `Roles` (class `Role`, `/roles`,
   `/api/roles`: a name and a set of `Permission`s; the catalogue with areas and labels is `PermissionCatalogue`,
@@ -34,12 +35,14 @@ the project facts both need.
   request as a nested `Body` record. List each new endpoint in `Endpoints/EndpointMapping` (explicit, no scanning).
   A body that changes something implements `IVersionedBody` and the route adds `.RequireVersion()` (400 when the
   version is missing); shared lookups and 404s are in `<Aggregate>Lookup`. Every endpoint needs a signed-in
-  user (the fallback policy in `Program.cs`); open ones add `.AllowAnonymous()`, and ones needing a permission
-  `.RequirePermission(Permission.X)` (one policy per permission, `Endpoints/PermissionPolicies`). The session
+  user (the fallback policy in `Program.cs`); open ones add `.AllowAnonymous()`, and every other one names what it
+  needs with `.RequirePermission(Permission.X, …)` (any of them; `Endpoints/EndpointPermissions`). A new endpoint
+  gets a row in `tests/Sarcio.Api.Tests/EndpointPermissionTests`. The session
   holds the role's permissions, refreshed from the database on every request (`SessionClaims`). The signed-in
   user's id: `ClaimsPrincipal.UserId()`; their permissions: `.Has(Permission.X)`, `.Permissions()`. Nobody gives
   more than they have: an endpoint that gives a role, changes someone who has one, or sets a role's permissions
-  checks `Api/Roles/Grants` first (403).
+  checks `Api/Roles/Grants` first (403). Deactivating, deleting, removing access or changing the role of a user
+  calls `LastAdministrator.EnsureOthersRemainAsync` first (409 "last-administrator").
 - Domain: aggregates validate with `ValidationErrors` → `DomainValidationException` (400 with field
   errors); `ConflictException` → 409; `ConcurrencyConflictException` (code "concurrency"); a
   `rowversion` `Version` on each aggregate. All errors are Problem Details from `ErrorHandling/`.
@@ -63,7 +66,9 @@ the project facts both need.
   A password field: `controls/PasswordInput`. A link to copy and send: `dialogs/CopyLinkDialog`. Pages before
   sign-in use `layout/AccountFrame` and `meta: { public: true }` in `router.ts`; every other route needs a
   signed-in user (`features/accounts/signInGuard`). Who is signed in: `useCurrentUser()` (`can('ManageAccess')`,
-  `permissions`); `isWithin` in `features/roles/rules` mirrors `Grants` to hide what the API would refuse. Technician pickers are `UserPicker takes-repairs`.
+  `permissions`); buttons and actions show only with `can(...)`, mirroring the endpoint's permission; a page's
+  permissions are on its `layout/navigation` item (`canOpen`; a refused page renders `pages/NoAccessPage` at its
+  own URL); `isWithin` in `features/roles/rules` mirrors `Grants` to hide what the API would refuse. Technician pickers are `UserPicker takes-repairs`.
 - Build settings in `Directory.Build.props` (warnings are errors); package versions in
   `Directory.Packages.props`; LF line endings (`.gitattributes`).
 
@@ -108,7 +113,4 @@ the project facts both need.
 
 ## Cleanups waiting for a story
 Do these in the story named, then delete the line.
-- #66: add `.RequirePermission(...)` to every endpoint (only `GiveUserAccess` and `RemoveUserAccess` have one so far;
-  the Roles page and its endpoints are open to anyone signed in, held back only by `Grants`), and hide the web's
-  pages, buttons and navigation by `can(...)`; also stop the last administrator who can sign in from being
-  deactivated, demoted or losing access (today a restart is the way back in, see `FirstAdministrator`).
+- None waiting.

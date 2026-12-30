@@ -14,7 +14,8 @@ namespace Sarcio.Api.Roles;
 /// </summary>
 public sealed class DeleteRole : IEndpoint
 {
-    public static void Map(IEndpointRouteBuilder group) => group.MapDelete("/{id}", HandleAsync).RequireVersion();
+    public static void Map(IEndpointRouteBuilder group) =>
+        group.MapDelete("/{id}", HandleAsync).RequireVersion().RequirePermission(Permission.ManageRoles);
 
     private static async Task<Results<NoContent, ProblemHttpResult>> HandleAsync(
         string id,

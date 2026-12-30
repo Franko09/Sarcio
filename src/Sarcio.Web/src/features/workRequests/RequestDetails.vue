@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useCurrentUser } from '../accounts/useCurrentUser';
 import { computed, ref } from 'vue';
 import AppChip from '../../components/controls/AppChip.vue';
 import DetailItem from '../../components/drawers/DetailItem.vue';
@@ -32,10 +33,15 @@ const emit = defineEmits<{
 }>();
 
 const { state, retry, reload, setData } = useRequest(() => props.number);
+const { can } = useCurrentUser();
 const editing = ref(false);
 const assigning = ref(false);
 const cancelling = ref(false);
 const request = computed(() => (state.value.status === 'loaded' ? state.value.data : undefined));
+// What the request's state allows, and the signed-in user's role too.
+const mayEdit = computed(() => !!request.value?.isEditable && can('EditRequests'));
+const mayAssign = computed(() => !!request.value?.canAssign && can('AssignRequests'));
+const mayCancel = computed(() => !!request.value?.canCancel && can('CancelRequests'));
 const notFound = computed(() => state.value.status === 'failed' && isNotFound(state.value.error));
 const heading = computed(() => request.value?.title ?? (notFound.value ? 'Request not found' : 'Request'));
 
@@ -74,7 +80,7 @@ function reloadFromDialog() {
 -->
 <template>
   <!-- Editing ends by itself if a reload shows the request was closed meanwhile. -->
-  <template v-if="request?.isEditable && editing">
+  <template v-if="request && mayEdit && editing">
     <DrawerHeader :overline="number" title="Edit request" @close="$emit('close')" />
     <!-- A reload brings a new version: start again from its values. -->
     <RequestForm
@@ -91,7 +97,7 @@ function reloadFromDialog() {
 
   <template v-else>
     <DrawerHeader :overline="number" :title="heading" :loading="state.status === 'loading'" @close="$emit('close')">
-      <template v-if="request?.isEditable" #actions>
+      <template v-if="mayEdit" #actions>
         <UButton color="neutral" variant="outline" icon="i-lucide-pencil" @click="editing = true">Edit</UButton>
       </template>
     </DrawerHeader>
@@ -150,29 +156,17 @@ function reloadFromDialog() {
         </DetailItem>
       </DetailList>
 
-      <div v-if="request.canAssign || request.canCancel" class="mt-auto flex flex-wrap justify-end gap-2 pt-2">
-        <UButton
-          v-if="request.canAssign"
-          color="neutral"
-          variant="outline"
-          icon="i-lucide-user-cog"
-          @click="assigning = true"
-        >
+      <div v-if="mayAssign || mayCancel" class="mt-auto flex flex-wrap justify-end gap-2 pt-2">
+        <UButton v-if="mayAssign" color="neutral" variant="outline" icon="i-lucide-user-cog" @click="assigning = true">
           {{ request.assignedTo ? 'Reassign' : 'Assign' }}
         </UButton>
-        <UButton
-          v-if="request.canCancel"
-          color="error"
-          variant="outline"
-          icon="i-lucide-ban"
-          @click="cancelling = true"
-        >
+        <UButton v-if="mayCancel" color="error" variant="outline" icon="i-lucide-ban" @click="cancelling = true">
           Cancel request
         </UButton>
       </div>
 
       <FormDialog
-        v-if="request.canAssign"
+        v-if="mayAssign"
         :open="assigning"
         :title="`${request.assignedTo ? 'Reassign' : 'Assign'} ${request.number}`"
         :description="
@@ -195,7 +189,7 @@ function reloadFromDialog() {
       </FormDialog>
 
       <FormDialog
-        v-if="request.canCancel"
+        v-if="mayCancel"
         :open="cancelling"
         :title="`Cancel ${request.number}?`"
         description="Cancel it when no repair is needed. It stays in the history as Cancelled, with your reason, and can't be reopened."

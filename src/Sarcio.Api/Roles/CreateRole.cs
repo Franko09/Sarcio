@@ -12,7 +12,8 @@ namespace Sarcio.Api.Roles;
 /// </summary>
 public sealed class CreateRole : IEndpoint
 {
-    public static void Map(IEndpointRouteBuilder group) => group.MapPost("/", HandleAsync);
+    public static void Map(IEndpointRouteBuilder group) =>
+        group.MapPost("/", HandleAsync).RequirePermission(Permission.ManageRoles);
 
     private static async Task<Results<CreatedAtRoute<RoleResponse>, ProblemHttpResult>> HandleAsync(
         Body body,

@@ -103,6 +103,7 @@ const canChange = computed(() => {
   const role = roles.value.status === 'loaded' ? roles.value.data.find((r) => r.id === user.value?.roleId) : undefined;
   return role !== undefined && isWithin(role.permissions, held.value);
 });
+const canManageUsers = computed(() => canChange.value && can('ManageUsers'));
 const canManageAccess = computed(() => canChange.value && can('ManageAccess'));
 const heading = computed(() => user.value?.name ?? (notFound.value ? 'User not found' : 'User'));
 
@@ -169,7 +170,7 @@ async function runAction(action: UserAction) {
 
   <template v-else>
     <DrawerHeader overline="User" :title="heading" :loading="state.status === 'loading'" @close="$emit('close')">
-      <template v-if="user && canChange" #actions>
+      <template v-if="user && canManageUsers" #actions>
         <UButton color="neutral" variant="outline" icon="i-lucide-pencil" @click="editing = true">Edit</UButton>
       </template>
     </DrawerHeader>
@@ -218,12 +219,15 @@ async function runAction(action: UserAction) {
         </DetailItem>
       </DetailList>
 
-      <p v-if="roles.status === 'loaded' && !canChange" class="text-sm text-muted">
+      <p
+        v-if="roles.status === 'loaded' && !canChange && (can('ManageUsers') || can('ManageAccess'))"
+        class="text-sm text-muted"
+      >
         Their role has permissions you don't have, so you can't change them.
       </p>
       <DrawerActions
         v-else-if="canChange"
-        :actions="userActions(user, { canManageAccess })"
+        :actions="userActions(user, { canManageUsers, canManageAccess })"
         :copy="actionCopy"
         :subject="user.name"
         conflict-message="This user was changed by someone else. Reload to see their changes, then decide again."

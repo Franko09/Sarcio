@@ -9,6 +9,7 @@
     <Project Path="src/Sarcio.Infrastructure/Sarcio.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Sarcio.Api.Tests/Sarcio.Api.Tests.csproj" />
     <Project Path="tests/Sarcio.Domain.Tests/Sarcio.Domain.Tests.csproj" />
   </Folder>
 </Solution>

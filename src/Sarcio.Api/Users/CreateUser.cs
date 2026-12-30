@@ -16,7 +16,8 @@ namespace Sarcio.Api.Users;
 /// </summary>
 public sealed class CreateUser : IEndpoint
 {
-    public static void Map(IEndpointRouteBuilder group) => group.MapPost("/", HandleAsync);
+    public static void Map(IEndpointRouteBuilder group) =>
+        group.MapPost("/", HandleAsync).RequirePermission(Permission.ManageUsers);
 
     private static async Task<Results<CreatedAtRoute<UserResponse>, ProblemHttpResult>> HandleAsync(
         Body body,

@@ -15,7 +15,8 @@ namespace Sarcio.Api.Users;
 /// </summary>
 public sealed class DeactivateUser : IEndpoint
 {
-    public static void Map(IEndpointRouteBuilder group) => group.MapPost("/{id}/deactivate", HandleAsync).RequireVersion();
+    public static void Map(IEndpointRouteBuilder group) =>
+        group.MapPost("/{id}/deactivate", HandleAsync).RequireVersion().RequirePermission(Permission.ManageUsers);
 
     private static async Task<Results<Ok<UserResponse>, ProblemHttpResult>> HandleAsync(
         string id,
@@ -38,6 +39,7 @@ public sealed class DeactivateUser : IEndpoint
             return Grants.Forbidden();
         }
 
+        await LastAdministrator.EnsureOthersRemainAsync(user, repository, roles, "deactivated", cancellationToken);
         user.Deactivate(clock.GetUtcNow());
         await unitOfWork.SaveChangesAsync(cancellationToken);
 

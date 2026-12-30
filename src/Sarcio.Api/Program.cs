@@ -15,8 +15,7 @@ builder.Services.AddInfrastructure(builder.Configuration);
 
 // Every endpoint needs a signed-in user unless it says otherwise (sign-in and account setup).
 builder.Services.AddAuthorizationBuilder()
-    .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
-    .AddPermissionPolicies();
+    .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 
 var app = builder.Build();
 
@@ -34,3 +33,6 @@ await app.Services.EnsureFirstAdministratorAsync();
 app.MapEndpoints();
 
 app.Run();
+
+/// <summary>The API's entry point, public so the API tests can host it.</summary>
+public partial class Program;

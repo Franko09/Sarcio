@@ -41,13 +41,15 @@ const actionCopy: Record<RoleAction, ActionCopy> = {
 
 const { state, retry, reload, setData } = useRole(() => props.id);
 const { state: catalogue } = usePermissionCatalogue();
-const { permissions: held } = useCurrentUser();
+const { can, permissions: held } = useCurrentUser();
 const editing = ref(false);
 const role = computed(() => (state.value.status === 'loaded' ? state.value.data : undefined));
 const notFound = computed(() => state.value.status === 'failed' && isNotFound(state.value.error));
 const heading = computed(() => role.value?.name ?? (notFound.value ? 'Role not found' : 'Role'));
-// Nobody changes a role with permissions they don't have themselves.
-const canChange = computed(() => role.value !== undefined && isWithin(role.value.permissions, held.value));
+// Changing roles needs that permission, and nobody changes a role with permissions they don't have themselves.
+const canChange = computed(
+  () => role.value !== undefined && can('ManageRoles') && isWithin(role.value.permissions, held.value),
+);
 const areas = computed(() =>
   catalogue.value.status === 'loaded' && role.value
     ? permissionAreas(catalogue.value.data.filter((info) => role.value!.permissions.includes(info.permission)))
@@ -130,7 +132,9 @@ async function runAction() {
             </li>
           </ul>
         </div>
-        <p v-if="!canChange" class="text-sm text-muted">It has permissions you don't have, so you can't change it.</p>
+        <p v-if="can('ManageRoles') && !canChange" class="text-sm text-muted">
+          It has permissions you don't have, so you can't change it.
+        </p>
       </section>
 
       <DrawerActions

@@ -41,6 +41,9 @@ internal sealed class FakeUserRepository(params string[] existingEmails) : IUser
     public Task<int> CountWithRoleAsync(Guid roleId, CancellationToken cancellationToken = default) =>
         Task.FromResult(users.Count(user => user.RoleId == roleId));
 
+    public Task<int> CountWhoCanSignInWithRoleAsync(Guid roleId, Guid excludingId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(users.Count(user => user.RoleId == roleId && user.Id != excludingId && user.CanSignIn));
+
     public void Add(User user) => users.Add(user);
 
     public void Remove(User user) => users.Remove(user);

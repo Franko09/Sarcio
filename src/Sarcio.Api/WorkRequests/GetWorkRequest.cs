@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Sarcio.Api.Endpoints;
 using Sarcio.Domain.Assets;
+using Sarcio.Domain.Roles;
 using Sarcio.Domain.Users;
 using Sarcio.Domain.WorkRequests;
 
@@ -12,7 +13,8 @@ public sealed class GetWorkRequest : IEndpoint
     /// <summary>The route's name, for links to a request, e.g. after creating it.</summary>
     public const string RouteName = "GetWorkRequest";
 
-    public static void Map(IEndpointRouteBuilder group) => group.MapGet("/{number}", HandleAsync).WithName(RouteName);
+    public static void Map(IEndpointRouteBuilder group) =>
+        group.MapGet("/{number}", HandleAsync).WithName(RouteName).RequirePermission(Permission.ViewRequests);
 
     private static async Task<Results<Ok<WorkRequestResponse>, ProblemHttpResult>> HandleAsync(
         string number,
