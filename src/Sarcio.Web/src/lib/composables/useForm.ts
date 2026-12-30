@@ -13,12 +13,17 @@ interface UseFormOptions<V, R> {
   onSubmit: (values: V) => Promise<R>;
   onSaved: (saved: R) => void;
   /** Leaves the form; called straight away, or once the user agrees to discard their changes. */
-  onCancel: () => void;
+  onCancel?: () => void;
+  /**
+   * Whether to ask before unsaved changes are lost (default true). Off for forms with nothing worth
+   * keeping, such as signing in.
+   */
+  askBeforeLeaving?: boolean;
 }
 
 /**
  * The state of a form that saves to the API: its values, the errors under each field, the save in
- * progress and any other save error. It asks before leaving with unsaved changes, however the user
+ * progress and any other save error. Unless told not to, it asks before leaving with unsaved changes, however the user
  * leaves: Cancel, the drawer's close button, Esc, a click outside, the browser's Back button, a link
  * in the app, or leaving the app altogether (Back past a direct link, refresh, closing the tab).
  */
@@ -27,7 +32,8 @@ export function useForm<V extends object, R>({
   validate,
   onSubmit,
   onSaved,
-  onCancel,
+  onCancel = () => {},
+  askBeforeLeaving = true,
 }: UseFormOptions<V, R>) {
   const router = useRouter();
   const values = ref({ ...initialValues }) as Ref<V>;
@@ -43,7 +49,7 @@ export function useForm<V extends object, R>({
   );
   // Set once the form may be left without asking: after saving, or once the user chose to discard.
   let leaving = false;
-  const mayLeave = () => leaving || !isDirty.value;
+  const mayLeave = () => !askBeforeLeaving || leaving || !isDirty.value;
 
   // Moves within the app wait for the answer; this covers links, Back and closing a drawer by URL.
   const removeGuard = router.beforeEach(() =>
@@ -97,7 +103,7 @@ export function useForm<V extends object, R>({
     saveError,
     isDirty,
     /** Leaves the form, asking first when there are unsaved changes. */
-    cancel: () => (isDirty.value ? (confirmingCancel.value = true) : onCancel()),
+    cancel: () => (mayLeave() ? onCancel() : (confirmingCancel.value = true)),
     /** For DiscardChangesDialog. */
     discardDialog: {
       open: computed(() => confirmingCancel.value || pendingMove.value !== undefined),

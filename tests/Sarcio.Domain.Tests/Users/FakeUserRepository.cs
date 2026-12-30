@@ -15,6 +15,9 @@ internal sealed class FakeUserRepository(params string[] existingEmails) : IUser
     public Task<User?> FindByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
         Task.FromResult(users.SingleOrDefault(user => user.Id == id));
 
+    public Task<User?> FindByEmailAsync(string email, CancellationToken cancellationToken = default) =>
+        Task.FromResult(users.SingleOrDefault(user => string.Equals(user.Email, email, StringComparison.OrdinalIgnoreCase)));
+
     /// <summary>The user with this email, for a test to arrange or check.</summary>
     public User Get(string email) => users.Single(user => user.Email == email);
 

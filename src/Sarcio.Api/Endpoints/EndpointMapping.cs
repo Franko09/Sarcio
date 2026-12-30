@@ -1,3 +1,4 @@
+using Sarcio.Api.Accounts;
 using Sarcio.Api.Assets;
 using Sarcio.Api.Users;
 using Sarcio.Api.WorkRequests;
@@ -9,6 +10,14 @@ public static class EndpointMapping
 {
     public static IEndpointRouteBuilder MapEndpoints(this IEndpointRouteBuilder app)
     {
+        // The signed-in user's own account; sign-in and setup are open to everyone, the rest needs a session.
+        var account = app.MapGroup("/api/account");
+        Map<GetCurrentUser>(account);
+        Map<SignIn>(account);
+        Map<SignOut>(account);
+        Map<CheckSetupLink>(account);
+        Map<SetUpAccount>(account);
+
         var requests = app.MapGroup("/api/requests");
         Map<GetWorkRequests>(requests);
         Map<GetWorkRequest>(requests);
@@ -34,6 +43,8 @@ public static class EndpointMapping
         Map<DeactivateUser>(users);
         Map<ReactivateUser>(users);
         Map<DeleteUser>(users);
+        Map<GiveUserAccess>(users);
+        Map<RemoveUserAccess>(users);
 
         return app;
     }

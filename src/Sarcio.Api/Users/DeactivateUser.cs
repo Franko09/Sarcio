@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Sarcio.Api.Endpoints;
 using Sarcio.Domain.Common;
@@ -16,6 +17,7 @@ public sealed class DeactivateUser : IEndpoint
 
     private static async Task<Results<Ok<UserResponse>, ProblemHttpResult>> HandleAsync(
         string id,
+        ClaimsPrincipal principal,
         VersionBody body,
         IUserRepository repository,
         IWorkRequestRepository requests,
@@ -26,6 +28,11 @@ public sealed class DeactivateUser : IEndpoint
         if (await UserLookup.FindForUpdateAsync(repository, id, body.CheckedVersion(), cancellationToken) is not { } user)
         {
             return UserLookup.NotFound(id);
+        }
+
+        if (!Administrators.MayChange(principal, user.Role))
+        {
+            return Administrators.Forbidden();
         }
 
         user.Deactivate(clock.GetUtcNow());

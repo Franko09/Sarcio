@@ -3,7 +3,7 @@ using Sarcio.Domain.WorkRequests;
 
 namespace Sarcio.Api.Users;
 
-/// <summary>A user as the front end receives it, with how many requests they reported and are assigned.</summary>
+/// <summary>A user as the front end receives it, with whether they can sign in and how many requests they reported and are assigned.</summary>
 public sealed record UserResponse(
     Guid Id,
     string Name,
@@ -13,6 +13,7 @@ public sealed record UserResponse(
     string? Team,
     UserStatus Status,
     DateTimeOffset? DeactivatedAt,
+    UserAccess Access,
     RequestCounts Reported,
     RequestCounts Assigned,
     byte[] Version)
@@ -26,6 +27,7 @@ public sealed record UserResponse(
         user.Team,
         user.Status,
         user.DeactivatedAt,
+        user.Access,
         reported,
         assigned,
         user.Version);

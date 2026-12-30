@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Sarcio.Api.Endpoints;
@@ -17,6 +18,7 @@ public sealed class DeleteUser : IEndpoint
 
     private static async Task<Results<NoContent, ProblemHttpResult>> HandleAsync(
         string id,
+        ClaimsPrincipal principal,
         [FromBody] VersionBody body,
         IUserRepository repository,
         IWorkRequestRepository requests,
@@ -26,6 +28,11 @@ public sealed class DeleteUser : IEndpoint
         if (await UserLookup.FindForUpdateAsync(repository, id, body.CheckedVersion(), cancellationToken) is not { } user)
         {
             return UserLookup.NotFound(id);
+        }
+
+        if (!Administrators.MayChange(principal, user.Role))
+        {
+            return Administrators.Forbidden();
         }
 
         user.EnsureCanBeDeleted(await requests.CountNamingAsync(user.Id, cancellationToken));

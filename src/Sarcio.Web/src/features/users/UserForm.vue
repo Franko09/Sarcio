@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useCurrentUser } from '../accounts/useCurrentUser';
 import FormActions from '../../components/controls/FormActions.vue';
 import SaveErrorAlert from '../../components/alerts/SaveErrorAlert.vue';
 import SuggestingInput from '../../components/controls/SuggestingInput.vue';
@@ -34,11 +35,15 @@ const { values, change, errorFor, submit, saving, saveError, cancel, discardDial
   onCancel: () => emit('cancel'),
 });
 
-const roleItems = userRoles.map((value) => ({
-  value,
-  label: roleAppearance[value].label,
-  icon: roleAppearance[value].icon,
-}));
+// Only administrators can make someone an administrator; others see the role only on one already.
+const { isAdministrator } = useCurrentUser();
+const roleItems = userRoles
+  .filter((value) => value !== 'Administrator' || isAdministrator.value || props.initialValues.role === value)
+  .map((value) => ({
+    value,
+    label: roleAppearance[value].label,
+    icon: roleAppearance[value].icon,
+  }));
 const role = computed({
   get: () => values.value.role || undefined,
   set: (value: UserRole | undefined) => change('role', value ?? ''),

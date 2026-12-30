@@ -10,7 +10,11 @@ the project facts both need.
   TypeScript 6),
   `tests/Sarcio.Domain.Tests` (xUnit v3).
 - Organize by aggregate in every project, with the same names in each layer: `WorkRequests`
-  (class `WorkRequest`), `Assets` (class `Asset`), `Users` (class `User`). The users' words appear only in URLs
+  (class `WorkRequest`), `Assets` (class `Asset`), `Users` (class `User`). Sign-in is `Accounts`: the user's
+  access rules are on `User` (`GiveAccess`, `CompleteAccessSetup`, `RemoveAccess`, `CanSignIn`); passwords,
+  setup links and the session cookie are ASP.NET Core Identity, in `Infrastructure/Accounts` behind
+  `IAccountService`, with the `Account` entity in `Persistence/Accounts`; the endpoints are in `Api/Accounts`
+  (`/api/account`); the web's are in `features/accounts`. The users' words appear only in URLs
   and UI text: "Requests" (`/requests`), "Equipment" (`/equipment`, `/api/equipment`), "Users" (`/users`).
 - No technology prefixes (`Ef…`, `SqlServer…`), no technical-role folders (`Configurations/`).
 - The same operation has the same name for every aggregate, in every layer: **Create** (`WorkRequest.CreateAsync`,
@@ -25,7 +29,9 @@ the project facts both need.
   named after the operation (`Assets/RetireAsset`): a static `Map` with its route, a private `HandleAsync`, and its
   request as a nested `Body` record. List each new endpoint in `Endpoints/EndpointMapping` (explicit, no scanning).
   A body that changes something implements `IVersionedBody` and the route adds `.RequireVersion()` (400 when the
-  version is missing); shared lookups and 404s are in `<Aggregate>Lookup`.
+  version is missing); shared lookups and 404s are in `<Aggregate>Lookup`. Every endpoint needs a signed-in
+  user (the fallback policy in `Program.cs`); open ones add `.AllowAnonymous()`, and administrator-only ones
+  `.RequireAuthorization(Administrators.Policy)`. The signed-in user's id: `ClaimsPrincipal.UserId()`.
 - Domain: aggregates validate with `ValidationErrors` → `DomainValidationException` (400 with field
   errors); `ConflictException` → 409; `ConcurrencyConflictException` (code "concurrency"); a
   `rowversion` `Version` on each aggregate. All errors are Problem Details from `ErrorHandling/`.
@@ -46,6 +52,9 @@ the project facts both need.
   links the label, error and help to the input). Pickers live with their aggregate: `assets/AssetPicker`,
   `users/UserPicker`; feature code in `features/<aggregate>/`; pages in `pages/`, loaded on first visit
   (`router.ts`). A link inside a drawer or detail: `TextLink`. A form's Cancel and submit buttons: `FormActions`.
+  A password field: `controls/PasswordInput`. A link to copy and send: `dialogs/CopyLinkDialog`. Pages before
+  sign-in use `layout/AccountFrame` and `meta: { public: true }` in `router.ts`; every other route needs a
+  signed-in user (`features/accounts/signInGuard`). Who is signed in: `useCurrentUser()` (`isAdministrator`).
 - Build settings in `Directory.Build.props` (warnings are errors); package versions in
   `Directory.Packages.props`; LF line endings (`.gitattributes`).
 
@@ -81,8 +90,17 @@ the project facts both need.
   - Browser: headless Edge with `--remote-debugging-port=9333` and a scratchpad `--user-data-dir`,
     driven over CDP by a Node script (`node --experimental-websocket`). Phone shots at 500 px wide
     (headless minimum is about 492).
+- Signing in: on a database copy where no administrator can sign in, the API logs the first administrator's
+  setup link at startup (`Accounts:FirstAdministrator` in `appsettings.Development.json`, `admin@sarcio.example`);
+  start it with `Accounts__AppUrl=http://localhost:5174` so the link opens on your Vite. Open it, choose a
+  password, and you're signed in. Others get access from their user drawer.
+- While your API runs it locks the Release output: stop it before building again.
 - Stop only those processes afterwards (match `Sarcio.Api` + `5199`, `vite` + `5174`, the Edge user-data-dir).
 
 ## Cleanups waiting for a story
 Do these in the story named, then delete the line.
-(none)
+- #64: `UserRole` gained `Administrator`; roles become stored data. Replace `Administrators.Policy` (a role check)
+  and `Administrators.MayChange` in `Api/Users` with the permissions, and `isAdministrator` in the web.
+- #66: the administrator-only checks in `Api/Users` (`GiveUserAccess`, `RemoveUserAccess`, `Administrators.MayChange`)
+  become permission checks like every other endpoint; also stop the last administrator who can sign in from being
+  deactivated, demoted or losing access (today a restart is the way back in, see `FirstAdministrator`).

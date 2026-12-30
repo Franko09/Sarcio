@@ -1,9 +1,13 @@
 namespace Sarcio.Domain.Users;
 
-/// <summary>What a user does on the shop floor, which decides what they can be given, e.g. only technicians are assigned repairs.</summary>
+/// <summary>
+/// What a user does, which decides what they can be given, e.g. only technicians are assigned repairs, and
+/// only administrators manage who can sign in.
+/// </summary>
 public enum UserRole
 {
     Operator,
     Technician,
     Supervisor,
+    Administrator,
 }
