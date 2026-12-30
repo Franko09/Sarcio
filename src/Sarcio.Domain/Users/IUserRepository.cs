@@ -23,6 +23,9 @@ public interface IUserRepository
     /// <summary>How many users, active or not, have this role.</summary>
     Task<int> CountWithRoleAsync(Guid roleId, CancellationToken cancellationToken = default);
 
+    /// <summary>How many users with this role can sign in (active, access set up), leaving out <paramref name="excludingId"/>.</summary>
+    Task<int> CountWhoCanSignInWithRoleAsync(Guid roleId, Guid excludingId, CancellationToken cancellationToken = default);
+
     /// <summary>Adds a new user; it is saved with the unit of work.</summary>
     void Add(User user);
 

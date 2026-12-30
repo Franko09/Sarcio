@@ -38,6 +38,7 @@ public sealed class RemoveUserAccess : IEndpoint
             return Grants.Forbidden();
         }
 
+        await LastAdministrator.EnsureOthersRemainAsync(user, repository, roles, "removed from sign-in", cancellationToken);
         user.RemoveAccess();
         await unitOfWork.SaveChangesAsync(cancellationToken);
 

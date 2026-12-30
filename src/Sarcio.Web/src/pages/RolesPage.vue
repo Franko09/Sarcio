@@ -8,10 +8,12 @@ import type { Role } from '../features/roles/types';
 import { useRoles } from '../features/roles/useRoles';
 import { useDrawerUrl } from '../lib/composables/useDrawerUrl';
 import { useNotify } from '../lib/composables/useNotify';
+import { useCurrentUser } from '../features/accounts/useCurrentUser';
 
 const { state, retry, reload } = useRoles();
 const drawer = useDrawerUrl('/roles', 'id');
 const notify = useNotify();
+const { can } = useCurrentUser();
 
 const roles = computed(() => (state.value.status === 'loaded' ? state.value.data : []));
 const emptyText = computed(() => (state.value.status === 'failed' ? 'Roles could not be loaded' : undefined));
@@ -37,7 +39,7 @@ function deleted(role: Role) {
 <template>
   <PageHeader title="Roles" description="What each group of people can do. Every user has one role.">
     <template #actions>
-      <UButton icon="i-lucide-shield-plus" @click="drawer.openCreate">Add role</UButton>
+      <UButton v-if="can('ManageRoles')" icon="i-lucide-shield-plus" @click="drawer.openCreate">Add role</UButton>
     </template>
   </PageHeader>
   <LoadErrorAlert

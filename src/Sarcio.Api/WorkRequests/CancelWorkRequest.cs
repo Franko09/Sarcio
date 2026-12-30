@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Sarcio.Api.Endpoints;
 using Sarcio.Domain.Assets;
 using Sarcio.Domain.Common;
+using Sarcio.Domain.Roles;
 using Sarcio.Domain.Users;
 using Sarcio.Domain.WorkRequests;
 
@@ -14,7 +15,8 @@ namespace Sarcio.Api.WorkRequests;
 /// </summary>
 public sealed class CancelWorkRequest : IEndpoint
 {
-    public static void Map(IEndpointRouteBuilder group) => group.MapPost("/{number}/cancel", HandleAsync).RequireVersion();
+    public static void Map(IEndpointRouteBuilder group) =>
+        group.MapPost("/{number}/cancel", HandleAsync).RequireVersion().RequirePermission(Permission.CancelRequests);
 
     private static async Task<Results<Ok<WorkRequestResponse>, ProblemHttpResult>> HandleAsync(
         string number,

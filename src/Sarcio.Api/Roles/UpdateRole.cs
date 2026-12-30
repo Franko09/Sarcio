@@ -13,7 +13,8 @@ namespace Sarcio.Api.Roles;
 /// </summary>
 public sealed class UpdateRole : IEndpoint
 {
-    public static void Map(IEndpointRouteBuilder group) => group.MapPut("/{id}", HandleAsync).RequireVersion();
+    public static void Map(IEndpointRouteBuilder group) =>
+        group.MapPut("/{id}", HandleAsync).RequireVersion().RequirePermission(Permission.ManageRoles);
 
     private static async Task<Results<Ok<RoleResponse>, ProblemHttpResult>> HandleAsync(
         string id,

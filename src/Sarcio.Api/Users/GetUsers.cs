@@ -10,7 +10,10 @@ namespace Sarcio.Api.Users;
 /// <summary>GET /api/users: every user, active and deactivated, by name, with how many requests they reported and are assigned.</summary>
 public sealed class GetUsers : IEndpoint
 {
-    public static void Map(IEndpointRouteBuilder group) => group.MapGet("/", HandleAsync);
+    public static void Map(IEndpointRouteBuilder group) =>
+        group.MapGet("/", HandleAsync).RequirePermission(
+            // The request forms pick a reporter and a technician from this list.
+            Permission.ViewUsers, Permission.ReportRequests, Permission.EditRequests, Permission.AssignRequests);
 
     private static async Task<Ok<IEnumerable<UserResponse>>> HandleAsync(
         IUserRepository repository,

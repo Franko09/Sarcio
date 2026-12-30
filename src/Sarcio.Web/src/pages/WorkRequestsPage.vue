@@ -12,11 +12,13 @@ import { useRequestFilters } from '../features/workRequests/useRequestFilters';
 import { useRequests } from '../features/workRequests/useRequests';
 import { useDrawerUrl } from '../lib/composables/useDrawerUrl';
 import { useNotify } from '../lib/composables/useNotify';
+import { useCurrentUser } from '../features/accounts/useCurrentUser';
 
 const { state, retry, reload } = useRequests();
 const { filters, changeFilters, clearFilters, isDefault } = useRequestFilters();
 const drawer = useDrawerUrl('/requests', 'number');
 const notify = useNotify();
+const { can } = useCurrentUser();
 
 const requests = computed(() => (state.value.status === 'loaded' ? state.value.data : []));
 const visibleRequests = computed(() => requests.value.filter(createRequestPredicate(filters.value)));
@@ -43,7 +45,7 @@ function changed(request: WorkRequest, change: RequestChange) {
 <template>
   <PageHeader title="Requests" description="Equipment breakdowns reported on the shop floor, from report to repair.">
     <template #actions>
-      <UButton icon="i-lucide-plus" @click="drawer.openCreate">New request</UButton>
+      <UButton v-if="can('ReportRequests')" icon="i-lucide-plus" @click="drawer.openCreate">New request</UButton>
     </template>
   </PageHeader>
   <LoadErrorAlert

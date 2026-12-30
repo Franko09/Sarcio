@@ -12,11 +12,13 @@ import { useUserFilters } from '../features/users/useUserFilters';
 import { useUsers } from '../features/users/useUsers';
 import { useDrawerUrl } from '../lib/composables/useDrawerUrl';
 import { useNotify } from '../lib/composables/useNotify';
+import { useCurrentUser } from '../features/accounts/useCurrentUser';
 
 const { state, retry, reload } = useUsers();
 const { filters, changeFilters, clearFilters, isDefault } = useUserFilters();
 const drawer = useDrawerUrl('/users', 'id');
 const notify = useNotify();
+const { can } = useCurrentUser();
 
 const users = computed(() => (state.value.status === 'loaded' ? state.value.data : []));
 const teams = computed(() => teamsOf(users.value));
@@ -48,7 +50,7 @@ function deleted(user: User) {
 <template>
   <PageHeader title="Users" description="The people on the shop floor. Each one's role sets what they can do.">
     <template #actions>
-      <UButton icon="i-lucide-user-plus" @click="drawer.openCreate">Add user</UButton>
+      <UButton v-if="can('ManageUsers')" icon="i-lucide-user-plus" @click="drawer.openCreate">Add user</UButton>
     </template>
   </PageHeader>
   <LoadErrorAlert

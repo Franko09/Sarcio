@@ -15,7 +15,8 @@ namespace Sarcio.Api.WorkRequests;
 /// </summary>
 public sealed class AssignWorkRequest : IEndpoint
 {
-    public static void Map(IEndpointRouteBuilder group) => group.MapPost("/{number}/assign", HandleAsync).RequireVersion();
+    public static void Map(IEndpointRouteBuilder group) =>
+        group.MapPost("/{number}/assign", HandleAsync).RequireVersion().RequirePermission(Permission.AssignRequests);
 
     private static async Task<Results<Ok<WorkRequestResponse>, ProblemHttpResult>> HandleAsync(
         string number,

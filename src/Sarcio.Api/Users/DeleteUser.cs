@@ -16,7 +16,8 @@ namespace Sarcio.Api.Users;
 /// </summary>
 public sealed class DeleteUser : IEndpoint
 {
-    public static void Map(IEndpointRouteBuilder group) => group.MapDelete("/{id}", HandleAsync).RequireVersion();
+    public static void Map(IEndpointRouteBuilder group) =>
+        group.MapDelete("/{id}", HandleAsync).RequireVersion().RequirePermission(Permission.ManageUsers);
 
     private static async Task<Results<NoContent, ProblemHttpResult>> HandleAsync(
         string id,
@@ -38,6 +39,7 @@ public sealed class DeleteUser : IEndpoint
             return Grants.Forbidden();
         }
 
+        await LastAdministrator.EnsureOthersRemainAsync(user, repository, roles, "deleted", cancellationToken);
         user.EnsureCanBeDeleted(await requests.CountNamingAsync(user.Id, cancellationToken));
         repository.Remove(user);
         await unitOfWork.SaveChangesAsync(cancellationToken);

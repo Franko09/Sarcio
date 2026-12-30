@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Sarcio.Api.Endpoints;
 using Sarcio.Domain.Assets;
 using Sarcio.Domain.Common;
+using Sarcio.Domain.Roles;
 using Sarcio.Domain.WorkRequests;
 
 namespace Sarcio.Api.Assets;
@@ -12,7 +13,8 @@ namespace Sarcio.Api.Assets;
 /// </summary>
 public sealed class CreateAsset : IEndpoint
 {
-    public static void Map(IEndpointRouteBuilder group) => group.MapPost("/", HandleAsync);
+    public static void Map(IEndpointRouteBuilder group) =>
+        group.MapPost("/", HandleAsync).RequirePermission(Permission.ManageEquipment);
 
     private static async Task<CreatedAtRoute<AssetResponse>> HandleAsync(
         Body body,

@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Sarcio.Api.Endpoints;
 using Sarcio.Domain.Assets;
@@ -5,6 +6,7 @@ using Sarcio.Domain.Common;
 using Sarcio.Domain.Roles;
 using Sarcio.Domain.Users;
 using Sarcio.Domain.WorkRequests;
+using Sarcio.Infrastructure.Accounts;
 
 namespace Sarcio.Api.WorkRequests;
 
@@ -14,10 +16,12 @@ namespace Sarcio.Api.WorkRequests;
 /// </summary>
 public sealed class UpdateWorkRequest : IEndpoint
 {
-    public static void Map(IEndpointRouteBuilder group) => group.MapPut("/{number}", HandleAsync).RequireVersion();
+    public static void Map(IEndpointRouteBuilder group) =>
+        group.MapPut("/{number}", HandleAsync).RequireVersion().RequirePermission(Permission.EditRequests);
 
     private static async Task<Results<Ok<WorkRequestResponse>, ValidationProblem, ProblemHttpResult>> HandleAsync(
         string number,
+        ClaimsPrincipal principal,
         Body body,
         IWorkRequestRepository repository,
         IAssetRepository assets,
@@ -36,6 +40,15 @@ public sealed class UpdateWorkRequest : IEndpoint
         if (await WorkRequestLookup.FindForUpdateAsync(repository, number, body.CheckedVersion(), cancellationToken) is not { } request)
         {
             return WorkRequestLookup.NotFound(number);
+        }
+
+        // Giving it to a technician, or another one, is assigning: it needs that permission too.
+        if (body.TechnicianId is { } technicianId && technicianId != request.AssignedToId && !principal.Has(Permission.AssignRequests))
+        {
+            return TypedResults.Problem(
+                statusCode: StatusCodes.Status403Forbidden,
+                title: "Forbidden",
+                detail: "You don't have permission to assign requests.");
         }
 
         await request.UpdateDetailsAsync(

@@ -15,7 +15,8 @@ namespace Sarcio.Api.Users;
 /// </summary>
 public sealed class ReactivateUser : IEndpoint
 {
-    public static void Map(IEndpointRouteBuilder group) => group.MapPost("/{id}/reactivate", HandleAsync).RequireVersion();
+    public static void Map(IEndpointRouteBuilder group) =>
+        group.MapPost("/{id}/reactivate", HandleAsync).RequireVersion().RequirePermission(Permission.ManageUsers);
 
     private static async Task<Results<Ok<UserResponse>, ProblemHttpResult>> HandleAsync(
         string id,

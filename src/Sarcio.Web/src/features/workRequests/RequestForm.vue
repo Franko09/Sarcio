@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useCurrentUser } from '../accounts/useCurrentUser';
 import { computed } from 'vue';
 import AppChip from '../../components/controls/AppChip.vue';
 import FormActions from '../../components/controls/FormActions.vue';
@@ -42,6 +43,8 @@ const priority = computed({
   set: (value: Priority) => change('priority', value),
 });
 const assigned = !!props.initialValues.technicianId;
+// Only those who may assign see who it is assigned to here; the drawer still shows it.
+const { can } = useCurrentUser();
 </script>
 
 <!--
@@ -109,7 +112,7 @@ const assigned = !!props.initialValues.technicianId;
 
     <!-- The technician it has stays shown, even if no longer active; once assigned, it can only change. -->
     <UFormField
-      v-if="mode === 'edit'"
+      v-if="mode === 'edit' && can('AssignRequests')"
       label="Assigned to"
       :error="errorFor('technicianId')"
       :help="assigned ? undefined : 'Optional: leave empty to assign it later.'"

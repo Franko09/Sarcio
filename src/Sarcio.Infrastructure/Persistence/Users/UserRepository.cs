@@ -37,6 +37,12 @@ internal sealed class UserRepository(SarcioDbContext db) : IUserRepository
     public Task<int> CountWithRoleAsync(Guid roleId, CancellationToken cancellationToken = default) =>
         db.Users.CountAsync(u => u.RoleId == roleId, cancellationToken);
 
+    /// <remarks>Mirrors <see cref="User.CanSignIn"/>: active, with access given and set up.</remarks>
+    public Task<int> CountWhoCanSignInWithRoleAsync(Guid roleId, Guid excludingId, CancellationToken cancellationToken = default) =>
+        db.Users.CountAsync(
+            u => u.RoleId == roleId && u.Id != excludingId && u.DeactivatedAt == null && u.AccessGivenAt != null && u.AccessSetUpAt != null,
+            cancellationToken);
+
     public void Add(User user) => db.Users.Add(user);
 
     public void Remove(User user) => db.Users.Remove(user);
