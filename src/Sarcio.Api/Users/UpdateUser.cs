@@ -1,7 +1,9 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Sarcio.Api.Endpoints;
+using Sarcio.Api.Roles;
 using Sarcio.Domain.Common;
+using Sarcio.Domain.Roles;
 using Sarcio.Domain.Users;
 using Sarcio.Domain.WorkRequests;
 
@@ -20,6 +22,7 @@ public sealed class UpdateUser : IEndpoint
         ClaimsPrincipal principal,
         Body body,
         IUserRepository repository,
+        IRoleRepository roles,
         IWorkRequestRepository requests,
         IUnitOfWork unitOfWork,
         CancellationToken cancellationToken)
@@ -29,19 +32,19 @@ public sealed class UpdateUser : IEndpoint
             return UserLookup.NotFound(id);
         }
 
-        if (!Administrators.MayChange(principal, user.Role, body.Role))
+        if (!await Grants.MayGiveAsync(principal, roles, [user.RoleId, body.RoleId], cancellationToken))
         {
-            return Administrators.Forbidden();
+            return Grants.Forbidden();
         }
 
         await user.UpdateDetailsAsync(
-            repository, body.Name, body.Role, body.Email, body.Phone, body.Team, cancellationToken);
+            repository, roles, body.Name, body.RoleId, body.Email, body.Phone, body.Team, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return TypedResults.Ok(await UserResponse.FromAsync(user, requests, cancellationToken));
+        return TypedResults.Ok(await UserResponse.FromAsync(user, roles, requests, cancellationToken));
     }
 
     /// <summary>The new details, and the version they were edited from.</summary>
     public sealed record Body(
-        string? Name, UserRole? Role, string? Email, string? Phone, string? Team, byte[]? Version) : IVersionedBody;
+        string? Name, Guid? RoleId, string? Email, string? Phone, string? Team, byte[]? Version) : IVersionedBody;
 }

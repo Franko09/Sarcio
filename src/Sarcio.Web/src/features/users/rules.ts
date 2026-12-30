@@ -13,7 +13,7 @@ const emailPattern =
 export function validateUser(user: UserValues): FieldErrors {
   return withoutPasses({
     name: required(user.name, userLimits.name, 'Name'),
-    role: user.role ? undefined : 'Choose a role.',
+    roleId: user.roleId ? undefined : 'Choose a role.',
     email: emailProblem(user.email),
     phone: tooLong(user.phone, userLimits.phone, 'Phone'),
     team: tooLong(user.team, userLimits.team, 'Team'),

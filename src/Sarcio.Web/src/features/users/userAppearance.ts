@@ -1,13 +1,12 @@
 import type { ChipAppearance } from '../../components/controls/chipAppearance';
-import type { UserAccess, UserRole, UserStatus } from './types';
+import type { User, UserAccess, UserStatus } from './types';
 
-/** Role chips: technicians stand out, since they are the ones assigned repairs, and administrators, who manage access. */
-export const roleAppearance: Record<UserRole, ChipAppearance> = {
-  Operator: { label: 'Operator', color: 'neutral', icon: 'i-lucide-hard-hat' },
-  Technician: { label: 'Technician', color: 'info', icon: 'i-lucide-wrench' },
-  Supervisor: { label: 'Supervisor', color: 'primary', icon: 'i-lucide-user-cog' },
-  Administrator: { label: 'Administrator', color: 'warning', icon: 'i-lucide-shield-check' },
-};
+/** A user's role chip: roles that take repairs stand out, since those are the people requests are assigned to. */
+export function roleAppearanceOf(user: Pick<User, 'roleName' | 'takesRepairs'>): ChipAppearance {
+  return user.takesRepairs
+    ? { label: user.roleName, color: 'info', icon: 'i-lucide-wrench' }
+    : { label: user.roleName, color: 'neutral', icon: 'i-lucide-shield' };
+}
 
 /** Status chips: active users are green, deactivated ones are muted. */
 export const userStatusAppearance: Record<UserStatus, ChipAppearance> = {

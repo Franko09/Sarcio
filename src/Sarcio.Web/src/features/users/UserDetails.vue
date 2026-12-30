@@ -18,7 +18,9 @@ import { setupLinkActions, userActions } from './actions';
 import type { UserAction, UserChange } from './actions';
 import { deactivateUser, deleteUser, giveUserAccess, reactivateUser, removeUserAccess, updateUser } from './api';
 import type { User, UserValues } from './types';
-import { roleAppearance, userAccessAppearance, userStatusAppearance } from './userAppearance';
+import { isWithin } from '../roles/rules';
+import { useRoles } from '../roles/useRoles';
+import { roleAppearanceOf, userAccessAppearance, userStatusAppearance } from './userAppearance';
 import UserForm from './UserForm.vue';
 import { useUser } from './useUsers';
 import { valuesOf } from './values';
@@ -89,12 +91,19 @@ const actionCopy: Record<UserAction, ActionCopy> = {
 };
 
 const { state, retry, reload, setData } = useUser(() => props.id);
-const { isAdministrator } = useCurrentUser();
+const { can, permissions: held } = useCurrentUser();
+const { state: roles } = useRoles();
 // The setup link just made, to copy and send.
 const setupLink = ref<string>();
 const editing = ref(false);
 const user = computed(() => (state.value.status === 'loaded' ? state.value.data : undefined));
 const notFound = computed(() => state.value.status === 'failed' && isNotFound(state.value.error));
+// Nobody changes someone whose role has permissions they don't have themselves (see Grants.cs).
+const canChange = computed(() => {
+  const role = roles.value.status === 'loaded' ? roles.value.data.find((r) => r.id === user.value?.roleId) : undefined;
+  return role !== undefined && isWithin(role.permissions, held.value);
+});
+const canManageAccess = computed(() => canChange.value && can('ManageAccess'));
 const heading = computed(() => user.value?.name ?? (notFound.value ? 'User not found' : 'User'));
 
 const deactivatedAt = computed(() => (user.value?.deactivatedAt ? new Date(user.value.deactivatedAt) : undefined));
@@ -160,7 +169,7 @@ async function runAction(action: UserAction) {
 
   <template v-else>
     <DrawerHeader overline="User" :title="heading" :loading="state.status === 'loading'" @close="$emit('close')">
-      <template v-if="user" #actions>
+      <template v-if="user && canChange" #actions>
         <UButton color="neutral" variant="outline" icon="i-lucide-pencil" @click="editing = true">Edit</UButton>
       </template>
     </DrawerHeader>
@@ -179,7 +188,7 @@ async function runAction(action: UserAction) {
 
     <template v-if="user && statusChip">
       <div class="flex flex-wrap gap-2">
-        <AppChip :appearance="roleAppearance[user.role]" />
+        <AppChip :appearance="roleAppearanceOf(user)" />
         <AppChip :appearance="statusChip" />
         <AppChip :appearance="userAccessAppearance[user.access]" />
       </div>
@@ -196,21 +205,25 @@ async function runAction(action: UserAction) {
         <DetailItem label="Reported">
           <RequestCountsText :counts="user.reported" :list-url="requestsReportedByUrl(user.id)" />
         </DetailItem>
-        <!-- Only for technicians, and anyone who still has requests from when they were one. -->
-        <DetailItem v-if="user.role === 'Technician' || user.assigned.total > 0" label="Assigned">
+        <!-- Only for those whose role takes repairs, and anyone who still has requests from when it did. -->
+        <DetailItem v-if="user.takesRepairs || user.assigned.total > 0" label="Assigned">
           <RequestCountsText :counts="user.assigned" :list-url="requestsAssignedToUrl(user.id)" />
         </DetailItem>
         <DetailItem v-if="deactivatedAt" label="Deactivated" :value="formatFullDateTime(deactivatedAt)" />
         <DetailItem
-          v-if="isAdministrator && user.status === 'Active' && user.access === 'None' && !user.email"
+          v-if="canManageAccess && user.status === 'Active' && user.access === 'None' && !user.email"
           label="Sign-in"
         >
           <span class="text-muted">Add an email to give them access: it's what they sign in with.</span>
         </DetailItem>
       </DetailList>
 
+      <p v-if="roles.status === 'loaded' && !canChange" class="text-sm text-muted">
+        Their role has permissions you don't have, so you can't change them.
+      </p>
       <DrawerActions
-        :actions="userActions(user, { canManageAccess: isAdministrator })"
+        v-else-if="canChange"
+        :actions="userActions(user, { canManageAccess })"
         :copy="actionCopy"
         :subject="user.name"
         conflict-message="This user was changed by someone else. Reload to see their changes, then decide again."

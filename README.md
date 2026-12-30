@@ -39,14 +39,32 @@ Open the link, choose a password, and you're signed in. Development uses `admin@
 | `Accounts:FirstAdministrator:Name`, `Accounts:FirstAdministrator:Email` | Who becomes the first administrator. An existing user with that email is made one. |
 | `Accounts:AppUrl` | Where people open Sarcio, e.g. `https://sarcio.example.com`, so the logged link opens as is. |
 
-Administrators then give everyone else access from their user drawer (**Give access**), which makes a
-setup link to copy and send them. The same drawer resets a forgotten password and removes access. A
+Administrators, and anyone whose role can give sign-in access, then give everyone else access from their
+user drawer (**Give access**), which makes a setup link to copy and send them. The same drawer resets a forgotten password and removes access. A
 restart also sends a new link to the configured administrator whenever no administrator can sign in, for
 example after the last one was deactivated.
 
 Sign-in uses ASP.NET Core Identity. Passwords need at least 12 characters, with no rules about mixing
 character types. Five wrong passwords in a row pause sign-in for 15 minutes. The session is a secure,
 HTTP-only, same-site cookie.
+
+## Roles
+
+What people can do comes from their role. Every user has one, and a role is a name, a description and a
+set of permissions picked from a fixed list grouped by area (requests, equipment, users, roles, sign-in
+settings). Four roles come with a new database:
+
+| Role | Can |
+|---|---|
+| Administrator | Everything, always, including permissions added later. It can be renamed but never deleted. |
+| Supervisor | See, report, edit, assign and cancel requests; manage equipment; see and manage users. |
+| Technician | See, report and edit requests, and be assigned repairs; see equipment and users. |
+| Operator | See and report requests; see equipment and users. |
+
+Roles are managed on the **Roles** page. A role can be deleted once nobody has it. Nobody can give more than
+they have: you can only tick permissions you hold yourself, give a role whose permissions you all hold, or
+change someone whose role has none you lack. Requests can be assigned to anyone whose role has
+**Be assigned repairs**.
 
 ## Test
 

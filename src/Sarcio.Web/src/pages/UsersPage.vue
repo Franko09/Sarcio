@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import LoadErrorAlert from '../components/alerts/LoadErrorAlert.vue';
 import PageHeader from '../layout/PageHeader.vue';
 import type { UserChange } from '../features/users/actions';
-import { createUserPredicate, teamsOf } from '../features/users/filters';
+import { createUserPredicate, roleNamesOf, teamsOf } from '../features/users/filters';
 import type { User } from '../features/users/types';
 import UserDrawer from '../features/users/UserDrawer.vue';
 import UserFilterBar from '../features/users/UserFilterBar.vue';
@@ -20,6 +20,7 @@ const notify = useNotify();
 
 const users = computed(() => (state.value.status === 'loaded' ? state.value.data : []));
 const teams = computed(() => teamsOf(users.value));
+const roleNames = computed(() => roleNamesOf(users.value));
 const visibleUsers = computed(() => users.value.filter(createUserPredicate(filters.value)));
 const emptyText = computed(() => {
   if (state.value.status === 'failed') return 'Users could not be loaded';
@@ -45,10 +46,7 @@ function deleted(user: User) {
 </script>
 
 <template>
-  <PageHeader
-    title="Users"
-    description="The people on the shop floor: operators, technicians, supervisors and administrators."
-  >
+  <PageHeader title="Users" description="The people on the shop floor. Each one's role sets what they can do.">
     <template #actions>
       <UButton icon="i-lucide-user-plus" @click="drawer.openCreate">Add user</UButton>
     </template>
@@ -61,6 +59,7 @@ function deleted(user: User) {
   />
   <UserFilterBar
     :filters="filters"
+    :role-names="roleNames"
     :teams="teams"
     :can-clear="!isDefault"
     @change="changeFilters"

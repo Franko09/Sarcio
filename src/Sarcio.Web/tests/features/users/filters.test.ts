@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createUserPredicate, defaultFilters, teamsOf } from '../../../src/features/users/filters';
+import { createUserPredicate, defaultFilters, roleNamesOf, teamsOf } from '../../../src/features/users/filters';
 import type { UserFilters } from '../../../src/features/users/filters';
 import type { User } from '../../../src/features/users/types';
 
@@ -7,7 +7,9 @@ function user(overrides: Partial<User> = {}): User {
   return {
     id: '1',
     name: 'Julie Gagnon',
-    role: 'Technician',
+    roleId: '7d1f4e2a-1c3b-4a5e-9f00-000000000003',
+    roleName: 'Technician',
+    takesRepairs: true,
     email: 'julie.gagnon@sarcio.example',
     phone: 'x310',
     team: 'Maintenance',
@@ -33,6 +35,11 @@ describe('createUserPredicate', () => {
   it('should show only chosen roles when roles are filtered', () => {
     expect(shows({ roles: ['Technician'] })).toBe(true);
     expect(shows({ roles: ['Operator', 'Supervisor'] })).toBe(false);
+    expect(shows({ roles: [] })).toBe(false);
+  });
+
+  it('should show every role when the role filter is off', () => {
+    expect(shows({ roles: null }, { roleName: 'Team lead' })).toBe(true);
   });
 
   it('should show only chosen teams, and not users without one, when teams are filtered', () => {
@@ -57,6 +64,13 @@ describe('createUserPredicate', () => {
 
   it('should match when optional fields are empty and the search is blank', () => {
     expect(shows({ search: ' ' }, { email: null, phone: null, team: null })).toBe(true);
+  });
+});
+
+describe('roleNamesOf', () => {
+  it('should list each role the users have once, alphabetically, when users share one', () => {
+    const users = [user({ roleName: 'Technician' }), user({ roleName: 'Operator' }), user({ roleName: 'Technician' })];
+    expect(roleNamesOf(users)).toEqual(['Operator', 'Technician']);
   });
 });
 

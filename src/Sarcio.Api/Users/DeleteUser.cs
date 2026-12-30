@@ -2,7 +2,9 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Sarcio.Api.Endpoints;
+using Sarcio.Api.Roles;
 using Sarcio.Domain.Common;
+using Sarcio.Domain.Roles;
 using Sarcio.Domain.Users;
 using Sarcio.Domain.WorkRequests;
 
@@ -21,6 +23,7 @@ public sealed class DeleteUser : IEndpoint
         ClaimsPrincipal principal,
         [FromBody] VersionBody body,
         IUserRepository repository,
+        IRoleRepository roles,
         IWorkRequestRepository requests,
         IUnitOfWork unitOfWork,
         CancellationToken cancellationToken)
@@ -30,9 +33,9 @@ public sealed class DeleteUser : IEndpoint
             return UserLookup.NotFound(id);
         }
 
-        if (!Administrators.MayChange(principal, user.Role))
+        if (!await Grants.MayGiveAsync(principal, roles, [user.RoleId], cancellationToken))
         {
-            return Administrators.Forbidden();
+            return Grants.Forbidden();
         }
 
         user.EnsureCanBeDeleted(await requests.CountNamingAsync(user.Id, cancellationToken));

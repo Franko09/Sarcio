@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Sarcio.Api.Endpoints;
 using Sarcio.Domain.Assets;
 using Sarcio.Domain.Common;
+using Sarcio.Domain.Roles;
 using Sarcio.Domain.Users;
 using Sarcio.Domain.WorkRequests;
 
@@ -22,6 +23,7 @@ public sealed class AssignWorkRequest : IEndpoint
         IWorkRequestRepository repository,
         IAssetRepository assets,
         IUserRepository users,
+        IRoleRepository roles,
         IUnitOfWork unitOfWork,
         TimeProvider clock,
         CancellationToken cancellationToken)
@@ -31,7 +33,7 @@ public sealed class AssignWorkRequest : IEndpoint
             return WorkRequestLookup.NotFound(number);
         }
 
-        await request.AssignAsync(users, body.TechnicianId, cancellationToken);
+        await request.AssignAsync(users, roles, body.TechnicianId, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return TypedResults.Ok(await WorkRequestResponse.FromAsync(request, assets, users, clock.GetUtcNow(), cancellationToken));

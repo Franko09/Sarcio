@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import type { UserRole } from './types';
 import { useUsers } from './useUsers';
 
 const props = defineProps<{
   placeholder: string;
-  /** Only users with these roles; all roles when left out. */
-  roles?: readonly UserRole[];
+  /** Only users whose role can be assigned repairs. */
+  takesRepairs?: boolean;
   /** A user to leave out, e.g. the technician a request already has. */
   excludeId?: string;
   /** A user to keep among the choices even if inactive or of another role, e.g. the technician a request has. */
@@ -25,10 +24,10 @@ const items = computed(() =>
     .filter(
       (user) =>
         user.id === props.keepId ||
-        (user.status === 'Active' && (!props.roles || props.roles.includes(user.role)) && user.id !== props.excludeId),
+        (user.status === 'Active' && (!props.takesRepairs || user.takesRepairs) && user.id !== props.excludeId),
     )
     // Names aren't unique: tell people with the same name apart by team, then role.
-    .map((user) => ({ value: user.id, label: user.name, hint: user.team ?? user.role })),
+    .map((user) => ({ value: user.id, label: user.name, hint: user.team ?? user.roleName })),
 );
 const chosen = computed({
   get: () => value.value || undefined,

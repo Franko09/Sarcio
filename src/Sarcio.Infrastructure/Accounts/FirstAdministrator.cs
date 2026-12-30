@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Sarcio.Domain.Roles;
 using Sarcio.Domain.Users;
 using Sarcio.Infrastructure.Persistence;
 
@@ -14,6 +15,7 @@ namespace Sarcio.Infrastructure.Accounts;
 internal sealed class FirstAdministrator(
     SarcioDbContext db,
     IUserRepository users,
+    IRoleRepository roles,
     IAccountService accounts,
     IOptions<AccountOptions> options,
     TimeProvider clock,
@@ -21,8 +23,9 @@ internal sealed class FirstAdministrator(
 {
     public async Task EnsureAsync(CancellationToken cancellationToken = default)
     {
+        var administratorRole = await roles.GetAdministratorAsync(cancellationToken);
         if (await db.Users.AnyAsync(
-                user => user.Role == UserRole.Administrator && user.DeactivatedAt == null && user.AccessSetUpAt != null,
+                user => user.RoleId == administratorRole.Id && user.DeactivatedAt == null && user.AccessSetUpAt != null,
                 cancellationToken))
         {
             return;
@@ -39,7 +42,7 @@ internal sealed class FirstAdministrator(
         var administrator = await db.Users.SingleOrDefaultAsync(user => user.Email == email, cancellationToken);
         if (administrator is null)
         {
-            administrator = new User(name, UserRole.Administrator, email, phone: null, team: null);
+            administrator = new User(name, administratorRole.Id, email, phone: null, team: null);
             users.Add(administrator);
         }
         else
@@ -50,7 +53,7 @@ internal sealed class FirstAdministrator(
             }
 
             await administrator.UpdateDetailsAsync(
-                users, administrator.Name, UserRole.Administrator, administrator.Email, administrator.Phone,
+                users, roles, administrator.Name, administratorRole.Id, administrator.Email, administrator.Phone,
                 administrator.Team, cancellationToken);
         }
 

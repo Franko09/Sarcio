@@ -1,11 +1,12 @@
 using System.Text.RegularExpressions;
 using Sarcio.Domain.Common;
+using Sarcio.Domain.Roles;
 
 namespace Sarcio.Domain.Users;
 
 /// <summary>
-/// A person who uses the shop floor: an operator who reports breakdowns, a technician who repairs them,
-/// or a supervisor. Identified by an id, since names aren't unique.
+/// A person who uses the shop floor, such as an operator who reports breakdowns or a technician who repairs
+/// them; what they may do comes from their <see cref="Role"/>. Identified by an id, since names aren't unique.
 /// </summary>
 /// <remarks>
 /// Someone who leaves is taken out of the pickers with <see cref="Deactivate"/> and back with
@@ -22,8 +23,9 @@ public sealed partial class User
 
     /// <summary>Creates an active user, e.g. for sample data.</summary>
     /// <exception cref="DomainValidationException">A value breaks a rule.</exception>
-    public User(string? name, UserRole role, string? email, string? phone, string? team)
-        : this(ValidateOrThrow(name, role, email, phone, team))
+    /// <remarks>The role isn't looked up: the caller passes one that exists.</remarks>
+    public User(string? name, Guid roleId, string? email, string? phone, string? team)
+        : this(ValidateOrThrow(name, roleId, email, phone, team))
     {
     }
 
@@ -31,7 +33,7 @@ public sealed partial class User
     {
         Id = Guid.NewGuid();
         Name = details.Name;
-        Role = details.Role;
+        RoleId = details.RoleId;
         Email = details.Email;
         Phone = details.Phone;
         Team = details.Team;
@@ -48,7 +50,8 @@ public sealed partial class User
 
     public string Name { get; private set; }
 
-    public UserRole Role { get; private set; }
+    /// <summary>Their <see cref="Role"/>, referenced by its id: what they may do.</summary>
+    public Guid RoleId { get; private set; }
 
     /// <summary>Their email address, unique among users, or null if not recorded.</summary>
     public string? Email { get; private set; }
@@ -83,22 +86,27 @@ public sealed partial class User
     /// </summary>
     public byte[] Version { get; private set; } = [];
 
-    /// <summary>Creates an active user, checking every rule, including that no other user has the email.</summary>
+    /// <summary>
+    /// Creates an active user, checking every rule, including that the role exists and no other user has the email.
+    /// </summary>
     /// <remarks>Doesn't add the user to <paramref name="users"/>; the caller does, then saves.</remarks>
     /// <exception cref="DomainValidationException">A value breaks a rule.</exception>
     public static async Task<User> CreateAsync(
         IUserRepository users,
+        IRoleRepository roles,
         string? name,
-        UserRole? role,
+        Guid? roleId,
         string? email,
         string? phone,
         string? team,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(users);
+        ArgumentNullException.ThrowIfNull(roles);
 
         var errors = new ValidationErrors();
-        var details = Validate(errors, name, role, email, phone, team);
+        var details = Validate(errors, name, roleId, email, phone, team);
+        await CheckRoleExistsAsync(errors, roles, roleId, cancellationToken);
         if (IsWellFormedEmail(details.Email) && await users.EmailExistsAsync(details.Email!, excludingId: null, cancellationToken))
         {
             errors.Add(nameof(email), $"{details.Email} is already used by another user.");
@@ -115,17 +123,24 @@ public sealed partial class User
     /// <exception cref="DomainValidationException">A value breaks a rule.</exception>
     public async Task UpdateDetailsAsync(
         IUserRepository users,
+        IRoleRepository roles,
         string? name,
-        UserRole? role,
+        Guid? roleId,
         string? email,
         string? phone,
         string? team,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(users);
+        ArgumentNullException.ThrowIfNull(roles);
 
         var errors = new ValidationErrors();
-        var details = Validate(errors, name, role, email, phone, team);
+        var details = Validate(errors, name, roleId, email, phone, team);
+        if (roleId != RoleId)
+        {
+            await CheckRoleExistsAsync(errors, roles, roleId, cancellationToken);
+        }
+
         // Their own email, even in other letters, needs no lookup.
         var emailChanged = !string.Equals(details.Email, Email, StringComparison.OrdinalIgnoreCase);
         if (emailChanged && IsWellFormedEmail(details.Email)
@@ -142,7 +157,7 @@ public sealed partial class User
         errors.ThrowIfAny();
 
         Name = details.Name;
-        Role = details.Role;
+        RoleId = details.RoleId;
         Email = details.Email;
         Phone = details.Phone;
         Team = details.Team;
@@ -243,31 +258,45 @@ public sealed partial class User
     }
 
     /// <exception cref="DomainValidationException">A value breaks a rule.</exception>
-    private static ValidDetails ValidateOrThrow(string? name, UserRole? role, string? email, string? phone, string? team)
+    private static ValidDetails ValidateOrThrow(string? name, Guid? roleId, string? email, string? phone, string? team)
     {
         var errors = new ValidationErrors();
-        var details = Validate(errors, name, role, email, phone, team);
+        var details = Validate(errors, name, roleId, email, phone, team);
         errors.ThrowIfAny();
         return details;
     }
 
     /// <summary>Checks every value, trimming text; blank optional text becomes null.</summary>
     private static ValidDetails Validate(
-        ValidationErrors errors, string? name, UserRole? role, string? email, string? phone, string? team)
+        ValidationErrors errors, string? name, Guid? roleId, string? email, string? phone, string? team)
     {
         var details = new ValidDetails(
             errors.Required(name, NameMaxLength, "Name"),
-            role ?? default,
+            roleId ?? Guid.Empty,
             errors.Optional(email, EmailMaxLength, "Email"),
             errors.Optional(phone, PhoneMaxLength, "Phone"),
             errors.Optional(team, TeamMaxLength, "Team"));
-        errors.Defined(role, "Choose a role.");
+        if (details.RoleId == Guid.Empty)
+        {
+            errors.Add(nameof(roleId), "Choose a role.");
+        }
+
         if (details.Email is { Length: <= EmailMaxLength } && !IsWellFormedEmail(details.Email))
         {
             errors.Add(nameof(email), "Enter an email like name@example.com.");
         }
 
         return details;
+    }
+
+    /// <summary>Checks a chosen role exists; a missing one is already reported by <see cref="Validate"/>.</summary>
+    private static async Task CheckRoleExistsAsync(
+        ValidationErrors errors, IRoleRepository roles, Guid? roleId, CancellationToken cancellationToken)
+    {
+        if (roleId is { } id && id != Guid.Empty && await roles.FindByIdAsync(id, cancellationToken) is null)
+        {
+            errors.Add(nameof(roleId), "There is no such role. Choose one in the list.");
+        }
     }
 
     /// <summary>Whether the email is within the limit and looks like one.</summary>
@@ -284,5 +313,5 @@ public sealed partial class User
     private static partial Regex EmailPattern();
 
     /// <summary>Values that passed <see cref="Validate"/>, trimmed and ready to store.</summary>
-    private sealed record ValidDetails(string Name, UserRole Role, string? Email, string? Phone, string? Team);
+    private sealed record ValidDetails(string Name, Guid RoleId, string? Email, string? Phone, string? Team);
 }

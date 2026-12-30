@@ -7,12 +7,14 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Sarcio.Domain.Assets;
 using Sarcio.Domain.Common;
+using Sarcio.Domain.Roles;
 using Sarcio.Domain.Users;
 using Sarcio.Domain.WorkRequests;
 using Sarcio.Infrastructure.Accounts;
 using Sarcio.Infrastructure.Persistence;
 using Sarcio.Infrastructure.Persistence.Accounts;
 using Sarcio.Infrastructure.Persistence.Assets;
+using Sarcio.Infrastructure.Persistence.Roles;
 using Sarcio.Infrastructure.Persistence.Users;
 using Sarcio.Infrastructure.Persistence.WorkRequests;
 
@@ -40,6 +42,7 @@ public static class DependencyInjection
         services.AddScoped<IWorkRequestNumberGenerator, WorkRequestNumberGenerator>();
         services.AddScoped<IAssetRepository, AssetRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IRoleRepository, RoleRepository>();
         services.AddScoped<DatabaseInitializer>();
 
         return services.AddAccounts(configuration);

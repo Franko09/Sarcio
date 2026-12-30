@@ -28,8 +28,6 @@ const emit = defineEmits<{
   reload: [];
 }>();
 
-const technicianOnly = ['Technician'] as const;
-
 const { values, change, errorFor, submit, saving, saveError, cancel, discardDialog } = useForm({
   initialValues: props.initialValues,
   validate: validateRequest,
@@ -119,7 +117,7 @@ const assigned = !!props.initialValues.technicianId;
       <UserPicker
         :model-value="values.technicianId"
         :placeholder="assigned ? 'Search technicians by name' : 'Unassigned: search technicians'"
-        :roles="technicianOnly"
+        takes-repairs
         :keep-id="initialValues.technicianId || undefined"
         :disable-clearable="assigned"
         @update:model-value="(id: string) => change('technicianId', id)"

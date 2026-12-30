@@ -1,7 +1,9 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Sarcio.Api.Endpoints;
+using Sarcio.Api.Roles;
 using Sarcio.Domain.Common;
+using Sarcio.Domain.Roles;
 using Sarcio.Domain.Users;
 using Sarcio.Domain.WorkRequests;
 
@@ -20,6 +22,7 @@ public sealed class ReactivateUser : IEndpoint
         ClaimsPrincipal principal,
         VersionBody body,
         IUserRepository repository,
+        IRoleRepository roles,
         IWorkRequestRepository requests,
         IUnitOfWork unitOfWork,
         CancellationToken cancellationToken)
@@ -29,14 +32,14 @@ public sealed class ReactivateUser : IEndpoint
             return UserLookup.NotFound(id);
         }
 
-        if (!Administrators.MayChange(principal, user.Role))
+        if (!await Grants.MayGiveAsync(principal, roles, [user.RoleId], cancellationToken))
         {
-            return Administrators.Forbidden();
+            return Grants.Forbidden();
         }
 
         user.Reactivate();
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return TypedResults.Ok(await UserResponse.FromAsync(user, requests, cancellationToken));
+        return TypedResults.Ok(await UserResponse.FromAsync(user, roles, requests, cancellationToken));
     }
 }

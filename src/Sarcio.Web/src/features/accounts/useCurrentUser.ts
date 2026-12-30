@@ -1,17 +1,22 @@
 import { computed, shallowRef } from 'vue';
 import { isUnauthorized } from '../../lib/api';
 import { fetchCurrentUser } from './api';
+import type { Permission } from '../roles/types';
 import type { CurrentUser } from './types';
 
 // One signed-in user for the whole app.
 const current = shallowRef<CurrentUser>();
 let loading: Promise<CurrentUser | undefined> | undefined;
 
-/** Who is signed in, once known, and whether they are an administrator. */
+const permissions = computed<readonly Permission[]>(() => current.value?.permissions ?? []);
+
+/** Who is signed in, once known, and what their role allows. */
 export function useCurrentUser() {
   return {
     currentUser: computed(() => current.value),
-    isAdministrator: computed(() => current.value?.role === 'Administrator'),
+    permissions,
+    /** Whether the signed-in user's role allows `permission`. */
+    can: (permission: Permission) => permissions.value.includes(permission),
   };
 }
 

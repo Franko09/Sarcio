@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Sarcio.Api.Endpoints;
+using Sarcio.Domain.Roles;
 using Sarcio.Domain.Users;
 using Sarcio.Infrastructure.Accounts;
 
@@ -14,9 +15,11 @@ public sealed class CheckSetupLink : IEndpoint
     public static void Map(IEndpointRouteBuilder group) => group.MapPost("/setup-link", HandleAsync).AllowAnonymous();
 
     private static async Task<Ok<CurrentUserResponse>> HandleAsync(
-        Body body, IUserRepository users, IAccountService accounts, CancellationToken cancellationToken) =>
-        TypedResults.Ok(CurrentUserResponse.From(
-            await SetupLinkLookup.FindWaitingUserAsync(users, accounts, body.User, body.Token, cancellationToken)));
+        Body body, IUserRepository users, IRoleRepository roles, IAccountService accounts, CancellationToken cancellationToken)
+    {
+        var user = await SetupLinkLookup.FindWaitingUserAsync(users, accounts, body.User, body.Token, cancellationToken);
+        return TypedResults.Ok(await CurrentUserResponse.FromAsync(user, roles, cancellationToken));
+    }
 
     /// <summary>The link's values: the user's id and their token.</summary>
     public sealed record Body(string? User, string? Token);

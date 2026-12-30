@@ -1,5 +1,6 @@
 using Sarcio.Api.Accounts;
 using Sarcio.Api.Assets;
+using Sarcio.Api.Roles;
 using Sarcio.Api.Users;
 using Sarcio.Api.WorkRequests;
 
@@ -45,6 +46,14 @@ public static class EndpointMapping
         Map<DeleteUser>(users);
         Map<GiveUserAccess>(users);
         Map<RemoveUserAccess>(users);
+
+        var roles = app.MapGroup("/api/roles");
+        Map<GetRoles>(roles);
+        Map<GetPermissions>(roles);
+        Map<GetRole>(roles);
+        Map<CreateRole>(roles);
+        Map<UpdateRole>(roles);
+        Map<DeleteRole>(roles);
 
         return app;
     }

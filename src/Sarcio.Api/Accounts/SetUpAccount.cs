@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Sarcio.Api.Endpoints;
 using Sarcio.Domain.Common;
+using Sarcio.Domain.Roles;
 using Sarcio.Domain.Users;
 using Sarcio.Infrastructure.Accounts;
 
@@ -18,6 +19,7 @@ public sealed class SetUpAccount : IEndpoint
     private static async Task<Ok<CurrentUserResponse>> HandleAsync(
         Body body,
         IUserRepository users,
+        IRoleRepository roles,
         IAccountService accounts,
         IUnitOfWork unitOfWork,
         TimeProvider clock,
@@ -32,7 +34,7 @@ public sealed class SetUpAccount : IEndpoint
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         await accounts.SignInAfterSetupAsync(user);
-        return TypedResults.Ok(CurrentUserResponse.From(user));
+        return TypedResults.Ok(await CurrentUserResponse.FromAsync(user, roles, cancellationToken));
     }
 
     /// <summary>The link's values, and the password they chose.</summary>

@@ -10,6 +10,7 @@ export const navItems: NavItem[] = [
   { label: 'Requests', path: '/requests', icon: 'i-lucide-clipboard-list' },
   { label: 'Equipment', path: '/equipment', icon: 'i-lucide-factory' },
   { label: 'Users', path: '/users', icon: 'i-lucide-users' },
+  { label: 'Roles', path: '/roles', icon: 'i-lucide-shield-check' },
 ];
 
 /** The navigation item for a URL path, if any. */

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Sarcio.Api.Endpoints;
 using Sarcio.Domain.Common;
+using Sarcio.Domain.Roles;
 using Sarcio.Domain.Users;
 using Sarcio.Infrastructure.Accounts;
 
@@ -21,6 +22,7 @@ public sealed class SignIn : IEndpoint
     private static async Task<Results<Ok<CurrentUserResponse>, ProblemHttpResult>> HandleAsync(
         Body body,
         IUserRepository users,
+        IRoleRepository roles,
         IAccountService accounts,
         CancellationToken cancellationToken)
     {
@@ -50,7 +52,7 @@ public sealed class SignIn : IEndpoint
                 extensions: new Dictionary<string, object?> { ["code"] = FailedCode });
         }
 
-        return TypedResults.Ok(CurrentUserResponse.From(user!));
+        return TypedResults.Ok(await CurrentUserResponse.FromAsync(user!, roles, cancellationToken));
     }
 
     /// <param name="KeepSignedIn">Keep the session after the browser closes, for up to 14 days of no use.</param>

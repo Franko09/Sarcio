@@ -4,11 +4,13 @@ import MultiSelectFilter from '../../components/filters/MultiSelectFilter.vue';
 import SearchField from '../../components/filters/SearchField.vue';
 import TextListFilter from '../../components/filters/TextListFilter.vue';
 import type { UserFilters } from './filters';
-import { userRoles, userStatuses } from './types';
-import { roleAppearance, userStatusAppearance } from './userAppearance';
+import { userStatuses } from './types';
+import { userStatusAppearance } from './userAppearance';
 
 defineProps<{
   filters: UserFilters;
+  /** The roles to choose from: those the users have. */
+  roleNames: readonly string[];
   /** The teams to choose from: those recorded on the users. */
   teams: readonly string[];
   /** Whether the filters differ from the default view. */
@@ -17,7 +19,6 @@ defineProps<{
 
 defineEmits<{ change: [change: Partial<UserFilters>]; clear: [] }>();
 
-const roleOptions = userRoles.map((value) => ({ value, label: roleAppearance[value].label }));
 const statusOptions = userStatuses.map((value) => ({ value, label: userStatusAppearance[value].label }));
 </script>
 
@@ -30,11 +31,11 @@ const statusOptions = userStatuses.map((value) => ({ value, label: userStatusApp
       label="Search users"
       @update:model-value="(search: string) => $emit('change', { search })"
     />
-    <MultiSelectFilter
+    <TextListFilter
       :model-value="filters.roles"
       label="Role"
-      :options="roleOptions"
-      @update:model-value="(roles) => $emit('change', { roles })"
+      :recorded="roleNames"
+      @update:model-value="(picked) => $emit('change', { roles: picked })"
     />
     <TextListFilter
       :model-value="filters.teams"
