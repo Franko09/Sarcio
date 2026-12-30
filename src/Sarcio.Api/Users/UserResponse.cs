@@ -1,13 +1,20 @@
+using Sarcio.Api.Roles;
+using Sarcio.Domain.Roles;
 using Sarcio.Domain.Users;
 using Sarcio.Domain.WorkRequests;
 
 namespace Sarcio.Api.Users;
 
-/// <summary>A user as the front end receives it, with whether they can sign in and how many requests they reported and are assigned.</summary>
+/// <summary>
+/// A user as the front end receives it, with their role's name, whether it can be assigned repairs, whether
+/// they can sign in and how many requests they reported and are assigned.
+/// </summary>
 public sealed record UserResponse(
     Guid Id,
     string Name,
-    UserRole Role,
+    Guid RoleId,
+    string RoleName,
+    bool TakesRepairs,
     string? Email,
     string? Phone,
     string? Team,
@@ -18,10 +25,12 @@ public sealed record UserResponse(
     RequestCounts Assigned,
     byte[] Version)
 {
-    public static UserResponse From(User user, RequestCounts reported, RequestCounts assigned) => new(
+    public static UserResponse From(User user, Role role, RequestCounts reported, RequestCounts assigned) => new(
         user.Id,
         user.Name,
-        user.Role,
+        role.Id,
+        role.Name,
+        role.Allows(Permission.TakeRepairs),
         user.Email,
         user.Phone,
         user.Team,
@@ -32,11 +41,12 @@ public sealed record UserResponse(
         assigned,
         user.Version);
 
-    /// <summary>The response for one user, counting the requests they reported and are assigned.</summary>
+    /// <summary>The response for one user, with their role and the requests they reported and are assigned.</summary>
     public static async Task<UserResponse> FromAsync(
-        User user, IWorkRequestRepository requests, CancellationToken cancellationToken) =>
+        User user, IRoleRepository roles, IWorkRequestRepository requests, CancellationToken cancellationToken) =>
         From(
             user,
+            await RoleLookup.GetForAsync(roles, user, cancellationToken),
             await requests.CountForReporterAsync(user.Id, cancellationToken),
             await requests.CountForTechnicianAsync(user.Id, cancellationToken));
 }

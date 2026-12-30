@@ -1,3 +1,4 @@
+using Sarcio.Domain.Tests.Roles;
 using Sarcio.Domain.Users;
 
 namespace Sarcio.Domain.Tests.Users;
@@ -5,7 +6,7 @@ namespace Sarcio.Domain.Tests.Users;
 /// <summary>An in-memory register of users that counts how often an email was looked up.</summary>
 internal sealed class FakeUserRepository(params string[] existingEmails) : IUserRepository
 {
-    private readonly List<User> users = [.. existingEmails.Select(email => new User("Existing", UserRole.Operator, email, null, null))];
+    private readonly List<User> users = [.. existingEmails.Select(email => new User("Existing", TestRoles.Operator.Id, email, null, null))];
 
     public int EmailLookups { get; private set; }
 
@@ -32,6 +33,13 @@ internal sealed class FakeUserRepository(params string[] existingEmails) : IUser
         return Task.FromResult(users.Any(user =>
             user.Id != excludingId && string.Equals(user.Email, email, StringComparison.OrdinalIgnoreCase)));
     }
+
+    public Task<IReadOnlyDictionary<Guid, int>> CountByRoleAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyDictionary<Guid, int>>(
+            users.GroupBy(user => user.RoleId).ToDictionary(group => group.Key, group => group.Count()));
+
+    public Task<int> CountWithRoleAsync(Guid roleId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(users.Count(user => user.RoleId == roleId));
 
     public void Add(User user) => users.Add(user);
 

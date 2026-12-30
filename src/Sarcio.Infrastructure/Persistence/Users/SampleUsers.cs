@@ -1,5 +1,5 @@
 using Sarcio.Domain.Users;
-using static Sarcio.Domain.Users.UserRole;
+using static Sarcio.Infrastructure.Persistence.Roles.SeededRoles;
 
 namespace Sarcio.Infrastructure.Persistence.Users;
 

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Sarcio.Domain.Roles;
 using Sarcio.Domain.Users;
 
 namespace Sarcio.Infrastructure.Persistence.Users;
@@ -7,8 +8,6 @@ namespace Sarcio.Infrastructure.Persistence.Users;
 /// <summary>How a user is stored. Lengths come from the domain so they're defined once.</summary>
 internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
 {
-    private const int EnumMaxLength = 30;
-
     public void Configure(EntityTypeBuilder<User> builder)
     {
         builder.HasKey(user => user.Id);
@@ -22,8 +21,8 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
         // One user per email; many may have none. The default collation ignores case.
         builder.HasIndex(user => user.Email).IsUnique().HasFilter("[Email] IS NOT NULL");
 
-        // Stored as text ("Technician") so the data reads well and survives reordering.
-        builder.Property(user => user.Role).HasConversion<string>().HasMaxLength(EnumMaxLength);
+        // Every user has a role; a role people have can't be deleted (see Role.EnsureCanBeDeleted).
+        builder.HasOne<Role>().WithMany().HasForeignKey(user => user.RoleId).OnDelete(DeleteBehavior.Restrict);
 
         // SQL Server rowversion: set by the database on every save and checked on update.
         builder.Property(user => user.Version).IsRowVersion();

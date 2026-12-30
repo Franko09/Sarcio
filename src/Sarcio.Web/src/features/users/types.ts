@@ -1,8 +1,5 @@
 import type { RequestCounts } from '../workRequests/types';
 
-export const userRoles = ['Operator', 'Technician', 'Supervisor', 'Administrator'] as const;
-export type UserRole = (typeof userRoles)[number];
-
 export const userStatuses = ['Active', 'Deactivated'] as const;
 export type UserStatus = (typeof userStatuses)[number];
 
@@ -10,12 +7,16 @@ export type UserStatus = (typeof userStatuses)[number];
 export const userAccesses = ['None', 'Pending', 'Active'] as const;
 export type UserAccess = (typeof userAccesses)[number];
 
-/** A person who uses the shop floor: operator, technician, supervisor or administrator. Matches the API's UserResponse. */
+/** A person who uses the shop floor, such as an operator or a technician. Matches the API's UserResponse. */
 export interface User {
   /** GUID; identifies the user in URLs, since names aren't unique. */
   id: string;
   name: string;
-  role: UserRole;
+  /** Their role, which sets what they may do. */
+  roleId: string;
+  roleName: string;
+  /** Whether their role can be assigned repairs (the TakeRepairs permission). */
+  takesRepairs: boolean;
   email: string | null;
   /** A phone number or extension, as people write it, e.g. "x214". */
   phone: string | null;
@@ -36,7 +37,8 @@ export interface User {
 /** What the user form holds: text as typed, and no role until one is chosen. */
 export interface UserValues {
   name: string;
-  role: UserRole | '';
+  /** The chosen role's id, or '' for none yet. */
+  roleId: string;
   email: string;
   phone: string;
   team: string;

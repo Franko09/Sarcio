@@ -2,9 +2,9 @@
 import type { TableColumn } from '@nuxt/ui';
 import ListTable from '../../components/table/ListTable.vue';
 import { chipColumn, sortableHeader } from '../../components/table/tableColumns';
-import { roleAppearance, userStatusAppearance } from './userAppearance';
-import { userRoles, userStatuses } from './types';
-import type { User, UserRole, UserStatus } from './types';
+import { userStatusAppearance } from './userAppearance';
+import { userStatuses } from './types';
+import type { User, UserStatus } from './types';
 
 withDefaults(
   defineProps<{
@@ -20,7 +20,7 @@ defineEmits<{ open: [user: User] }>();
 
 const columns: TableColumn<User>[] = [
   { accessorKey: 'name', header: sortableHeader('Name') },
-  chipColumn<User, UserRole>('role', 'Role', roleAppearance, userRoles),
+  { accessorKey: 'roleName', header: sortableHeader('Role') },
   { accessorKey: 'team', header: sortableHeader('Team') },
   { accessorKey: 'email', header: sortableHeader('Email') },
   { accessorKey: 'phone', header: sortableHeader('Phone') },

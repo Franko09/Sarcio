@@ -1,11 +1,13 @@
-import type { UserRole } from '../users/types';
+import type { Permission } from '../roles/types';
 
 /** Who is signed in. Matches the API's CurrentUserResponse. */
 export interface CurrentUser {
   id: string;
   name: string;
-  role: UserRole;
+  roleName: string;
   email: string | null;
+  /** What their role allows. */
+  permissions: Permission[];
 }
 
 /** What the sign-in form holds. */

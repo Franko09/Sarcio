@@ -20,7 +20,6 @@ const emit = defineEmits<{
   reload: [];
 }>();
 
-const technicianOnly = ['Technician'] as const;
 const current = props.request.assignedTo;
 const action = current ? 'Reassign' : 'Assign';
 const {
@@ -46,7 +45,7 @@ const {
       <UserPicker
         :model-value="technicianId"
         placeholder="Search technicians by name"
-        :roles="technicianOnly"
+        takes-repairs
         :exclude-id="current?.id"
         autofocus
         @update:model-value="change"

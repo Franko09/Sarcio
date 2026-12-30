@@ -4,7 +4,6 @@ import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { signOut } from '../features/accounts/api';
 import { clearCurrentUser, useCurrentUser } from '../features/accounts/useCurrentUser';
-import { roleAppearance } from '../features/users/userAppearance';
 import { useNotify } from '../lib/composables/useNotify';
 
 const router = useRouter();
@@ -27,7 +26,7 @@ const items = computed<DropdownMenuItem[][]>(() => [
     {
       type: 'label',
       label: currentUser.value?.name,
-      description: currentUser.value ? roleAppearance[currentUser.value.role].label : undefined,
+      description: currentUser.value?.roleName,
     },
   ],
   [{ label: 'Sign out', icon: 'i-lucide-log-out', onSelect: () => void signOutAndLeave() }],

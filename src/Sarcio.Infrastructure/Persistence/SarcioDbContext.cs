@@ -2,6 +2,7 @@ using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Sarcio.Domain.Assets;
 using Sarcio.Domain.Common;
+using Sarcio.Domain.Roles;
 using Sarcio.Domain.Users;
 using Sarcio.Domain.WorkRequests;
 
@@ -23,6 +24,8 @@ public sealed class SarcioDbContext(DbContextOptions<SarcioDbContext> options) :
     public DbSet<Asset> Assets => Set<Asset>();
 
     public DbSet<User> Users => Set<User>();
+
+    public DbSet<Role> Roles => Set<Role>();
 
     /// <exception cref="ConcurrencyConflictException">Someone else saved a changed entity first.</exception>
     /// <exception cref="ConflictException">

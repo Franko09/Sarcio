@@ -1,5 +1,6 @@
 using Sarcio.Domain.Assets;
 using Sarcio.Domain.Common;
+using Sarcio.Domain.Roles;
 using Sarcio.Domain.Users;
 
 namespace Sarcio.Domain.WorkRequests;
@@ -164,6 +165,7 @@ public sealed class WorkRequest
     public async Task UpdateDetailsAsync(
         IAssetRepository assets,
         IUserRepository users,
+        IRoleRepository roles,
         string? title,
         string? assetTag,
         string? description,
@@ -174,6 +176,7 @@ public sealed class WorkRequest
     {
         ArgumentNullException.ThrowIfNull(assets);
         ArgumentNullException.ThrowIfNull(users);
+        ArgumentNullException.ThrowIfNull(roles);
         if (!IsEditable)
         {
             throw NotOpen("Request can't be edited", "its details can no longer be changed");
@@ -186,7 +189,7 @@ public sealed class WorkRequest
             ? await FindReporterAsync(errors, users, reportedById, cancellationToken)
             : null;
         var technician = technicianId is { } id && id != AssignedToId
-            ? await FindTechnicianAsync(errors, users, technicianId, cancellationToken)
+            ? await FindTechnicianAsync(errors, users, roles, technicianId, cancellationToken)
             : null;
         errors.ThrowIfAny();
 
@@ -204,7 +207,8 @@ public sealed class WorkRequest
 
     /// <summary>
     /// Gives the request to a technician, or to another one. A just-reported request becomes Assigned; one
-    /// already further along keeps its status. The technician must be an active user with the Technician role.
+    /// already further along keeps its status. The technician must be an active user whose role can be assigned
+    /// repairs (<see cref="Permission.TakeRepairs"/>).
     /// </summary>
     /// <remarks>
     /// A technician who is later deactivated or given another role keeps the requests already assigned to
@@ -212,16 +216,18 @@ public sealed class WorkRequest
     /// </remarks>
     /// <exception cref="ConflictException">The request is done, closed or cancelled.</exception>
     /// <exception cref="DomainValidationException">The technician can't be given it; nothing is changed.</exception>
-    public async Task AssignAsync(IUserRepository users, Guid? technicianId, CancellationToken cancellationToken = default)
+    public async Task AssignAsync(
+        IUserRepository users, IRoleRepository roles, Guid? technicianId, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(users);
+        ArgumentNullException.ThrowIfNull(roles);
         if (!CanAssign)
         {
             throw NotOpen("Request can't be assigned", "it can no longer be assigned");
         }
 
         var errors = new ValidationErrors();
-        var technician = await FindTechnicianAsync(errors, users, technicianId, cancellationToken);
+        var technician = await FindTechnicianAsync(errors, users, roles, technicianId, cancellationToken);
         if (technician is not null && technician.Id == AssignedToId)
         {
             errors.Add(nameof(technicianId), $"{technician.Name} is already assigned to it.");
@@ -353,16 +359,26 @@ public sealed class WorkRequest
         ValidationErrors errors, IUserRepository users, Guid? reportedById, CancellationToken cancellationToken) =>
         FindActiveUserAsync(errors, users, reportedById, nameof(reportedById), "Choose who reported it.", "user", cancellationToken);
 
-    /// <summary>Finds the technician to give the request to: an active user with the Technician role.</summary>
+    /// <summary>Finds the technician to give the request to: an active user whose role can be assigned repairs.</summary>
     /// <returns>The technician, or null if a rule was broken.</returns>
     private static async Task<User?> FindTechnicianAsync(
-        ValidationErrors errors, IUserRepository users, Guid? technicianId, CancellationToken cancellationToken)
+        ValidationErrors errors,
+        IUserRepository users,
+        IRoleRepository roles,
+        Guid? technicianId,
+        CancellationToken cancellationToken)
     {
         var user = await FindActiveUserAsync(
             errors, users, technicianId, nameof(technicianId), "Choose a technician.", "technician", cancellationToken);
-        if (user is { Role: not UserRole.Technician })
+        if (user is null)
         {
-            errors.Add(nameof(technicianId), $"{user.Name} isn't a technician. Choose a technician.");
+            return null;
+        }
+
+        var role = await roles.FindByIdAsync(user.RoleId, cancellationToken);
+        if (role is null || !role.Allows(Permission.TakeRepairs))
+        {
+            errors.Add(nameof(technicianId), $"{user.Name} can't be assigned repairs. Choose a technician.");
             return null;
         }
 

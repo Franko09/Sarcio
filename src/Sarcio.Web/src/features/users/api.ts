@@ -41,7 +41,7 @@ export interface AccessGiven {
 }
 
 /**
- * Gives access (administrators only): makes a one-time setup link, valid 48 hours, replacing any older one
+ * Gives access (needs the ManageAccess permission): makes a one-time setup link, valid 48 hours, replacing any older one
  * and ending their sessions. Fails with a 409 ApiError for a deactivated user, one without an email, or an
  * out-of-date `version`.
  */
@@ -49,7 +49,7 @@ export function giveUserAccess(id: string, version: string, signal?: AbortSignal
   return postJson<AccessGiven>(`${userUrl(id)}/give-access`, { version }, signal);
 }
 
-/** Stops the user from signing in (administrators only). Fails with a 409 ApiError if they have no access or `version` is out of date. */
+/** Stops the user from signing in (needs the ManageAccess permission). Fails with a 409 ApiError if they have no access or `version` is out of date. */
 export function removeUserAccess(id: string, version: string, signal?: AbortSignal): Promise<User> {
   return postJson<User>(`${userUrl(id)}/remove-access`, { version }, signal);
 }
@@ -64,5 +64,5 @@ const userUrl = (id: string) => `/api/users/${encodeURIComponent(id)}`;
 
 /** The form's values as the API takes them: no role chosen is null. */
 function toBody(user: UserValues) {
-  return { ...user, role: user.role || null };
+  return { ...user, roleId: user.roleId || null };
 }

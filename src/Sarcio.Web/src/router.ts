@@ -21,6 +21,7 @@ export const router = createRouter({
         { path: 'equipment/:tag?', component: () => import('./pages/AssetsPage.vue') },
         // The optional id opens that user's details drawer over the list.
         { path: 'users/:id?', component: () => import('./pages/UsersPage.vue') },
+        { path: 'roles/:id?', component: () => import('./pages/RolesPage.vue') },
         { path: ':pathMatch(.*)*', component: () => import('./pages/NotFoundPage.vue') },
       ],
     },

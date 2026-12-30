@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { userLimits, validateUser } from '../../../src/features/users/rules';
 import type { UserValues } from '../../../src/features/users/types';
 
-const valid: UserValues = { name: 'Dana Roy', role: 'Operator', email: '', phone: '', team: '' };
+const valid: UserValues = {
+  name: 'Dana Roy',
+  roleId: '7d1f4e2a-1c3b-4a5e-9f00-000000000004',
+  email: '',
+  phone: '',
+  team: '',
+};
 
 describe('validateUser', () => {
   it('should return no errors when only the required values are given', () => {
@@ -10,9 +16,9 @@ describe('validateUser', () => {
   });
 
   it('should require name and role when they are missing', () => {
-    expect(validateUser({ ...valid, name: '  ', role: '' })).toEqual({
+    expect(validateUser({ ...valid, name: '  ', roleId: '' })).toEqual({
       name: ['Name is required.'],
-      role: ['Choose a role.'],
+      roleId: ['Choose a role.'],
     });
   });
 

@@ -1,8 +1,10 @@
 using Sarcio.Domain.Assets;
 using Sarcio.Domain.Common;
+using Sarcio.Domain.Roles;
 using Sarcio.Domain.Tests.Assets;
 using Sarcio.Domain.Tests.Common;
 using Sarcio.Domain.Tests.Users;
+using Sarcio.Domain.Tests.Roles;
 using Sarcio.Domain.Users;
 using Sarcio.Domain.WorkRequests;
 
@@ -16,11 +18,11 @@ public sealed class WorkRequestTests
         WorkRequestStatus status = WorkRequestStatus.Reported, Priority priority = Priority.Normal, Asset? asset = null) =>
         new(new WorkRequestNumber(1042), "Press 3 leaking oil", asset ?? Assets().Get("PRS-03"), null, priority, status, Dana, null, ReportedAt);
 
-    private static readonly User Dana = new("Dana Roy", UserRole.Operator, "dana@sarcio.example", null, null);
+    private static readonly User Dana = new("Dana Roy", TestRoles.Operator.Id, "dana@sarcio.example", null, null);
 
-    private static readonly User Kevin = new("Kevin Bouchard", UserRole.Technician, null, null, null);
+    private static readonly User Kevin = new("Kevin Bouchard", TestRoles.Technician.Id, null, null, null);
 
-    private static readonly User Julie = new("Julie Gagnon", UserRole.Technician, null, null, null);
+    private static readonly User Julie = new("Julie Gagnon", TestRoles.Technician.Id, null, null, null);
 
     /// <summary>Dana Roy (operator), Kevin Bouchard and Julie Gagnon (technicians) active; Old Timer deactivated.</summary>
     private static FakeUserRepository Users()
@@ -29,14 +31,14 @@ public sealed class WorkRequestTests
         users.Add(Dana);
         users.Add(Kevin);
         users.Add(Julie);
-        var gone = new User("Old Timer", UserRole.Technician, null, null, null);
+        var gone = new User("Old Timer", TestRoles.Technician.Id, null, null, null);
         gone.Deactivate(ReportedAt.AddDays(-30));
         users.Add(gone);
         return users;
     }
 
     private static Task AssignAsync(WorkRequest request, Guid? technicianId, FakeUserRepository? users = null) =>
-        request.AssignAsync(users ?? Users(), technicianId, TestContext.Current.CancellationToken);
+        request.AssignAsync(users ?? Users(), new FakeRoleRepository(), technicianId, TestContext.Current.CancellationToken);
 
     private static User OldTimer(FakeUserRepository users) =>
         users.GetAllAsync().Result.Single(user => user.Name == "Old Timer");
@@ -237,7 +239,7 @@ public sealed class WorkRequestTests
         var assets = Assets();
         var request = Create(priority: Priority.Low, asset: assets.Get("PRS-03"));
 
-        await request.UpdateDetailsAsync(assets, Users(), " Press 4 leaking badly ", " prs-04 ", " Puddle under the ram ", Priority.Critical, reportedById: null, technicianId: null,
+        await request.UpdateDetailsAsync(assets, Users(), new FakeRoleRepository(), " Press 4 leaking badly ", " prs-04 ", " Puddle under the ram ", Priority.Critical, reportedById: null, technicianId: null,
             TestContext.Current.CancellationToken);
 
         Assert.Equal("Press 4 leaking badly", request.Title);
@@ -254,7 +256,7 @@ public sealed class WorkRequestTests
         var request = Create(asset: assets.Get("PRS-03"));
 
         await ValidationAssert.FailsAsync(
-            () => request.UpdateDetailsAsync(assets, Users(), "", "PRS-04", null, Priority.High, reportedById: null, technicianId: null),
+            () => request.UpdateDetailsAsync(assets, Users(), new FakeRoleRepository(), "", "PRS-04", null, Priority.High, reportedById: null, technicianId: null),
             ("title", "Title is required."));
         Assert.Equal("Press 3 leaking oil", request.Title);
         Assert.Equal(assets.Get("PRS-03").Id, request.AssetId);
@@ -267,7 +269,7 @@ public sealed class WorkRequestTests
         var assets = Assets();
         var request = Create(asset: assets.Get("OVN-01"));
 
-        await request.UpdateDetailsAsync(assets, Users(), "Oven 1 won't heat", "OVN-01", null, Priority.High, reportedById: null, technicianId: null, TestContext.Current.CancellationToken);
+        await request.UpdateDetailsAsync(assets, Users(), new FakeRoleRepository(), "Oven 1 won't heat", "OVN-01", null, Priority.High, reportedById: null, technicianId: null, TestContext.Current.CancellationToken);
 
         Assert.Equal(assets.Get("OVN-01").Id, request.AssetId);
         Assert.Equal("Oven 1 won't heat", request.Title);
@@ -280,7 +282,7 @@ public sealed class WorkRequestTests
         var request = Create(asset: assets.Get("PRS-03"));
 
         await ValidationAssert.FailsAsync(
-            () => request.UpdateDetailsAsync(assets, Users(), "Title", "OVN-01", null, Priority.High, reportedById: null, technicianId: null),
+            () => request.UpdateDetailsAsync(assets, Users(), new FakeRoleRepository(), "Title", "OVN-01", null, Priority.High, reportedById: null, technicianId: null),
             ("assetTag", "OVN-01 is retired. Choose an asset in use."));
         Assert.Equal(assets.Get("PRS-03").Id, request.AssetId);
     }
@@ -293,7 +295,7 @@ public sealed class WorkRequestTests
         var request = Create(status);
 
         var exception = await Assert.ThrowsAsync<ConflictException>(
-            () => request.UpdateDetailsAsync(Assets(), Users(), "New", "PRS-03", null, Priority.High, reportedById: null, technicianId: null, TestContext.Current.CancellationToken));
+            () => request.UpdateDetailsAsync(Assets(), Users(), new FakeRoleRepository(), "New", "PRS-03", null, Priority.High, reportedById: null, technicianId: null, TestContext.Current.CancellationToken));
 
         Assert.Equal("Request can't be edited", exception.Title);
         Assert.Equal($"WR-1042 is {statusText}, so its details can no longer be changed.", exception.Message);
@@ -306,7 +308,7 @@ public sealed class WorkRequestTests
         request.Cancel("Reported twice", ReportedAt.AddHours(1));
 
         var exception = await Assert.ThrowsAsync<ConflictException>(
-            () => request.UpdateDetailsAsync(Assets(), Users(), "New", "PRS-03", null, Priority.High, reportedById: null, technicianId: null, TestContext.Current.CancellationToken));
+            () => request.UpdateDetailsAsync(Assets(), Users(), new FakeRoleRepository(), "New", "PRS-03", null, Priority.High, reportedById: null, technicianId: null, TestContext.Current.CancellationToken));
 
         Assert.Equal("WR-1042 is cancelled, so its details can no longer be changed.", exception.Message);
     }
@@ -317,7 +319,7 @@ public sealed class WorkRequestTests
         var request = Create();
 
         await request.UpdateDetailsAsync(
-            Assets(), Users(), "Title", "PRS-03", null, Priority.High, reportedById: null, Kevin.Id, TestContext.Current.CancellationToken);
+            Assets(), Users(), new FakeRoleRepository(), "Title", "PRS-03", null, Priority.High, reportedById: null, Kevin.Id, TestContext.Current.CancellationToken);
 
         Assert.Equal(Kevin.Id, request.AssignedToId);
         Assert.Equal(WorkRequestStatus.Assigned, request.Status);
@@ -330,8 +332,8 @@ public sealed class WorkRequestTests
         var users = Users();
         await AssignAsync(request, Kevin.Id, users);
 
-        await request.UpdateDetailsAsync(Assets(), users, "Title", "PRS-03", null, Priority.High, reportedById: null, null, TestContext.Current.CancellationToken);
-        await request.UpdateDetailsAsync(Assets(), users, "Again", "PRS-03", null, Priority.High, reportedById: null, Kevin.Id, TestContext.Current.CancellationToken);
+        await request.UpdateDetailsAsync(Assets(), users, new FakeRoleRepository(), "Title", "PRS-03", null, Priority.High, reportedById: null, null, TestContext.Current.CancellationToken);
+        await request.UpdateDetailsAsync(Assets(), users, new FakeRoleRepository(), "Again", "PRS-03", null, Priority.High, reportedById: null, Kevin.Id, TestContext.Current.CancellationToken);
 
         Assert.Equal(Kevin.Id, request.AssignedToId);
         Assert.Equal(WorkRequestStatus.InProgress, request.Status);
@@ -344,9 +346,9 @@ public sealed class WorkRequestTests
         var request = Create();
 
         await ValidationAssert.FailsAsync(
-            () => request.UpdateDetailsAsync(Assets(), Users(), "", "PRS-03", null, Priority.High, reportedById: null, Dana.Id),
+            () => request.UpdateDetailsAsync(Assets(), Users(), new FakeRoleRepository(), "", "PRS-03", null, Priority.High, reportedById: null, Dana.Id),
             ("title", "Title is required."),
-            ("technicianId", "Dana Roy isn't a technician. Choose a technician."));
+            ("technicianId", "Dana Roy can't be assigned repairs. Choose a technician."));
         Assert.Null(request.AssignedToId);
         Assert.Equal("Press 3 leaking oil", request.Title);
         Assert.Equal(WorkRequestStatus.Reported, request.Status);
@@ -358,7 +360,7 @@ public sealed class WorkRequestTests
         var request = Create();
 
         await request.UpdateDetailsAsync(
-            Assets(), Users(), "Title", "PRS-03", null, Priority.High, Kevin.Id, null, TestContext.Current.CancellationToken);
+            Assets(), Users(), new FakeRoleRepository(), "Title", "PRS-03", null, Priority.High, Kevin.Id, null, TestContext.Current.CancellationToken);
 
         Assert.Equal(Kevin.Id, request.ReportedById);
     }
@@ -373,7 +375,7 @@ public sealed class WorkRequestTests
             WorkRequestStatus.Reported, reporter, null, ReportedAt);
 
         await request.UpdateDetailsAsync(
-            Assets(), users, "Corrected", "PRS-03", null, Priority.High, reporter.Id, null, TestContext.Current.CancellationToken);
+            Assets(), users, new FakeRoleRepository(), "Corrected", "PRS-03", null, Priority.High, reporter.Id, null, TestContext.Current.CancellationToken);
 
         Assert.Equal(reporter.Id, request.ReportedById);
         Assert.Equal("Corrected", request.Title);
@@ -386,10 +388,10 @@ public sealed class WorkRequestTests
         var users = Users();
 
         await ValidationAssert.FailsAsync(
-            () => request.UpdateDetailsAsync(Assets(), users, "New title", "PRS-03", null, Priority.High, OldTimer(users).Id, null),
+            () => request.UpdateDetailsAsync(Assets(), users, new FakeRoleRepository(), "New title", "PRS-03", null, Priority.High, OldTimer(users).Id, null),
             ("reportedById", "Old Timer is deactivated. Choose an active user."));
         await ValidationAssert.FailsAsync(
-            () => request.UpdateDetailsAsync(Assets(), Users(), "New title", "PRS-03", null, Priority.High, Guid.NewGuid(), null),
+            () => request.UpdateDetailsAsync(Assets(), Users(), new FakeRoleRepository(), "New title", "PRS-03", null, Priority.High, Guid.NewGuid(), null),
             ("reportedById", "There is no such user. Choose someone in the list."));
         Assert.Equal(Dana.Id, request.ReportedById);
         Assert.Equal("Press 3 leaking oil", request.Title);
@@ -446,13 +448,29 @@ public sealed class WorkRequestTests
     }
 
     [Fact]
+    public async Task AssignAsync_ShouldAssign_WhenAnyRoleOfTheUserCanTakeRepairs()
+    {
+        var roles = new FakeRoleRepository();
+        var lead = new Role("Team lead", null, [Permission.ViewRequests, Permission.TakeRepairs]);
+        roles.Add(lead);
+        var users = Users();
+        var sam = new User("Sam Lead", lead.Id, null, null, null);
+        users.Add(sam);
+        var request = Create();
+
+        await request.AssignAsync(users, roles, sam.Id, TestContext.Current.CancellationToken);
+
+        Assert.Equal(sam.Id, request.AssignedToId);
+    }
+
+    [Fact]
     public async Task AssignAsync_ShouldRefuseAndKeepStatus_WhenUserIsNotATechnician()
     {
         var request = Create();
 
         await ValidationAssert.FailsAsync(
             () => AssignAsync(request, Dana.Id),
-            ("technicianId", "Dana Roy isn't a technician. Choose a technician."));
+            ("technicianId", "Dana Roy can't be assigned repairs. Choose a technician."));
         Assert.Null(request.AssignedToId);
         Assert.Equal(WorkRequestStatus.Reported, request.Status);
     }

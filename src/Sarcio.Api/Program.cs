@@ -1,7 +1,5 @@
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authorization;
-using Sarcio.Api.Users;
-using Sarcio.Domain.Users;
 using Sarcio.Api.Endpoints;
 using Sarcio.Api.ErrorHandling;
 using Sarcio.Infrastructure;
@@ -18,7 +16,7 @@ builder.Services.AddInfrastructure(builder.Configuration);
 // Every endpoint needs a signed-in user unless it says otherwise (sign-in and account setup).
 builder.Services.AddAuthorizationBuilder()
     .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
-    .AddPolicy(Administrators.Policy, policy => policy.RequireRole(nameof(UserRole.Administrator)));
+    .AddPermissionPolicies();
 
 var app = builder.Build();
 

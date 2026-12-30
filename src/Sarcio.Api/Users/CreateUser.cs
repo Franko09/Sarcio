@@ -1,7 +1,9 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Sarcio.Api.Endpoints;
+using Sarcio.Api.Roles;
 using Sarcio.Domain.Common;
+using Sarcio.Domain.Roles;
 using Sarcio.Domain.Users;
 using Sarcio.Domain.WorkRequests;
 
@@ -20,23 +22,26 @@ public sealed class CreateUser : IEndpoint
         Body body,
         ClaimsPrincipal principal,
         IUserRepository repository,
+        IRoleRepository roles,
         IUnitOfWork unitOfWork,
         CancellationToken cancellationToken)
     {
-        if (!Administrators.MayChange(principal, body.Role))
+        if (!await Grants.MayGiveAsync(principal, roles, [body.RoleId], cancellationToken))
         {
-            return Administrators.Forbidden();
+            return Grants.Forbidden();
         }
 
         var user = await User.CreateAsync(
-            repository, body.Name, body.Role, body.Email, body.Phone, body.Team, cancellationToken);
+            repository, roles, body.Name, body.RoleId, body.Email, body.Phone, body.Team, cancellationToken);
 
         repository.Add(user);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return TypedResults.CreatedAtRoute(UserResponse.From(user, RequestCounts.None, RequestCounts.None), GetUser.RouteName, new { id = user.Id });
+        var response = UserResponse.From(
+            user, await RoleLookup.GetForAsync(roles, user, cancellationToken), RequestCounts.None, RequestCounts.None);
+        return TypedResults.CreatedAtRoute(response, GetUser.RouteName, new { id = user.Id });
     }
 
     /// <summary>The new user. Values are nullable so a missing field is reported by the domain rules.</summary>
-    public sealed record Body(string? Name, UserRole? Role, string? Email, string? Phone, string? Team);
+    public sealed record Body(string? Name, Guid? RoleId, string? Email, string? Phone, string? Team);
 }

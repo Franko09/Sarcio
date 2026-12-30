@@ -1,5 +1,7 @@
 using Sarcio.Domain.Common;
+using Sarcio.Domain.Roles;
 using Sarcio.Domain.Tests.Common;
+using Sarcio.Domain.Tests.Roles;
 using Sarcio.Domain.Users;
 
 namespace Sarcio.Domain.Tests.Users;
@@ -7,15 +9,16 @@ namespace Sarcio.Domain.Tests.Users;
 public sealed class UserTests
 {
     private static Task<User> CreateAsync(
-        FakeUserRepository users, string? name = "Dana Roy", UserRole? role = UserRole.Operator, string? email = "dana.roy@sarcio.example") =>
-        User.CreateAsync(users, name, role, email, " x220 ", "  ", TestContext.Current.CancellationToken);
+        FakeUserRepository users, string? name = "Dana Roy", Guid? roleId = null, string? email = "dana.roy@sarcio.example") =>
+        User.CreateAsync(
+            users, new FakeRoleRepository(), name, roleId ?? TestRoles.Operator.Id, email, " x220 ", "  ", TestContext.Current.CancellationToken);
 
     private static readonly DateTimeOffset Now = new(2026, 12, 30, 9, 0, 0, TimeSpan.Zero);
 
     /// <summary>An active user with an email, given access and, if <paramref name="setUp"/>, set up.</summary>
     private static User WithAccess(bool setUp = true)
     {
-        var user = new User("Julie Gagnon", UserRole.Technician, "julie@sarcio.example", null, null);
+        var user = new User("Julie Gagnon", TestRoles.Technician.Id, "julie@sarcio.example", null, null);
         user.GiveAccess(Now);
         if (setUp)
         {
@@ -28,11 +31,11 @@ public sealed class UserTests
     [Fact]
     public void Constructor_ShouldCreateActiveUserWithTrimmedValues_WhenValuesAreValid()
     {
-        var user = new User(" Julie Gagnon ", UserRole.Technician, " julie@sarcio.example ", " x310 ", " Maintenance ");
+        var user = new User(" Julie Gagnon ", TestRoles.Technician.Id, " julie@sarcio.example ", " x310 ", " Maintenance ");
 
         Assert.NotEqual(Guid.Empty, user.Id);
         Assert.Equal("Julie Gagnon", user.Name);
-        Assert.Equal(UserRole.Technician, user.Role);
+        Assert.Equal(TestRoles.Technician.Id, user.RoleId);
         Assert.Equal("julie@sarcio.example", user.Email);
         Assert.Equal("x310", user.Phone);
         Assert.Equal("Maintenance", user.Team);
@@ -43,7 +46,7 @@ public sealed class UserTests
     [Fact]
     public void Constructor_ShouldStoreNull_WhenOptionalValuesAreBlank()
     {
-        var user = new User("Luc Pelletier", UserRole.Operator, "  ", "", null);
+        var user = new User("Luc Pelletier", TestRoles.Operator.Id, "  ", "", null);
 
         Assert.Null(user.Email);
         Assert.Null(user.Phone);
@@ -53,9 +56,9 @@ public sealed class UserTests
     [Fact]
     public void Constructor_ShouldRefuseEveryBrokenRule_WhenValuesAreInvalid() =>
         ValidationAssert.Fails(
-            () => new User(" ", (UserRole)99, "not an email", null, null),
+            () => new User(" ", Guid.Empty, "not an email", null, null),
             ("name", "Name is required."),
-            ("role", "Choose a role."),
+            ("roleId", "Choose a role."),
             ("email", "Enter an email like name@example.com."));
 
     [Theory]
@@ -77,7 +80,7 @@ public sealed class UserTests
     [InlineData("éric@example.com")]
     public void Constructor_ShouldRefuseEmail_WhenItDoesNotLookLikeAnEmail(string email) =>
         ValidationAssert.Fails(
-            () => new User("Dana Roy", UserRole.Operator, email, null, null),
+            () => new User("Dana Roy", TestRoles.Operator.Id, email, null, null),
             ("email", "Enter an email like name@example.com."));
 
     [Theory]
@@ -87,7 +90,7 @@ public sealed class UserTests
     [InlineData("dana_roy@sub-domain.example.ca")]
     public void Constructor_ShouldAcceptEmail_WhenItIsWellFormed(string email)
     {
-        var user = new User("Dana Roy", UserRole.Operator, email, null, null);
+        var user = new User("Dana Roy", TestRoles.Operator.Id, email, null, null);
 
         Assert.Equal(email, user.Email);
     }
@@ -97,7 +100,7 @@ public sealed class UserTests
         ValidationAssert.Fails(
             () => new User(
                 new string('n', User.NameMaxLength + 1),
-                UserRole.Operator,
+                TestRoles.Operator.Id,
                 new string('e', User.EmailMaxLength - 11) + "@example.com",
                 new string('p', User.PhoneMaxLength + 1),
                 new string('t', User.TeamMaxLength + 1)),
@@ -112,7 +115,7 @@ public sealed class UserTests
         var email = new string('e', User.EmailMaxLength - 12) + "@example.com";
 
         var user = new User(
-            new string('n', User.NameMaxLength), UserRole.Supervisor, email,
+            new string('n', User.NameMaxLength), TestRoles.Supervisor.Id, email,
             new string('p', User.PhoneMaxLength), new string('t', User.TeamMaxLength));
 
         Assert.Equal(User.EmailMaxLength, user.Email!.Length);
@@ -124,7 +127,7 @@ public sealed class UserTests
         var user = await CreateAsync(new FakeUserRepository("julie@sarcio.example"), name: " Dana Roy ", email: " dana.roy@sarcio.example ");
 
         Assert.Equal("Dana Roy", user.Name);
-        Assert.Equal(UserRole.Operator, user.Role);
+        Assert.Equal(TestRoles.Operator.Id, user.RoleId);
         Assert.Equal("dana.roy@sarcio.example", user.Email);
         Assert.Equal("x220", user.Phone);
         Assert.Null(user.Team);
@@ -150,11 +153,17 @@ public sealed class UserTests
             ("email", $"{email.Trim()} is already used by another user."));
 
     [Fact]
+    public Task CreateAsync_ShouldRefuseRole_WhenItDoesNotExist() =>
+        ValidationAssert.FailsAsync(
+            () => CreateAsync(new FakeUserRepository(), roleId: Guid.NewGuid()),
+            ("roleId", "There is no such role. Choose one in the list."));
+
+    [Fact]
     public Task CreateAsync_ShouldReportUsedEmailWithOtherErrors_WhenSeveralRulesAreBroken() =>
         ValidationAssert.FailsAsync(
-            () => CreateAsync(new FakeUserRepository("julie@sarcio.example"), name: " ", role: null, email: "julie@sarcio.example"),
+            () => CreateAsync(new FakeUserRepository("julie@sarcio.example"), name: " ", roleId: Guid.Empty, email: "julie@sarcio.example"),
             ("name", "Name is required."),
-            ("role", "Choose a role."),
+            ("roleId", "Choose a role."),
             ("email", "julie@sarcio.example is already used by another user."));
 
     [Theory]
@@ -183,10 +192,10 @@ public sealed class UserTests
         var users = new FakeUserRepository("julie@sarcio.example");
         var user = users.Get("julie@sarcio.example");
 
-        await user.UpdateDetailsAsync(users, " Julie Gagnon-Roy ", UserRole.Supervisor, " julie.roy@sarcio.example ", " ", " Day shift ", TestContext.Current.CancellationToken);
+        await user.UpdateDetailsAsync(users, new FakeRoleRepository(), " Julie Gagnon-Roy ", TestRoles.Supervisor.Id, " julie.roy@sarcio.example ", " ", " Day shift ", TestContext.Current.CancellationToken);
 
         Assert.Equal("Julie Gagnon-Roy", user.Name);
-        Assert.Equal(UserRole.Supervisor, user.Role);
+        Assert.Equal(TestRoles.Supervisor.Id, user.RoleId);
         Assert.Equal("julie.roy@sarcio.example", user.Email);
         Assert.Null(user.Phone);
         Assert.Equal("Day shift", user.Team);
@@ -200,7 +209,7 @@ public sealed class UserTests
         var users = new FakeUserRepository("julie@sarcio.example");
         var user = users.Get("julie@sarcio.example");
 
-        await user.UpdateDetailsAsync(users, "Julie", UserRole.Technician, email, null, null, TestContext.Current.CancellationToken);
+        await user.UpdateDetailsAsync(users, new FakeRoleRepository(), "Julie", TestRoles.Technician.Id, email, null, null, TestContext.Current.CancellationToken);
 
         Assert.Equal(email, user.Email);
         Assert.Equal(0, users.EmailLookups);
@@ -213,8 +222,23 @@ public sealed class UserTests
 
         return ValidationAssert.FailsAsync(
             () => users.Get("julie@sarcio.example").UpdateDetailsAsync(
-                users, "Julie", UserRole.Technician, "Kevin@sarcio.example", null, null, TestContext.Current.CancellationToken),
+                users, new FakeRoleRepository(), "Julie", TestRoles.Technician.Id, "Kevin@sarcio.example", null, null, TestContext.Current.CancellationToken),
             ("email", "Kevin@sarcio.example is already used by another user."));
+    }
+
+    [Fact]
+    public async Task UpdateDetailsAsync_ShouldKeepTheirRole_WhenItIsUnchanged()
+    {
+        // The role isn't looked up again when it stays the same, so a role missing from the register doesn't block a save.
+        var deletedRole = new Role("Old", null, []);
+        var withOldRole = new User("Luc", deletedRole.Id, null, null, null);
+
+        await withOldRole.UpdateDetailsAsync(
+            new FakeUserRepository(), new FakeRoleRepository(), "Luc Pelletier", deletedRole.Id, null, null, null,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal("Luc Pelletier", withOldRole.Name);
+        Assert.Equal(deletedRole.Id, withOldRole.RoleId);
     }
 
     [Fact]
@@ -224,10 +248,10 @@ public sealed class UserTests
         var user = users.Get("julie@sarcio.example");
 
         await Assert.ThrowsAsync<DomainValidationException>(() => user.UpdateDetailsAsync(
-            users, "Julie Roy", (UserRole)99, "julie.roy@sarcio.example", null, "Day shift", TestContext.Current.CancellationToken));
+            users, new FakeRoleRepository(), "Julie Roy", Guid.NewGuid(), "julie.roy@sarcio.example", null, "Day shift", TestContext.Current.CancellationToken));
 
         Assert.Equal("Existing", user.Name);
-        Assert.Equal(UserRole.Operator, user.Role);
+        Assert.Equal(TestRoles.Operator.Id, user.RoleId);
         Assert.Equal("julie@sarcio.example", user.Email);
         Assert.Null(user.Team);
     }
@@ -238,7 +262,7 @@ public sealed class UserTests
         var user = WithAccess(setUp: false);
 
         return ValidationAssert.FailsAsync(
-            () => user.UpdateDetailsAsync(new FakeUserRepository(), "Julie Gagnon", UserRole.Technician, " ", null, null,
+            () => user.UpdateDetailsAsync(new FakeUserRepository(), new FakeRoleRepository(), "Julie Gagnon", TestRoles.Technician.Id, " ", null, null,
                 TestContext.Current.CancellationToken),
             ("email", "Email is required while they have access: it's what they sign in with."));
     }
@@ -246,9 +270,9 @@ public sealed class UserTests
     [Fact]
     public async Task UpdateDetailsAsync_ShouldAllowBlankEmail_WhenUserHasNoAccess()
     {
-        var user = new User("Julie Gagnon", UserRole.Technician, "julie@sarcio.example", null, null);
+        var user = new User("Julie Gagnon", TestRoles.Technician.Id, "julie@sarcio.example", null, null);
 
-        await user.UpdateDetailsAsync(new FakeUserRepository(), "Julie Gagnon", UserRole.Technician, "", null, null,
+        await user.UpdateDetailsAsync(new FakeUserRepository(), new FakeRoleRepository(), "Julie Gagnon", TestRoles.Technician.Id, "", null, null,
             TestContext.Current.CancellationToken);
 
         Assert.Null(user.Email);
@@ -257,7 +281,7 @@ public sealed class UserTests
     [Fact]
     public void Deactivate_ShouldSetDeactivatedAt_WhenUserIsActive()
     {
-        var user = new User("Dana Roy", UserRole.Operator, null, null, null);
+        var user = new User("Dana Roy", TestRoles.Operator.Id, null, null, null);
         var now = new DateTimeOffset(2026, 12, 29, 9, 0, 0, TimeSpan.Zero);
 
         user.Deactivate(now);
@@ -269,7 +293,7 @@ public sealed class UserTests
     [Fact]
     public void Deactivate_ShouldRefuseAndKeepDate_WhenUserIsAlreadyDeactivated()
     {
-        var user = new User("Dana Roy", UserRole.Operator, null, null, null);
+        var user = new User("Dana Roy", TestRoles.Operator.Id, null, null, null);
         var first = new DateTimeOffset(2026, 12, 1, 9, 0, 0, TimeSpan.Zero);
         user.Deactivate(first);
 
@@ -295,7 +319,7 @@ public sealed class UserTests
     [Fact]
     public void Reactivate_ShouldClearDeactivatedAt_WhenUserIsDeactivated()
     {
-        var user = new User("Dana Roy", UserRole.Operator, null, null, null);
+        var user = new User("Dana Roy", TestRoles.Operator.Id, null, null, null);
         user.Deactivate(new DateTimeOffset(2026, 12, 1, 9, 0, 0, TimeSpan.Zero));
 
         user.Reactivate();
@@ -307,7 +331,7 @@ public sealed class UserTests
     [Fact]
     public void Reactivate_ShouldRefuse_WhenUserIsActive()
     {
-        var user = new User("Dana Roy", UserRole.Operator, null, null, null);
+        var user = new User("Dana Roy", TestRoles.Operator.Id, null, null, null);
 
         var conflict = Assert.Throws<ConflictException>(user.Reactivate);
 
@@ -329,7 +353,7 @@ public sealed class UserTests
     [Fact]
     public void GiveAccess_ShouldMakeAccessPending_WhenUserIsActiveWithEmail()
     {
-        var user = new User("Julie Gagnon", UserRole.Technician, "julie@sarcio.example", null, null);
+        var user = new User("Julie Gagnon", TestRoles.Technician.Id, "julie@sarcio.example", null, null);
 
         user.GiveAccess(Now);
 
@@ -356,7 +380,7 @@ public sealed class UserTests
     [Fact]
     public void GiveAccess_ShouldRefuse_WhenUserIsDeactivated()
     {
-        var user = new User("Julie Gagnon", UserRole.Technician, "julie@sarcio.example", null, null);
+        var user = new User("Julie Gagnon", TestRoles.Technician.Id, "julie@sarcio.example", null, null);
         user.Deactivate(Now);
 
         var conflict = Assert.Throws<ConflictException>(() => user.GiveAccess(Now));
@@ -368,7 +392,7 @@ public sealed class UserTests
     [Fact]
     public void GiveAccess_ShouldRefuse_WhenUserHasNoEmail()
     {
-        var user = new User("Luc Pelletier", UserRole.Operator, null, null, null);
+        var user = new User("Luc Pelletier", TestRoles.Operator.Id, null, null, null);
 
         var conflict = Assert.Throws<ConflictException>(() => user.GiveAccess(Now));
 
@@ -392,7 +416,7 @@ public sealed class UserTests
     [Fact]
     public void CompleteAccessSetup_ShouldRefuse_WhenUserHasNoAccess()
     {
-        var user = new User("Julie Gagnon", UserRole.Technician, "julie@sarcio.example", null, null);
+        var user = new User("Julie Gagnon", TestRoles.Technician.Id, "julie@sarcio.example", null, null);
 
         var conflict = Assert.Throws<ConflictException>(() => user.CompleteAccessSetup(Now));
 
@@ -416,7 +440,7 @@ public sealed class UserTests
     [Fact]
     public void RemoveAccess_ShouldRefuse_WhenUserHasNoAccess()
     {
-        var user = new User("Julie Gagnon", UserRole.Technician, "julie@sarcio.example", null, null);
+        var user = new User("Julie Gagnon", TestRoles.Technician.Id, "julie@sarcio.example", null, null);
 
         var conflict = Assert.Throws<ConflictException>(user.RemoveAccess);
 
@@ -426,7 +450,7 @@ public sealed class UserTests
     [Fact]
     public void EnsureCanBeDeleted_ShouldAllow_WhenNoRequestNamesUser()
     {
-        var user = new User("Dana Roy", UserRole.Operator, null, null, null);
+        var user = new User("Dana Roy", TestRoles.Operator.Id, null, null, null);
 
         user.EnsureCanBeDeleted(0);
     }
@@ -436,7 +460,7 @@ public sealed class UserTests
     [InlineData(3, "Dana Roy is on 3 requests. Deactivate them instead.")]
     public void EnsureCanBeDeleted_ShouldRefuseWithInUseCode_WhenRequestsNameUser(int requestCount, string message)
     {
-        var user = new User("Dana Roy", UserRole.Operator, null, null, null);
+        var user = new User("Dana Roy", TestRoles.Operator.Id, null, null, null);
 
         var conflict = Assert.Throws<ConflictException>(() => user.EnsureCanBeDeleted(requestCount));
 

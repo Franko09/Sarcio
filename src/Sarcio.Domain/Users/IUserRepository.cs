@@ -17,6 +17,12 @@ public interface IUserRepository
     /// <summary>Whether a user, other than <paramref name="excludingId"/>, already has this email, ignoring letter case.</summary>
     Task<bool> EmailExistsAsync(string email, Guid? excludingId = null, CancellationToken cancellationToken = default);
 
+    /// <summary>How many users, active or not, have each role; roles nobody has are left out.</summary>
+    Task<IReadOnlyDictionary<Guid, int>> CountByRoleAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>How many users, active or not, have this role.</summary>
+    Task<int> CountWithRoleAsync(Guid roleId, CancellationToken cancellationToken = default);
+
     /// <summary>Adds a new user; it is saved with the unit of work.</summary>
     void Add(User user);
 

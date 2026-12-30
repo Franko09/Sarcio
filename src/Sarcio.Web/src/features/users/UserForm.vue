@@ -2,13 +2,14 @@
 import { computed } from 'vue';
 import { useCurrentUser } from '../accounts/useCurrentUser';
 import FormActions from '../../components/controls/FormActions.vue';
+import LoadErrorAlert from '../../components/alerts/LoadErrorAlert.vue';
 import SaveErrorAlert from '../../components/alerts/SaveErrorAlert.vue';
 import SuggestingInput from '../../components/controls/SuggestingInput.vue';
 import { useForm } from '../../lib/composables/useForm';
 import { userLimits, validateUser } from './rules';
-import { userRoles } from './types';
-import type { User, UserRole, UserValues } from './types';
-import { roleAppearance } from './userAppearance';
+import { isWithin } from '../roles/rules';
+import { useRoles } from '../roles/useRoles';
+import type { User, UserValues } from './types';
 
 const props = defineProps<{
   initialValues: UserValues;
@@ -35,18 +36,17 @@ const { values, change, errorFor, submit, saving, saveError, cancel, discardDial
   onCancel: () => emit('cancel'),
 });
 
-// Only administrators can make someone an administrator; others see the role only on one already.
-const { isAdministrator } = useCurrentUser();
-const roleItems = userRoles
-  .filter((value) => value !== 'Administrator' || isAdministrator.value || props.initialValues.role === value)
-  .map((value) => ({
-    value,
-    label: roleAppearance[value].label,
-    icon: roleAppearance[value].icon,
-  }));
-const role = computed({
-  get: () => values.value.role || undefined,
-  set: (value: UserRole | undefined) => change('role', value ?? ''),
+// Nobody gives a role with permissions they don't have; the one already given stays listed.
+const { permissions: held } = useCurrentUser();
+const { state: roles, retry: retryRoles } = useRoles();
+const roleItems = computed(() =>
+  (roles.value.status === 'loaded' ? roles.value.data : [])
+    .filter((r) => isWithin(r.permissions, held.value) || r.id === props.initialValues.roleId)
+    .map((r) => ({ value: r.id, label: r.name, description: r.description ?? undefined })),
+);
+const roleId = computed({
+  get: () => values.value.roleId || undefined,
+  set: (value: string | undefined) => change('roleId', value ?? ''),
 });
 </script>
 
@@ -67,8 +67,26 @@ const role = computed({
       />
     </UFormField>
 
-    <UFormField label="Role" required :error="errorFor('role')" help="Only technicians can be assigned repairs.">
-      <USelect v-model="role" :items="roleItems" placeholder="Choose a role" class="w-full" />
+    <UFormField
+      label="Role"
+      required
+      :error="errorFor('roleId')"
+      help="It sets what they can do, and whether they can be assigned repairs."
+    >
+      <LoadErrorAlert
+        v-if="roles.status === 'failed'"
+        message="Couldn't load the roles."
+        :error="roles.error"
+        @retry="retryRoles"
+      />
+      <USelect
+        v-else
+        v-model="roleId"
+        :items="roleItems"
+        :loading="roles.status === 'loading'"
+        placeholder="Choose a role"
+        class="w-full"
+      />
     </UFormField>
 
     <UFormField label="Email" :error="errorFor('email')">
