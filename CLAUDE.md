@@ -6,7 +6,8 @@ the project facts both need.
 
 ## Layout and rules
 - `src/Sarcio.Domain` (business rules), `src/Sarcio.Infrastructure` (EF Core, SQL Server),
-  `src/Sarcio.Api` (minimal API), `src/Sarcio.Web` (React 19, MUI 9, MUI X DataGrid, Vite, TypeScript),
+  `src/Sarcio.Api` (minimal API), `src/Sarcio.Web` (Vue 3, Nuxt UI 4 through its Vite plugin, Tailwind CSS 4, Vite,
+  TypeScript 6),
   `tests/Sarcio.Domain.Tests` (xUnit v3).
 - Organize by aggregate in every project, with the same names in each layer: `WorkRequests`
   (class `WorkRequest`), `Assets` (class `Asset`), `Users` (class `User`). The users' words appear only in URLs
@@ -28,11 +29,23 @@ the project facts both need.
 - Domain: aggregates validate with `ValidationErrors` → `DomainValidationException` (400 with field
   errors); `ConflictException` → 409; `ConcurrencyConflictException` (code "concurrency"); a
   `rowversion` `Version` on each aggregate. All errors are Problem Details from `ErrorHandling/`.
-- Web: shared pieces in `components/` and `lib/` (free-text filters such as location or team: `lib/textFilters`,
-  `TextListFilter`; a text field suggesting recorded values: `SuggestingInput`; a one-choice list filter: `ChoiceFilter`;
-  confirmed drawer actions such as retire or deactivate: `DrawerActions`;
-  a small dialog holding a form, such as a cancel reason or a technician: `FormDialog`). Pickers live with their aggregate:
-  `assets/AssetPicker`, `users/UserPicker`; feature code in `features/<aggregate>/`; pages in `pages/`.
+- Web: Vue single-file components with `<script setup lang="ts">`; Nuxt UI components (`UButton`, `UTable`, …) and
+  composables (`useToast`) are auto-imported, with their types in the generated `components.d.ts` and
+  `auto-imports.d.ts` (committed; a Vite run refreshes them). Icons are Lucide names (`i-lucide-wrench`). The theme
+  (blue on slate, fully rounded controls) is in `vite.config.ts`. Shared components are grouped by role in `components/`:
+  `controls/` (small building blocks: `AppChip`, `TextLink`, `SuggestingInput`, `FormActions`), `table/`, `filters/`,
+  `drawers/` (the drawer and its detail pieces), `dialogs/`, `alerts/`; `PageHeader` is in `layout/` with the page
+  frame. Put a new shared component in the folder of its role. Shared pieces in `components/` and `lib/`:
+  composables in `lib/composables/`: `useAsync`, `useForm` (unsaved-changes guard), `useDialogForm` (a one-field form in a
+  `FormDialog`), `useUrlFilters`, `useDrawerUrl`, `useNotify` (toasts); plain helpers (`api`, `dates`, `validation`, …) in `lib/`;
+  the list table `ListTable` (one virtually scrolled list, no pages; rows stay one line high) with `tableColumns` (`sortableHeader`, `chipColumn`); `SideDrawer` + `DrawerHeader` (which
+  names the drawer); `DetailList`/`DetailItem`/`DetailText`; free-text filters such as location or team:
+  `lib/textFilters`, `TextListFilter`; a text field suggesting recorded values: `SuggestingInput`; a one-choice list
+  filter: `ChoiceFilter`; confirmed drawer actions such as retire or deactivate: `DrawerActions`; a small dialog holding
+  a form, such as a cancel reason or a technician: `FormDialog`. Form fields use Nuxt UI's `UFormField` directly (it
+  links the label, error and help to the input). Pickers live with their aggregate: `assets/AssetPicker`,
+  `users/UserPicker`; feature code in `features/<aggregate>/`; pages in `pages/`, loaded on first visit
+  (`router.ts`). A link inside a drawer or detail: `TextLink`. A form's Cancel and submit buttons: `FormActions`.
 - Build settings in `Directory.Build.props` (warnings are errors); package versions in
   `Directory.Packages.props`; LF line endings (`.gitattributes`).
 
@@ -51,7 +64,11 @@ the project facts both need.
 ## Commands (same as CI)
 - Build: `dotnet build Sarcio.slnx -c Release` (Release, because the user's running API locks Debug output).
 - Tests: `dotnet test -c Release --no-build` (Microsoft.Testing.Platform, set in `global.json`);
-  in `src/Sarcio.Web`: `npm run lint`, `npm test`, `npm run build`.
+  in `src/Sarcio.Web`: `npm run lint`, `npm run format:check`, `npm test`, `npm run build` (`vue-tsc -b`, then Vite).
+  Format with `npm run format` (Prettier, settings in `.prettierrc.json`) before committing. TypeScript stays on 6:
+  `vue-tsc` needs its JavaScript API, which TypeScript 7 doesn't have.
+- Web tests go in `src/Sarcio.Web/tests/`, mirroring `src/` (`tests/features/assets/rules.test.ts` tests
+  `src/features/assets/rules.ts`), never next to the code.
 - Migrations: `dotnet ef migrations add <Name> --project src/Sarcio.Infrastructure --startup-project src/Sarcio.Api --configuration Release --no-build --output-dir Persistence/Migrations`
   — rebuild before anything else runs with `--no-build`. Check: `dotnet ef migrations has-pending-model-changes` (same project flags).
 
@@ -68,3 +85,4 @@ the project facts both need.
 
 ## Cleanups waiting for a story
 Do these in the story named, then delete the line.
+(none)
