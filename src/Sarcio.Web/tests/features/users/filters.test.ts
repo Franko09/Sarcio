@@ -16,6 +16,7 @@ function user(overrides: Partial<User> = {}): User {
     status: 'Active',
     deactivatedAt: null,
     access: 'None',
+    hasMfa: false,
     reported: { open: 0, total: 0 },
     assigned: { open: 0, total: 0 },
     version: 'AAAAAAAAB9E=',

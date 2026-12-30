@@ -22,6 +22,10 @@ export const router = createRouter({
         // The optional id opens that user's details drawer over the list.
         { path: 'users/:id?', component: () => import('./pages/UsersPage.vue') },
         { path: 'roles/:id?', component: () => import('./pages/RolesPage.vue') },
+        // App-wide settings, one section each (MFA so far).
+        { path: 'settings', component: () => import('./pages/SettingsPage.vue') },
+        // The signed-in user's own MFA, from the account menu.
+        { path: 'security', component: () => import('./pages/SecurityPage.vue'), meta: { title: 'Security' } },
         { path: ':pathMatch(.*)*', component: () => import('./pages/NotFoundPage.vue') },
       ],
     },

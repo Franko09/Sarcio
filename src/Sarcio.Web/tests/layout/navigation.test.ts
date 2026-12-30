@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canOpen, findNavItem, visibleNavItems } from '../../src/layout/navigation';
+import { canOpen, findNavItem, visibleNavGroups, visibleNavItems } from '../../src/layout/navigation';
 
 const labels = (items: { label: string }[]) => items.map((item) => item.label);
 
@@ -37,9 +37,29 @@ describe('canOpen', () => {
 describe('visibleNavItems', () => {
   it('should list only the pages the role opens, in order, when it holds some view permissions', () => {
     expect(labels(visibleNavItems(['ViewUsers', 'ViewRequests']))).toEqual(['Requests', 'Users', 'Roles']);
+    expect(labels(visibleNavItems(['ManageSignInSettings']))).toEqual(['Settings']);
   });
 
   it('should list nothing when the role holds no view permission', () => {
     expect(visibleNavItems(['TakeRepairs', 'ManageAccess'])).toEqual([]);
+  });
+});
+
+describe('visibleNavGroups', () => {
+  it('should group the pages in order, leaving out sections with none, when the role opens some', () => {
+    const groups = visibleNavGroups(['ViewRequests', 'ManageRoles', 'ManageSignInSettings']);
+
+    expect(groups.map((group) => [group.label, group.collapsible, labels(group.items)])).toEqual([
+      ['Maintenance', false, ['Requests']],
+      ['Management', true, ['Roles']],
+      ['Configuration', true, ['Settings']],
+    ]);
+  });
+
+  it('should leave out Configuration when the role cannot manage sign-in settings', () => {
+    expect(visibleNavGroups(['ViewRequests', 'ViewUsers']).map((group) => group.label)).toEqual([
+      'Maintenance',
+      'Management',
+    ]);
   });
 });

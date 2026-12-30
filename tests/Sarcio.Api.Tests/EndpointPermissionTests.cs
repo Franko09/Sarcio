@@ -45,6 +45,9 @@ public sealed class EndpointPermissionTests(ApiFactory api)
         { "POST", "/api/roles", true, [Permission.ManageRoles] },
         { "PUT", $"/api/roles/{UnknownId}", true, [Permission.ManageRoles] },
         { "DELETE", $"/api/roles/{UnknownId}", true, [Permission.ManageRoles] },
+        { "POST", $"/api/users/{UnknownId}/reset-mfa", false, [Permission.ManageAccess] },
+        { "GET", "/api/settings/sign-in", false, [Permission.ManageSignInSettings] },
+        { "PUT", "/api/settings/sign-in", true, [Permission.ManageSignInSettings] },
     };
 
     private static Task<HttpResponseMessage> SendAsync(HttpClient client, string method, string path, bool withBody) =>

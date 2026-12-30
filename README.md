@@ -42,11 +42,24 @@ Open the link, choose a password, and you're signed in. Development uses `admin@
 Administrators, and anyone whose role can give sign-in access, then give everyone else access from their
 user drawer (**Give access**), which makes a setup link to copy and send them. The same drawer resets a forgotten password and removes access. A
 restart also sends a new link to the configured administrator whenever no administrator can sign in, for
-example after the last one was deactivated.
+example on a database restored without one.
 
 Sign-in uses ASP.NET Core Identity. Passwords need at least 12 characters, with no rules about mixing
 character types. Five wrong passwords in a row pause sign-in for 15 minutes. The session is a secure,
 HTTP-only, same-site cookie.
+
+### Multi-factor authentication (MFA)
+
+Anyone can turn on MFA on their **Security** page (account menu): they scan a QR code with an authenticator
+app (or type its key), confirm a code, and keep 10 one-time recovery codes. Sign-in then asks for a code from
+the app, or a recovery code, after the password; "Remember this device" skips it on that browser for 30 days.
+Wrong codes count towards the same lockout as wrong passwords.
+
+Administrators choose who must use MFA in the MFA section of **Configuration › Settings**: nobody, everyone, or people
+with chosen roles. Someone newly required sees only the MFA setup until they finish, from their next click.
+An administrator with **Manage access** can reset someone's MFA from their drawer when they lose their
+phone. If the only administrator loses both their phone and their recovery codes, set `TwoFactorEnabled` to
+0 for their row in the `Accounts` table; they can then sign in with their password and set it up again.
 
 ## Roles
 

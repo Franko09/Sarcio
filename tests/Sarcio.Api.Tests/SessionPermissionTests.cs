@@ -36,7 +36,8 @@ public sealed class SessionPermissionTests(ApiFactory api)
     [Fact]
     public async Task DeactivateUser_ShouldAnswer409_WhenTheyAreTheLastAdministratorWhoCanSignIn()
     {
-        var (client, userId) = await api.SignInAsAdministratorAsync();
+        var administrator = await api.SignInAsAdministratorAsync();
+        var (client, userId) = (administrator.Client, administrator.Id);
         var me = await client.GetFromJsonAsync<JsonElement>($"/api/users/{userId}", TestContext.Current.CancellationToken);
 
         var response = await client.PostAsJsonAsync(

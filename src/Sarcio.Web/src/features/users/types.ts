@@ -26,6 +26,8 @@ export interface User {
   /** ISO 8601 date and time they were deactivated, or null while active. */
   deactivatedAt: string | null;
   access: UserAccess;
+  /** Whether they turned on multi-factor authentication. */
+  hasMfa: boolean;
   /** How many requests they reported. */
   reported: RequestCounts;
   /** How many requests they are assigned, as a technician. */

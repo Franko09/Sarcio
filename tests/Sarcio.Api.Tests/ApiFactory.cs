@@ -51,16 +51,14 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     /// A client signed in as a new user whose role has exactly <paramref name="permissions"/>, through the
     /// same setup link and session cookie as everyone else.
     /// </summary>
-    public async Task<HttpClient> SignInAsync(params Permission[] permissions) =>
-        await SignInAsync(roles => Task.FromResult(new Role($"Role {Guid.NewGuid():N}", null, permissions)), addRole: true);
+    public async Task<HttpClient> SignInAsync(params Permission[] permissions) => (await SignUpAsync(permissions)).Client;
 
-    /// <summary>A client signed in as a new user with the built-in Administrator role, and that user's id.</summary>
-    public async Task<(HttpClient Client, Guid UserId)> SignInAsAdministratorAsync()
-    {
-        Guid userId = default;
-        var client = await SignInAsync(roles => roles.GetAdministratorAsync(), addRole: false, id => userId = id);
-        return (client, userId);
-    }
+    /// <summary>A new user, signed in, whose new role has exactly <paramref name="permissions"/>; their password is <see cref="Password"/>.</summary>
+    public Task<TestUser> SignUpAsync(params Permission[] permissions) =>
+        SignUpAsync(_ => Task.FromResult(new Role($"Role {Guid.NewGuid():N}", null, permissions)), addRole: true);
+
+    /// <summary>A new user, signed in, with the built-in Administrator role.</summary>
+    public Task<TestUser> SignInAsAdministratorAsync() => SignUpAsync(roles => roles.GetAdministratorAsync(), addRole: false);
 
     public override async ValueTask DisposeAsync()
     {
@@ -83,11 +81,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.ConfigureLogging(logging => logging.ClearProviders());
     }
 
-    private async Task<HttpClient> SignInAsync(
-        Func<IRoleRepository, Task<Role>> roleFor, bool addRole, Action<Guid>? onUser = null)
+    private async Task<TestUser> SignUpAsync(Func<IRoleRepository, Task<Role>> roleFor, bool addRole)
     {
         Guid userId;
+        Guid roleId;
         string token;
+        var email = $"{Guid.NewGuid():N}@sarcio.example";
         await using (var scope = Services.CreateAsyncScope())
         {
             var roles = scope.ServiceProvider.GetRequiredService<IRoleRepository>();
@@ -99,18 +98,21 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             }
 
             var name = $"Tester {Guid.NewGuid():N}"[..20];
-            var user = new User(name, role.Id, $"{Guid.NewGuid():N}@sarcio.example", phone: null, team: null);
+            var user = new User(name, role.Id, email, phone: null, team: null);
             user.GiveAccess(DateTimeOffset.UtcNow);
             users.Add(user);
             await scope.ServiceProvider.GetRequiredService<IUnitOfWork>().SaveChangesAsync();
             token = await scope.ServiceProvider.GetRequiredService<IAccountService>().CreateSetupTokenAsync(user.Id);
             userId = user.Id;
+            roleId = role.Id;
         }
 
         var client = CreateClient();
         var response = await client.PostAsJsonAsync("/api/account/setup", new { user = userId.ToString(), token, password = Password });
         response.EnsureSuccessStatusCode();
-        onUser?.Invoke(userId);
-        return client;
+        return new TestUser(client, userId, email, roleId);
     }
 }
+
+/// <summary>A user made for a test: a client signed in as them, their id, email (to sign in again) and role.</summary>
+public sealed record TestUser(HttpClient Client, Guid Id, string Email, Guid RoleId);

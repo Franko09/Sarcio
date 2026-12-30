@@ -10,7 +10,8 @@ namespace Sarcio.Infrastructure.Accounts;
 
 /// <summary>
 /// What a session cookie says about who signed in, and the check made on every request, so a change to the
-/// user or their role (deactivated, access removed, a new setup link, another role, new permissions) applies at once, not when the cookie expires.
+/// user or their role (deactivated, access removed, a new setup link, another role, new permissions, MFA now
+/// required) applies at once, not when the cookie expires.
 /// </summary>
 public static class SessionClaims
 {
@@ -20,6 +21,12 @@ public static class SessionClaims
     /// <summary>One claim per permission of the user's role, given to each request from the current role.</summary>
     public const string PermissionType = "sarcio:permission";
 
+    /// <summary>
+    /// Given instead of the permissions while the user's role requires MFA and they haven't turned it on:
+    /// they can only reach their account until they do.
+    /// </summary>
+    public const string MfaSetupRequiredType = "sarcio:mfa-setup-required";
+
     /// <returns>The signed-in user's id, or null if nobody is signed in.</returns>
     public static Guid? UserId(this ClaimsPrincipal principal) =>
         Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : null;
@@ -27,6 +34,9 @@ public static class SessionClaims
     /// <summary>Whether the signed-in user's role allows <paramref name="permission"/>.</summary>
     public static bool Has(this ClaimsPrincipal principal, Permission permission) =>
         principal.HasClaim(PermissionType, permission.ToString());
+
+    /// <summary>Whether the signed-in user must turn on MFA before anything else.</summary>
+    public static bool MustSetUpMfa(this ClaimsPrincipal principal) => principal.HasClaim(claim => claim.Type == MfaSetupRequiredType);
 
     /// <summary>What the signed-in user's role allows; nothing if nobody is signed in.</summary>
     public static IReadOnlySet<Permission> Permissions(this ClaimsPrincipal principal) =>
@@ -57,13 +67,21 @@ public static class SessionClaims
             return;
         }
 
-        var role = await context.HttpContext.RequestServices.GetRequiredService<IRoleRepository>()
-            .FindByIdAsync(user.RoleId, context.HttpContext.RequestAborted);
+        var services = context.HttpContext.RequestServices;
         var identity = new ClaimsIdentity(
-            context.Principal!.Claims.Where(claim => claim.Type != PermissionType),
+            context.Principal!.Claims.Where(claim => claim.Type is not PermissionType and not MfaSetupRequiredType),
             context.Principal.Identity?.AuthenticationType);
-        identity.AddClaims((role?.Permissions ?? new HashSet<Permission>()).Order()
-            .Select(permission => new Claim(PermissionType, permission.ToString())));
+        if (await services.GetRequiredService<IAccountService>().MustSetUpMfaAsync(user, context.HttpContext.RequestAborted))
+        {
+            identity.AddClaim(new Claim(MfaSetupRequiredType, "true"));
+        }
+        else
+        {
+            var role = await services.GetRequiredService<IRoleRepository>().FindByIdAsync(user.RoleId, context.HttpContext.RequestAborted);
+            identity.AddClaims((role?.Permissions ?? new HashSet<Permission>()).Order()
+                .Select(permission => new Claim(PermissionType, permission.ToString())));
+        }
+
         context.ReplacePrincipal(new ClaimsPrincipal(identity));
     }
 

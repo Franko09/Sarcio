@@ -16,7 +16,16 @@ import { useCurrentUser } from '../accounts/useCurrentUser';
 import RequestCountsText from '../workRequests/RequestCountsText.vue';
 import { setupLinkActions, userActions } from './actions';
 import type { UserAction, UserChange } from './actions';
-import { deactivateUser, deleteUser, giveUserAccess, reactivateUser, removeUserAccess, updateUser } from './api';
+import {
+  deactivateUser,
+  deleteUser,
+  giveUserAccess,
+  reactivateUser,
+  removeUserAccess,
+  resetUserMfa,
+  updateUser,
+} from './api';
+import { mfaAppearance } from '../accounts/mfaAppearance';
 import type { User, UserValues } from './types';
 import { isWithin } from '../roles/rules';
 import { useRoles } from '../roles/useRoles';
@@ -60,6 +69,13 @@ const actionCopy: Record<UserAction, ActionCopy> = {
     explanation:
       "They're signed out and their password stops working. Sarcio makes a setup link, valid for 48 hours, for them to choose a new one. You send them the link.",
     failure: "Couldn't reset the password.",
+  },
+  'reset-mfa': {
+    label: 'Reset MFA',
+    icon: 'i-lucide-shield-off',
+    explanation:
+      "Their MFA is turned off: their authenticator app's codes, recovery codes and remembered devices stop working. If their role requires MFA, they set it up again at their next sign-in.",
+    failure: "Couldn't reset MFA.",
   },
   'remove-access': {
     label: 'Remove access',
@@ -134,6 +150,12 @@ async function runAction(action: UserAction) {
     emit('deleted', current);
     return;
   }
+  if (action === 'reset-mfa') {
+    const updated = await resetUserMfa(current.id);
+    setData(updated);
+    emit('changed', updated, 'can set up MFA again');
+    return;
+  }
   if (setupLinkActions.includes(action)) {
     const given = await giveUserAccess(current.id, current.version);
     setData(given.user);
@@ -192,6 +214,7 @@ async function runAction(action: UserAction) {
         <AppChip :appearance="roleAppearanceOf(user)" />
         <AppChip :appearance="statusChip" />
         <AppChip :appearance="userAccessAppearance[user.access]" />
+        <AppChip v-if="user.access === 'Active' || user.hasMfa" :appearance="mfaAppearance(user.hasMfa)" />
       </div>
 
       <DetailList>

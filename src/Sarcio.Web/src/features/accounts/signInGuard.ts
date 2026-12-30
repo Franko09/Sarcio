@@ -6,6 +6,8 @@ declare module 'vue-router' {
   interface RouteMeta {
     /** Open without signing in, such as the sign-in page itself. */
     public?: boolean;
+    /** The page's name in the top bar, for pages outside the side menu. */
+    title?: string;
   }
 }
 

@@ -5,21 +5,21 @@ import { useForm } from '../../lib/composables/useForm';
 import { userLimits } from '../users/rules';
 import { signIn } from './api';
 import { validateSignIn } from './rules';
-import type { CurrentUser } from './types';
+import type { CurrentUser, SignInResult } from './types';
 import { emptySignInValues } from './values';
 
-const emit = defineEmits<{ signedIn: [user: CurrentUser] }>();
+const emit = defineEmits<{ signedIn: [user: CurrentUser]; codeNeeded: [] }>();
 
 const { values, change, errorFor, submit, saving, saveError } = useForm({
   initialValues: emptySignInValues,
   validate: validateSignIn,
   onSubmit: signIn,
-  onSaved: (user) => emit('signedIn', user),
+  onSaved: (result: SignInResult) => (result.user ? emit('signedIn', result.user) : emit('codeNeeded')),
   askBeforeLeaving: false,
 });
 </script>
 
-<!-- Email and password. A refusal says the same whatever the reason (see SignIn.cs). -->
+<!-- Email and password. A refusal says the same whatever the reason (see SignIn.cs). Someone who uses MFA gets a code step next. -->
 <template>
   <form novalidate class="flex flex-col gap-5" @submit="submit">
     <UFormField label="Email" :error="errorFor('email')">

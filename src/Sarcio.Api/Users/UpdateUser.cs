@@ -6,6 +6,7 @@ using Sarcio.Domain.Common;
 using Sarcio.Domain.Roles;
 using Sarcio.Domain.Users;
 using Sarcio.Domain.WorkRequests;
+using Sarcio.Infrastructure.Accounts;
 
 namespace Sarcio.Api.Users;
 
@@ -25,6 +26,7 @@ public sealed class UpdateUser : IEndpoint
         IUserRepository repository,
         IRoleRepository roles,
         IWorkRequestRepository requests,
+        IAccountService accounts,
         IUnitOfWork unitOfWork,
         CancellationToken cancellationToken)
     {
@@ -47,7 +49,7 @@ public sealed class UpdateUser : IEndpoint
             repository, roles, body.Name, body.RoleId, body.Email, body.Phone, body.Team, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return TypedResults.Ok(await UserResponse.FromAsync(user, roles, requests, cancellationToken));
+        return TypedResults.Ok(await UserResponse.FromAsync(user, roles, requests, accounts, cancellationToken));
     }
 
     /// <summary>The new details, and the version they were edited from.</summary>
