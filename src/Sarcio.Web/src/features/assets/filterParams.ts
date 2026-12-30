@@ -1,6 +1,6 @@
 import { readTexts, writeTexts } from '../../lib/textFilters';
-import { readList, sameMembers } from '../../lib/useUrlFilters';
-import type { FilterParams } from '../../lib/useUrlFilters';
+import { readList, sameMembers } from '../../lib/composables/useUrlFilters';
+import type { FilterParams } from '../../lib/composables/useUrlFilters';
 import { defaultFilters } from './filters';
 import type { AssetFilters } from './filters';
 import { assetCategories, assetStatuses } from './types';
@@ -19,7 +19,8 @@ export const assetFilterParams: FilterParams<AssetFilters> = {
   write: (filters) => {
     const params = new URLSearchParams();
     if (filters.search !== defaultFilters.search) params.set(keys.search, filters.search);
-    if (!sameMembers(filters.categories, defaultFilters.categories)) params.set(keys.categories, filters.categories.join(','));
+    if (!sameMembers(filters.categories, defaultFilters.categories))
+      params.set(keys.categories, filters.categories.join(','));
     writeTexts(params, keys.locations, filters.locations);
     if (!sameMembers(filters.statuses, defaultFilters.statuses)) params.set(keys.statuses, filters.statuses.join(','));
     return params;

@@ -6,11 +6,6 @@ export function fetchUsers(signal?: AbortSignal): Promise<User[]> {
   return getJson<User[]>('/api/users', signal);
 }
 
-/** The API address of one user. */
-export function userUrl(id: string): string {
-  return `/api/users/${encodeURIComponent(id)}`;
-}
-
 /** Loads one user by id. */
 export function fetchUser(id: string, signal?: AbortSignal): Promise<User> {
   return getJson<User>(userUrl(id), signal);
@@ -43,6 +38,9 @@ export function reactivateUser(id: string, version: string, signal?: AbortSignal
 export function deleteUser(id: string, version: string, signal?: AbortSignal): Promise<void> {
   return deleteJson(userUrl(id), { version }, signal);
 }
+
+/** The API address of one user. */
+const userUrl = (id: string) => `/api/users/${encodeURIComponent(id)}`;
 
 /** The form's values as the API takes them: no role chosen is null. */
 function toBody(user: UserValues) {

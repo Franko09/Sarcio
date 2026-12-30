@@ -23,5 +23,8 @@ export function validateUser(user: UserValues): FieldErrors {
 function emailProblem(email: string): string | undefined {
   const text = email.trim();
   if (!text) return undefined;
-  return tooLong(text, userLimits.email, 'Email') ?? (emailPattern.test(text) ? undefined : 'Enter an email like name@example.com.');
+  return (
+    tooLong(text, userLimits.email, 'Email') ??
+    (emailPattern.test(text) ? undefined : 'Enter an email like name@example.com.')
+  );
 }

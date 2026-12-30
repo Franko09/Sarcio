@@ -1,4 +1,4 @@
-import { useUrlFilters } from '../../lib/useUrlFilters';
+import { useUrlFilters } from '../../lib/composables/useUrlFilters';
 import { assetFilterParams } from './filterParams';
 
 /** The equipment list filters, kept in the URL. */
